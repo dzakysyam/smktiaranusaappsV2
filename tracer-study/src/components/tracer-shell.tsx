@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -52,7 +53,18 @@ export function TracerShell({
 
       <aside className={`sidebar ${open ? 'sidebar-open' : ''}`} aria-label="Navigasi Tracer Study">
         <Link href="/" className="sidebar-brand" onClick={() => setOpen(false)}>
-          <span className="brand-mark">TS</span>
+          <span
+            className="brand-mark"
+            style={{ background: '#ffffff', padding: '3px', overflow: 'hidden' }}
+          >
+            <Image
+              src="/logo-tiara-nusa.jpg"
+              alt="Logo SMK Tiara Nusa"
+              width={32}
+              height={32}
+              style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+            />
+          </span>
           <div>
             <p className="brand-title">Tracer Study</p>
             <p className="brand-sub">SMK Tiara Nusa One</p>

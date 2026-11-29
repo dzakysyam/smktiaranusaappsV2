@@ -21,7 +21,13 @@ function formatPercent(ratio: MetricRatio): string {
   return `${String(ratio.percent).replace('.', ',')}%`;
 }
 
-export function TracerLoginGate({ humanisPortalUrl }: { humanisPortalUrl: string }) {
+export function TracerLoginGate({
+  humanisPortalUrl,
+  embedded = false,
+}: {
+  humanisPortalUrl: string;
+  embedded?: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,64 +45,69 @@ export function TracerLoginGate({ humanisPortalUrl }: { humanisPortalUrl: string
         setError('Gagal membuat sesi lokal.');
         return;
       }
+      router.push('/');
       router.refresh();
     } finally {
       setBusy(false);
     }
   }
 
-  return (
-    <main className="narrow stack">
-      <section className="card stack">
+  const content = (
+    <div className="stack">
+      {!embedded ? (
         <div>
           <span className="badge badge-blue">SSO Humanis Insight · Mode Demo</span>
           <h1 style={{ marginTop: '0.5rem', fontSize: '1.55rem' }}>Masuk ke Tracer Study</h1>
           <p className="muted" style={{ marginTop: '0.35rem' }}>
-            Pilih peran untuk membuka aplikasi Tracer Study SMK Tiara Nusa One. Data agregat
-            terhubung otomatis ke Dashboard Tracer Study di Humanis Insight untuk BK dan Kepala
-            Sekolah.
+            Pilih peran untuk membuka aplikasi Tracer Study SMK Tiara Nusa One.
           </p>
         </div>
+      ) : (
+        <p className="muted" style={{ margin: 0 }}>
+          Pilih peran demo di bawah untuk pengujian lokal tanpa membuka Humanis Insight.
+        </p>
+      )}
 
-        {error ? <div className="alert-error">{error}</div> : null}
+      {error ? <div className="alert-error">{error}</div> : null}
 
-        <div className="stack" style={{ gap: '0.75rem' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
-            disabled={busy}
-            onClick={() => void loginAs('BK')}
-          >
-            <span>Bimbingan dan Konseling (BK)</span>
-            <span style={{ fontWeight: 400, fontSize: '12px', opacity: 0.9 }}>
-              Dashboard + Verifikasi & Impor
-            </span>
-          </button>
+      <div className="stack" style={{ gap: '0.75rem' }}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
+          disabled={busy}
+          onClick={() => void loginAs('BK')}
+        >
+          <span>Bimbingan dan Konseling (BK)</span>
+          <span style={{ fontWeight: 400, fontSize: '12px', opacity: 0.9 }}>
+            Dashboard + Verifikasi &amp; Impor
+          </span>
+        </button>
 
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
-            disabled={busy}
-            onClick={() => void loginAs('KEPALA_SEKOLAH')}
-          >
-            <span>Kepala Sekolah</span>
-            <span className="muted">Dashboard + Pantau Verifikasi (Baca Saja)</span>
-          </button>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
+          disabled={busy}
+          onClick={() => void loginAs('KEPALA_SEKOLAH')}
+        >
+          <span>Kepala Sekolah</span>
+          <span className="muted">Dashboard + Pantau Verifikasi (Baca Saja)</span>
+        </button>
 
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
-            disabled={busy}
-            onClick={() => void loginAs('SISWA')}
-          >
-            <span>Siswa / Alumni</span>
-            <span className="muted">Halaman Biodata & Formulir Tracer Study</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
+          disabled={busy}
+          onClick={() => void loginAs('SISWA')}
+        >
+          <span>Siswa / Alumni</span>
+          <span className="muted">Halaman Biodata &amp; Formulir Tracer Study</span>
+        </button>
+      </div>
 
+      {!embedded ? (
         <div
           className="row-between"
           style={{ paddingTop: '0.65rem', borderTop: '1px solid var(--border)' }}
@@ -110,7 +121,17 @@ export function TracerLoginGate({ humanisPortalUrl }: { humanisPortalUrl: string
             Humanis Insight
           </a>
         </div>
-      </section>
+      ) : null}
+    </div>
+  );
+
+  if (embedded) {
+    return content;
+  }
+
+  return (
+    <main className="narrow stack">
+      <section className="card stack">{content}</section>
     </main>
   );
 }
@@ -206,7 +227,7 @@ export function TracerDashboardView({
 
       {/* 4 Kartu KPI */}
       <section className="grid-4" aria-label="Ringkasan statistik tracer study">
-        <div className="card">
+        <div className="card ts-accent-navy">
           <div className="row-between">
             <span className="muted">Total Lulusan</span>
             <span className="badge badge-blue">Basis Pembagi</span>
@@ -215,7 +236,7 @@ export function TracerDashboardView({
           <p className="muted">Lulusan terdaftar pada filter terpilih</p>
         </div>
 
-        <div className="card">
+        <div className="card ts-accent-green">
           <div className="row-between">
             <span className="muted">Terverifikasi BK</span>
             <span className="badge badge-green">{formatPercent(summary.verificationRate)}</span>
@@ -226,7 +247,7 @@ export function TracerDashboardView({
           </p>
         </div>
 
-        <div className="card">
+        <div className="card ts-accent-orange">
           <div className="row-between">
             <span className="muted">Menunggu Verifikasi</span>
             <span className="badge badge-yellow">Antrean BK</span>
@@ -235,7 +256,7 @@ export function TracerDashboardView({
           <p className="muted">Formulir siswa/alumni yang perlu ditinjau</p>
         </div>
 
-        <div className="card">
+        <div className="card ts-accent-blue">
           <div className="row-between">
             <span className="muted">Belum Diketahui</span>
             <span className="badge">

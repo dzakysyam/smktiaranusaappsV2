@@ -1,5 +1,6 @@
 import { StudentBiodataPage } from '@/components/student-biodata-page';
-import { TracerDashboardView, TracerLoginGate } from '@/components/tracer-dashboard';
+import { TracerDashboardView } from '@/components/tracer-dashboard';
+import { TracerLandingPage } from '@/components/tracer-landing';
 import { TracerShell } from '@/components/tracer-shell';
 import { getCurrentActor } from '@/lib/auth';
 import { getTracerStore } from '@/lib/tracer-store';
@@ -10,9 +11,10 @@ export default async function HomePage() {
   const store = getTracerStore();
   const actor = await getCurrentActor();
   const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || 'http://localhost:3000';
+  const summary = store.getSummary();
 
   if (!actor) {
-    return <TracerLoginGate humanisPortalUrl={humanisPortalUrl} />;
+    return <TracerLandingPage summary={summary} humanisPortalUrl={humanisPortalUrl} />;
   }
 
   if (actor.role === 'SISWA' && actor.alumniId) {
@@ -21,8 +23,6 @@ export default async function HomePage() {
       return <StudentBiodataPage initialRecord={ownRecord} />;
     }
   }
-
-  const summary = store.getSummary();
 
   return (
     <TracerShell actor={actor} humanisPortalUrl={humanisPortalUrl}>
