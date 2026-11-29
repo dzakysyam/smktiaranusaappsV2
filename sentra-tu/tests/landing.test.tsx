@@ -156,17 +156,34 @@ test("login tanpa penyedia OIDC yang lengkap gagal tertutup, bukan 500", async (
   }
 });
 
-test("beranda memakai hero media video dengan poster, bento layanan, dan alur horizontal", () => {
+test("beranda memakai bangunan sekolah 3D interaktif, bento layanan, dan alur horizontal", () => {
   const html = renderToStaticMarkup(createElement(Home));
-  assert.match(html, /src="\/media\/sentra-hero\.mp4"/);
-  assert.match(html, /poster="\/media\/sentra-hero-poster\.jpg"/);
-  assert.match(html, /autoPlay|autoplay/i);
-  assert.match(html, /loop/i);
-  assert.match(html, /playsInline|playsinline/i);
+  assert.match(html, /<canvas[^>]*class="school-3d-canvas"/);
+  assert.match(html, /Gedung utama/);
+  assert.match(html, /Persuratan/);
+  assert.match(html, /Humanis SSO/);
+  assert.match(html, /Reset/);
   assert.match(html, /class="[^"]*bento-grid/);
   assert.match(html, /class="[^"]*workflow-rail/);
   assert.match(html, /class="[^"]*hero-summary-strip/);
   assert.doesNotMatch(html, /class="[^"]*\bhero-pill\b/);
+});
+
+test("tampilan Kepala Sekolah di SENTRA bersifat hanya baca tanpa formulir transaksi", () => {
+  const overview = renderToStaticMarkup(createElement(WorkOverview, {
+    letters: [{ id: "a", subject: "Undangan", recipient: "Sekolah", authorId: "p", status: "SUBMITTED" }],
+    reports: [{ id: "r", authorId: "p", version: 1, status: "SUBMITTED", syncStatus: "SENT", summary: { verifiedLetters: 0, submittedLetters: 1 } }],
+    actorRole: "principal",
+  }));
+  assert.match(overview, /Mode pengawasan Kepala Sekolah/);
+
+  const finance = renderToStaticMarkup(createElement(KeuanganPanel, {
+    actor: { subject: "Kepala Sekolah Demo", role: "principal" },
+  }));
+  assert.match(finance, /Kepala Sekolah/);
+  assert.match(finance, /Akses pengawasan keuangan/);
+  assert.doesNotMatch(finance, /Buat tagihan/);
+  assert.doesNotMatch(finance, /Antrean verifikasi/);
 });
 
 test("teks UI publik dan operasional tidak diakhiri titik serta bebas em dash", async () => {

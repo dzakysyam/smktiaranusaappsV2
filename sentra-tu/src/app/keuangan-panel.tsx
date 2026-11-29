@@ -210,11 +210,18 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
         <div>
           <h1>Keuangan siswa</h1>
           <p>
-            Masuk sebagai {actor.role === "tu_staff" ? "Petugas TU" : "Pemeriksa TU"} ·{" "}
-            {actor.subject}
+            Masuk sebagai{" "}
+            {actor.role === "tu_staff"
+              ? "Petugas TU"
+              : actor.role === "tu_verifier"
+                ? "Pemeriksa TU"
+                : "Kepala Sekolah"}{" "}
+            · {actor.subject}
           </p>
         </div>
-        <span className="badge badge-info">Pencatatan manual terverifikasi</span>
+        <span className="badge badge-info">
+          {actor.role === "principal" ? "Rekap agregat hanya baca" : "Pencatatan manual terverifikasi"}
+        </span>
       </div>
 
       <nav aria-label="Navigasi internal modul">
@@ -234,67 +241,80 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
         </p>
       ) : null}
 
-      <section className="card">
-        <div className="card-head">
-          <h2>Cari tagihan berdasarkan referensi siswa</h2>
-          <span className="muted" style={{ fontSize: "12.5px" }}>
-            Pakai referensi siswa resmi, bukan nama atau NISN
-          </span>
-        </div>
-
-        <form
-          className="form-inline"
-          onSubmit={e => {
-            e.preventDefault();
-            void loadStudent(studentRef);
-          }}
-        >
-          <label className="field-md">
-            Referensi siswa
-            <input
-              required
-              autoComplete="off"
-              spellCheck={false}
-              maxLength={100}
-              value={studentRef}
-              onChange={e => setStudentRef(e.target.value)}
-              placeholder="Masukkan referensi resmi siswa"
-            />
-          </label>
-          <button type="submit" disabled={loading}>
-            {loading ? "Memuat" : "Cari tagihan"}
-          </button>
-        </form>
-
-        {loading ? <FinanceBalanceSkeleton /> : null}
-
-        {!balance && !loading && !error && (
-          <p className="empty-state" style={{ marginTop: "1rem" }}>
-            Belum ada data tagihan yang ditampilkan, cari siswa untuk memuat saldo dari sumber data
-          </p>
-        )}
-
-        {!loading && balance ? (
-          <div className="kpi-strip" aria-label="Ringkasan kewajiban siswa">
-            <div className="kpi-box">
-              <span>Total tagihan</span>
-              <strong>{rupiah(balance.due)}</strong>
-            </div>
-            <div className="kpi-box kpi-verified">
-              <span>Terverifikasi</span>
-              <strong>{rupiah(balance.verified)}</strong>
-            </div>
-            <div className="kpi-box kpi-pending">
-              <span>Menunggu verifikasi</span>
-              <strong>{rupiah(balance.pending)}</strong>
-            </div>
-            <div className="kpi-box kpi-remaining">
-              <span>Sisa kewajiban</span>
-              <strong>{rupiah(balance.remaining)}</strong>
-            </div>
+      {actor.role === "principal" ? (
+        <section className="card">
+          <div className="card-head">
+            <h2>Akses pengawasan keuangan</h2>
+            <span className="badge badge-info">Hanya baca</span>
           </div>
-        ) : null}
-      </section>
+          <p className="empty-state">
+            Kepala Sekolah dapat membaca rekap agregat keuangan siswa tanpa mengubah tagihan atau
+            memverifikasi pembayaran yang menjadi kewenangan petugas dan pemeriksa TU
+          </p>
+        </section>
+      ) : (
+        <section className="card">
+          <div className="card-head">
+            <h2>Cari tagihan berdasarkan referensi siswa</h2>
+            <span className="muted" style={{ fontSize: "12.5px" }}>
+              Pakai referensi siswa resmi, bukan nama atau NISN
+            </span>
+          </div>
+
+          <form
+            className="form-inline"
+            onSubmit={e => {
+              e.preventDefault();
+              void loadStudent(studentRef);
+            }}
+          >
+            <label className="field-md">
+              Referensi siswa
+              <input
+                required
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={100}
+                value={studentRef}
+                onChange={e => setStudentRef(e.target.value)}
+                placeholder="Masukkan referensi resmi siswa"
+              />
+            </label>
+            <button type="submit" disabled={loading}>
+              {loading ? "Memuat" : "Cari tagihan"}
+            </button>
+          </form>
+
+          {loading ? <FinanceBalanceSkeleton /> : null}
+
+          {!balance && !loading && !error && (
+            <p className="empty-state" style={{ marginTop: "1rem" }}>
+              Belum ada data tagihan yang ditampilkan, cari siswa untuk memuat saldo dari sumber data
+            </p>
+          )}
+
+          {!loading && balance ? (
+            <div className="kpi-strip" aria-label="Ringkasan kewajiban siswa">
+              <div className="kpi-box">
+                <span>Total tagihan</span>
+                <strong>{rupiah(balance.due)}</strong>
+              </div>
+              <div className="kpi-box kpi-verified">
+                <span>Terverifikasi</span>
+                <strong>{rupiah(balance.verified)}</strong>
+              </div>
+              <div className="kpi-box kpi-pending">
+                <span>Menunggu verifikasi</span>
+                <strong>{rupiah(balance.pending)}</strong>
+              </div>
+              <div className="kpi-box kpi-remaining">
+                <span>Sisa kewajiban</span>
+                <strong>{rupiah(balance.remaining)}</strong>
+              </div>
+            </div>
+          ) : null}
+        </section>
+      )}
 
       {actor.role === "tu_staff" ? (
         <>

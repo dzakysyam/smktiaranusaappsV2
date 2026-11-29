@@ -138,8 +138,8 @@ export default function Home() {
                   Kepala Sekolah
                 </p>
                 <p className="muted">
-                  Saat ini Humanis Insight belum menjadi penyedia OIDC sekolah, sehingga autentikasi
-                  lintas aplikasi menunggu konfigurasi resmi tim IT
+                  Integrasi SSO OIDC melalui Humanis Insight aktif pada lingkungan pengembangan dan
+                  siap dihubungkan ke server sekolah setelah konfigurasi resmi tim IT
                 </p>
               </div>
 

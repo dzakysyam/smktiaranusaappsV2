@@ -143,15 +143,18 @@ test("penolakan dan pembatalan hanya oleh pemeriksa lain dan tercatat di riwayat
  }
 });
 
-test("rekap hanya untuk petugas dan pemeriksa, principal ditolak",async()=>{
+test("rekap keuangan agregat dapat dibaca petugas, pemeriksa, dan kepala sekolah",async()=>{
  const oldKey=process.env.SESSION_KEY;
  try{
   process.env.SESSION_KEY=randomBytes(32).toString("hex");
-  const session=(role:"tu_staff"|"tu_verifier")=>seal({actor:{subject:"aktor-uji",role},expires:Date.now()+60000});
+  const session=(role:"tu_staff"|"tu_verifier"|"principal")=>seal({actor:{subject:"aktor-uji",role},expires:Date.now()+60000});
   const monthly=new NextRequest("http://localhost:3100/api/finance/reports?scope=monthly&year=2026");monthly.cookies.set("tu_session",session("tu_staff"));
   const body=await (await recap(monthly)).json();
   assert.equal(body.scope,"monthly");
   assert.equal(body.rows.length,12);
   assert.ok(body.definitions.status.includes("provisional"));
+  const principalMonthly=new NextRequest("http://localhost:3100/api/finance/reports?scope=monthly&year=2026");principalMonthly.cookies.set("tu_session",session("principal"));
+  const principalRes=await recap(principalMonthly);
+  assert.equal(principalRes.status,200);
  }finally{if(oldKey===undefined)delete process.env.SESSION_KEY;else process.env.SESSION_KEY=oldKey;}
 });

@@ -113,5 +113,7 @@ test("rekap bulanan dan semester memakai persen dari tagihan periode itu",async(
  assert.deepEqual(ganjil,{period:"ganjil-2026",label:"Semester ganjil 2026/2027",charges:150000,verified:100000,pending:0,remaining:50000,students:2,percent:66.67});
  assert.equal(semester.rows.find(x=>x.period==="genap-2026")?.charges,0);
  await assert.rejects(financeRecap(db,staff,{scope:"monthly",year:1999}),/Tahun rekap tidak valid/);
- await assert.rejects(financeRecap(db,{subject:"kepala",role:"principal"},{scope:"monthly",year:2026}),/forbidden/);
+ const principalMonthly=await financeRecap(db,{subject:"kepala",role:"principal"},{scope:"monthly",year:2026});
+ assert.equal(principalMonthly.totals.charges,150000);
+ assert.equal(principalMonthly.totals.verified,100000);
 });
