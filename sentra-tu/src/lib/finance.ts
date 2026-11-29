@@ -114,7 +114,7 @@ const monthKey=(year:number,month:number)=>`${year}-${pad(month)}`;
 const round2=(n:number)=>Math.round(n*100)/100;
 const RECAP_DEFINITIONS={numerator:"jumlah pembayaran berstatus terverifikasi",denominator:"jumlah tagihan pada periode yang dipilih",percentRule:"nilai terverifikasi dibagi tagihan, dibulatkan dua desimal; 0 bila tidak ada tagihan",periodMapping:"tagihan dengan periode bulan (YYYY-MM) dipetakan ke bulan dan semester; tagihan tahunan dan SPMB belum dipetakan sehingga tampil terpisah sebagai belum dialokasikan",semesterRule:"semester ganjil Juli sampai Desember dan semester genap Januari sampai Juni, masih menunggu persetujuan sekolah",status:"provisional, menunggu aturan keuangan dan rumus persen dari sekolah"};
 export async function financeRecap(db:FinanceStore,actor:Actor,scope:{scope:"monthly"|"semester";year:number}){
- if(actor.role!=="tu_staff"&&actor.role!=="tu_verifier")deny();
+ if(actor.role!=="tu_staff"&&actor.role!=="tu_verifier"&&actor.role!=="principal")deny();
  const year=scope.year;
  if(!Number.isInteger(year)||year<2000||year>2100)throw new DomainError(400,"Tahun rekap tidak valid");
  const buckets=scope.scope==="monthly"

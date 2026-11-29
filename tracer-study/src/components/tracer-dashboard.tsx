@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -21,9 +22,18 @@ function formatPercent(ratio: MetricRatio): string {
   return `${String(ratio.percent).replace('.', ',')}%`;
 }
 
-export function TracerLoginGate({ humanisPortalUrl }: { humanisPortalUrl: string }) {
+export function TracerLoginGate({
+  humanisPortalUrl,
+  oidcConfigured = true,
+  showDemoAccess = false,
+}: {
+  humanisPortalUrl: string;
+  oidcConfigured?: boolean;
+  showDemoAccess?: boolean;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function loginAs(role: TracerRole) {
@@ -46,71 +56,98 @@ export function TracerLoginGate({ humanisPortalUrl }: { humanisPortalUrl: string
   }
 
   return (
-    <main className="narrow stack">
-      <section className="card stack">
-        <div>
-          <span className="badge badge-blue">SSO Humanis Insight · Mode Demo</span>
-          <h1 style={{ marginTop: '0.5rem', fontSize: '1.55rem' }}>Masuk ke Tracer Study</h1>
-          <p className="muted" style={{ marginTop: '0.35rem' }}>
-            Pilih peran untuk membuka aplikasi Tracer Study SMK Tiara Nusa One. Data agregat
-            terhubung otomatis ke Dashboard Tracer Study di Humanis Insight untuk BK dan Kepala
-            Sekolah.
-          </p>
-        </div>
+    <main className="tracer-login-shell">
+      <div className="tracer-login-wrap">
+        <section className="tracer-login-card" aria-labelledby="tracer-login-title">
+          <div className="tracer-login-brand">
+            <Image
+              src="/logo-tiara-nusa.jpg"
+              alt="Logo SMK Tiara Nusa One"
+              width={56}
+              height={56}
+              priority
+              className="tracer-login-logo"
+            />
+            <div>
+              <p className="tracer-login-eyebrow">SMK Tiara Nusa One</p>
+              <p className="tracer-login-system">Tracer Study Alumni</p>
+            </div>
+          </div>
 
-        {error ? <div className="alert-error">{error}</div> : null}
+          <header className="tracer-login-head">
+            <h1 id="tracer-login-title">Masuk ke Tracer Study</h1>
+            <p>
+              Pelacakan lulusan, verifikasi BK, dan pelaporan agregat ke Humanis Insight
+            </p>
+          </header>
 
-        <div className="stack" style={{ gap: '0.75rem' }}>
-          <button
-            type="button"
-            className="btn btn-primary"
-            style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
-            disabled={busy}
-            onClick={() => void loginAs('BK')}
-          >
-            <span>Bimbingan dan Konseling (BK)</span>
-            <span style={{ fontWeight: 400, fontSize: '12px', opacity: 0.9 }}>
-              Dashboard + Verifikasi & Impor
-            </span>
-          </button>
+          {error ? (
+            <div role="alert" className="alert-error">
+              {error}
+            </div>
+          ) : null}
 
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
-            disabled={busy}
-            onClick={() => void loginAs('KEPALA_SEKOLAH')}
-          >
-            <span>Kepala Sekolah</span>
-            <span className="muted">Dashboard + Pantau Verifikasi (Baca Saja)</span>
-          </button>
+          {oidcConfigured ? (
+            <a
+              href="/api/v1/auth/login"
+              aria-busy={redirecting}
+              onClick={() => setRedirecting(true)}
+              className="btn tracer-login-submit"
+            >
+              <span>
+                {redirecting ? 'Mengarahkan ke Humanis Insight...' : 'Masuk lewat Humanis Insight'}
+              </span>
+              <span aria-hidden="true">-&gt;</span>
+            </a>
+          ) : (
+            <div className="tracer-config-note">
+              <strong>SSO OIDC belum dikonfigurasi</strong>
+              <span>Atur OIDC_ISSUER untuk mengaktifkan autentikasi lewat Humanis Insight</span>
+            </div>
+          )}
 
-          <button
-            type="button"
-            className="btn btn-secondary"
-            style={{ justifyContent: 'space-between', padding: '0.85rem 1rem' }}
-            disabled={busy}
-            onClick={() => void loginAs('SISWA')}
-          >
-            <span>Siswa / Alumni</span>
-            <span className="muted">Halaman Biodata & Formulir Tracer Study</span>
-          </button>
-        </div>
+          {showDemoAccess ? (
+            <div className="tracer-demo-section">
+              <div className="tracer-demo-divider">
+                <span>Akses cepat Mode Demo</span>
+              </div>
+              <div className="tracer-demo-grid">
+                <button
+                  type="button"
+                  className="tracer-demo-pill"
+                  disabled={busy}
+                  onClick={() => void loginAs('BK')}
+                >
+                  BK
+                </button>
+                <button
+                  type="button"
+                  className="tracer-demo-pill"
+                  disabled={busy}
+                  onClick={() => void loginAs('KEPALA_SEKOLAH')}
+                >
+                  Kepala Sekolah
+                </button>
+                <button
+                  type="button"
+                  className="tracer-demo-pill"
+                  disabled={busy}
+                  onClick={() => void loginAs('SISWA')}
+                >
+                  Siswa / Alumni
+                </button>
+              </div>
+            </div>
+          ) : null}
 
-        <div
-          className="row-between"
-          style={{ paddingTop: '0.65rem', borderTop: '1px solid var(--border)' }}
-        >
-          <span className="muted">Portal utama sekolah</span>
-          <a
-            href={`${humanisPortalUrl}/modul`}
-            className="btn btn-secondary"
-            style={{ fontSize: '12px' }}
-          >
-            Humanis Insight
-          </a>
-        </div>
-      </section>
+          <footer className="tracer-login-foot">
+            <a href={`${humanisPortalUrl}/modul`} className="tracer-portal-link">
+              Portal Humanis Insight
+            </a>
+            <span className="tracer-login-meta">OIDC PKCE S256</span>
+          </footer>
+        </section>
+      </div>
     </main>
   );
 }
@@ -130,6 +167,52 @@ export function TracerDashboardView({
   const [yearFilter, setYearFilter] = useState<string>('ALL');
   const [majorFilter, setMajorFilter] = useState<string>('ALL');
   const [loading, setLoading] = useState(false);
+  const [pushing, setPushing] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState<{
+    tone: 'ok' | 'error';
+    message: string;
+  } | null>(null);
+
+  async function pushReportToHumanis() {
+    setPushing(true);
+    setPushFeedback(null);
+    try {
+      const res = await fetch('/api/v1/reports/push', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+      });
+      const body = (await res.json().catch(() => null)) as {
+        data?: { entry?: { status?: string; message?: string; version?: number } };
+        error?: { message?: string };
+      } | null;
+
+      if (!res.ok) {
+        setPushFeedback({
+          tone: 'error',
+          message:
+            body?.data?.entry?.message ??
+            body?.error?.message ??
+            'Gagal mengirim ringkasan laporan ke Humanis Insight',
+        });
+        return;
+      }
+
+      const entry = body?.data?.entry;
+      setPushFeedback({
+        tone: entry?.status === 'CONFIRMED' ? 'ok' : 'error',
+        message: entry?.version
+          ? `Versi ${entry.version}: ${entry.message ?? 'Laporan tercatat'}`
+          : (entry?.message ?? 'Ringkasan laporan dikirim ke Humanis Insight'),
+      });
+    } catch {
+      setPushFeedback({
+        tone: 'error',
+        message: 'Tidak dapat menghubungi server Tracer Study untuk mengirim laporan',
+      });
+    } finally {
+      setPushing(false);
+    }
+  }
 
   async function applyFilter(nextYear: string, nextMajor: string) {
     setLoading(true);
@@ -198,11 +281,28 @@ export function TracerDashboardView({
             ))}
           </select>
 
+          {actor.role === 'BK' ? (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={pushing}
+              onClick={() => void pushReportToHumanis()}
+            >
+              {pushing ? 'Mengirim...' : 'Kirim Laporan ke Humanis'}
+            </button>
+          ) : null}
+
           <Link href="/verifikasi" className="btn btn-primary">
             {actor.role === 'BK' ? 'Buka Sistem Verifikasi' : 'Pantau Verifikasi'}
           </Link>
         </div>
       </div>
+
+      {pushFeedback ? (
+        <div role="status" className={pushFeedback.tone === 'ok' ? 'alert-ok' : 'alert-error'}>
+          {pushFeedback.message}
+        </div>
+      ) : null}
 
       {/* 4 Kartu KPI */}
       <section className="grid-4" aria-label="Ringkasan statistik tracer study">

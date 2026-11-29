@@ -39,7 +39,7 @@ export type Session = { actor: Actor; expires: number };
 export function parseSession(value: string | undefined): Actor | null {
   if (!value) return null;
   const s = unseal<Session>(value);
-  return s && s.expires > Date.now() && ["tu_staff", "tu_verifier"].includes(s.actor.role)
+  return s && s.expires > Date.now() && ["tu_staff", "tu_verifier", "principal"].includes(s.actor.role)
     ? s.actor
     : null;
 }
@@ -82,5 +82,6 @@ export function roleFromClaims(claims: Record<string, unknown>): Role | null {
   const roles = Array.isArray(claims.roles) ? claims.roles : [];
   if (roles.includes("tu_verifier")) return "tu_verifier";
   if (roles.includes("tu_staff")) return "tu_staff";
+  if (roles.includes("principal") || roles.includes("KEPALA_SEKOLAH")) return "principal";
   return null;
 }

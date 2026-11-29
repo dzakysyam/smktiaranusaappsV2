@@ -11,8 +11,17 @@ export default async function HomePage() {
   const actor = await getCurrentActor();
   const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || 'http://localhost:3000';
 
+  const oidcConfigured = Boolean(process.env.OIDC_ISSUER?.trim());
+  const showDemoAccess = process.env.NODE_ENV !== 'production';
+
   if (!actor) {
-    return <TracerLoginGate humanisPortalUrl={humanisPortalUrl} />;
+    return (
+      <TracerLoginGate
+        humanisPortalUrl={humanisPortalUrl}
+        oidcConfigured={oidcConfigured}
+        showDemoAccess={showDemoAccess}
+      />
+    );
   }
 
   if (actor.role === 'SISWA' && actor.alumniId) {

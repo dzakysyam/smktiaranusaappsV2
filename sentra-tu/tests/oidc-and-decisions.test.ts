@@ -3,6 +3,38 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { POST as logoutPost } from "../src/app/api/auth/logout/route";
 import { POST as decisionsPost } from "../src/app/api/integration/decisions/route";
+import { parseSession, roleFromClaims, seal } from "../src/lib/auth";
+import { randomBytes } from "node:crypto";
+
+test("RBAC OIDC SENTRA: Kepala Sekolah dan TU diterima, Guru/BK/Siswa ditolak", () => {
+  assert.equal(roleFromClaims({ roles: ["KEPALA_SEKOLAH"] }), "principal");
+  assert.equal(roleFromClaims({ roles: ["principal"] }), "principal");
+  assert.equal(roleFromClaims({ roles: ["TATA_USAHA", "tu_staff"] }), "tu_staff");
+  assert.equal(roleFromClaims({ roles: ["TATA_USAHA", "tu_verifier"] }), "tu_verifier");
+  assert.equal(roleFromClaims({ roles: ["GURU"] }), null);
+  assert.equal(roleFromClaims({ roles: ["BK"] }), null);
+  assert.equal(roleFromClaims({ roles: ["SISWA"] }), null);
+  assert.equal(roleFromClaims({}), null);
+
+  const prevKey = process.env.SESSION_KEY;
+  process.env.SESSION_KEY = randomBytes(32).toString("hex");
+  try {
+    const token = seal({
+      actor: { subject: "kepsek-1", role: "principal" },
+      expires: Date.now() + 60_000,
+    });
+    assert.deepEqual(parseSession(token), { subject: "kepsek-1", role: "principal" });
+
+    const expired = seal({
+      actor: { subject: "kepsek-1", role: "principal" },
+      expires: Date.now() - 1_000,
+    });
+    assert.equal(parseSession(expired), null);
+  } finally {
+    if (prevKey === undefined) delete process.env.SESSION_KEY;
+    else process.env.SESSION_KEY = prevKey;
+  }
+});
 
 test("POST /api/auth/logout menolak permintaan CSRF lintas situs dengan 403", async () => {
   const req = new NextRequest("http://localhost:3100/api/auth/logout", {

@@ -482,3 +482,197 @@ th {
   font-size: 13px;
   font-weight: 600;
 }
+
+/* Enterprise SSO Login (Tracer Study) */
+.tracer-login-shell {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+  background: #f6f8fb;
+}
+
+.tracer-login-wrap {
+  width: 100%;
+  max-width: 440px;
+}
+
+.tracer-login-card {
+  background: #ffffff;
+  border: 1px solid #e3e8ef;
+  border-radius: 16px;
+  box-shadow: 0 12px 30px -18px rgba(16, 43, 71, 0.16);
+  padding: clamp(1.6rem, 4vw, 2.2rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.tracer-login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.tracer-login-logo {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid #e3e8ef;
+  flex-shrink: 0;
+}
+
+.tracer-login-eyebrow {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #b9824a;
+}
+
+.tracer-login-system {
+  margin: 0.1rem 0 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #173b63;
+}
+
+.tracer-login-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tracer-login-head h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
+  color: #102b47;
+}
+
+.tracer-login-head p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #667085;
+}
+
+.tracer-login-submit {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.75rem 1.15rem;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #173b63;
+  color: #ffffff;
+  justify-content: space-between;
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.tracer-login-submit:hover {
+  background: #102b47;
+  transform: translateY(-1px);
+}
+
+.tracer-config-note {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 10px;
+  border: 1px solid #e3e8ef;
+  background: #f6f8fb;
+  font-size: 12.5px;
+  color: #667085;
+}
+
+.tracer-config-note strong {
+  color: #173b63;
+}
+
+.tracer-demo-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.tracer-demo-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #667085;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.tracer-demo-divider::before,
+.tracer-demo-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e3e8ef;
+}
+
+.tracer-demo-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.tracer-demo-pill {
+  border: 1px solid #e3e8ef;
+  background: #f6f8fb;
+  color: #1b2b40;
+  border-radius: 8px;
+  padding: 0.5rem 0.6rem;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.tracer-demo-pill:hover:not(:disabled) {
+  border-color: #173b63;
+  background: #eef3f9;
+}
+
+.tracer-demo-pill:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.tracer-login-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid #e3e8ef;
+  font-size: 12.5px;
+}
+
+.tracer-portal-link {
+  color: #173b63;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.tracer-portal-link:hover {
+  text-decoration: underline;
+}
+
+.tracer-login-meta {
+  color: #667085;
+  font-size: 11.5px;
+}
+
+@media (max-width: 480px) {
+  .tracer-demo-grid {
+    grid-template-columns: 1fr;
+  }
+}

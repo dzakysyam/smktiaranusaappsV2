@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import type { Letter, Report } from "@/lib/workflow";
+import type { Letter, Report, Role } from "@/lib/workflow";
 import {
   actionItems,
   buildRows,
@@ -37,6 +37,7 @@ type Props = {
   reports: Report[];
   updatedAt?: string;
   financeSummary?: FinanceOverview | null;
+  actorRole?: Role;
   basePath?: { surat: string; laporan: string; keuangan: string };
   /** Tanggal dan label per baris, diisi bila sumber data menyimpan tanggal. Data resmi saat ini belum menyimpannya. */
   rowMeta?: Record<string, RowMeta>;
@@ -127,6 +128,7 @@ export function WorkOverview({
   reports,
   updatedAt,
   financeSummary = null,
+  actorRole,
   basePath = { surat: "/surat", laporan: "/laporan", keuangan: "/keuangan" },
   rowMeta = {},
   activity = [],
@@ -179,7 +181,9 @@ export function WorkOverview({
     <section className="dash" aria-labelledby="overview-title">
       <header className="dash-head">
         <div>
-          <h1 id="overview-title">Ringkasan kerja</h1>
+          <h1 id="overview-title">
+            {actorRole === "principal" ? "Ringkasan pengawasan TU" : "Ringkasan kerja"}
+          </h1>
           <p className="dash-sub">
             Sumber data: {updatedAt ? `SENTRA, diperbarui ${updatedAt}` : "data operasional yang tercatat di SENTRA"}
           </p>
@@ -189,6 +193,12 @@ export function WorkOverview({
           <span>Cetak ringkasan</span>
         </button>
       </header>
+
+      {actorRole === "principal" ? (
+        <p role="status" className="status-banner">
+          Mode pengawasan Kepala Sekolah menampilkan ringkasan surat, laporan TU, dan rekap keuangan agregat secara hanya baca sementara persetujuan resmi laporan dilakukan melalui Humanis Insight
+        </p>
+      ) : null}
 
       <section className="dash-surface dash-actions" aria-labelledby="actions-title">
         <h2 id="actions-title" className="dash-title">

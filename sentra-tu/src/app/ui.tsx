@@ -94,8 +94,13 @@ export function Dashboard({
         <div>
           <h1>{tab === "surat" ? "Surat keluar" : "Laporan TU"}</h1>
           <p>
-            Masuk sebagai {actor.role === "tu_staff" ? "Petugas TU" : "Pemeriksa TU"} ·{" "}
-            {actor.subject}
+            Masuk sebagai{" "}
+            {actor.role === "tu_staff"
+              ? "Petugas TU"
+              : actor.role === "tu_verifier"
+                ? "Pemeriksa TU"
+                : "Kepala Sekolah"}{" "}
+            · {actor.subject}
           </p>
         </div>
       </div>
@@ -175,8 +180,9 @@ export function Dashboard({
               </form>
             ) : (
               <p className="empty-state">
-                Pembuatan draf hanya untuk petugas TU karena pemeriksa TU meninjau surat yang sudah
-                diajukan
+                {actor.role === "principal"
+                  ? "Mode pengawasan Kepala Sekolah menampilkan status surat keluar secara hanya baca tanpa aksi perubahan"
+                  : "Pembuatan draf hanya untuk petugas TU karena pemeriksa TU meninjau surat yang sudah diajukan"}
               </p>
             )}
           </section>
