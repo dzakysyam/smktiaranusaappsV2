@@ -1,17 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import {
   assertSameOrigin,
   readSessionCookieFromRequest,
   verifySessionToken,
 } from '@/lib/auth';
+import { signTracerServiceJwt } from '@/lib/oidc';
 import { getTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
 /**
  * POST /api/v1/reports/push
- * Mengirim HANYA statistik agregat Tracer Study ke Humanis Insight.
- * Hanya BK yang berwenang mengirim laporan bidang; Kepala Sekolah baca saja.
+ * Mengirim HANYA statistik agregat Tracer Study ke Humanis Insight menggunakan RS256 service+jwt.
  */
 export async function POST(request: Request) {
   if (!assertSameOrigin(request)) {
@@ -42,51 +43,37 @@ export async function POST(request: Request) {
   const store = getTracerStore();
   const summary = store.getSummary();
   const version = store.nextReportVersion();
-  const period = 'annual:2026/2027';
+  const period = process.env.TRACER_REPORT_PERIOD?.trim() || 'annual:2026/2027';
   const now = new Date().toISOString();
 
-  const humanisUrl = process.env.HUMANIS_API_URL?.trim();
-  const apiKey = process.env.HUMANIS_FIELD_REPORT_KEY?.trim();
+  const humanisUrl = process.env.HUMANIS_API_URL?.trim().replace(/\/$/, '');
+  const serviceKey = process.env.SERVICE_PRIVATE_KEY_PEM?.trim();
+  const issuer = process.env.OIDC_ISSUER?.trim() || humanisUrl || '';
+  const audience = process.env.OIDC_SERVICE_AUDIENCE?.trim() || 'smk-tiara-nusa-services';
 
   const payload = {
-    sourceId: 'ALUMNI',
-    reportId: 'tracer-study-2026-2027',
+    sourceSystem: 'TRACER_STUDY',
+    reportId: `tracer-study-${period.replace(/[^a-zA-Z0-9_-]/g, '-')}`,
     period,
     version,
-    status: 'SUBMITTED',
+    status: 'DIAJUKAN',
     summary: {
       title: `Ringkasan Agregat Tracer Study (${summary.totalGraduates} Lulusan)`,
-      metrics: [
-        {
-          key: 'total_graduates',
-          label: 'Total Lulusan',
-          value: summary.totalGraduates,
-          unit: 'orang',
-        },
-        {
-          key: 'verified_rate',
-          label: 'Persentase Terverifikasi',
-          value: summary.verificationRate.percent,
-          unit: '%',
-        },
-        {
-          key: 'unknown_count',
-          label: 'Belum Diketahui',
-          value: summary.unknownCount,
-          unit: 'orang',
-        },
-      ],
+      totalGraduates: summary.totalGraduates,
+      verifiedRatePercent: summary.verificationRate.percent,
+      unknownCount: summary.unknownCount,
+      respondedCount: summary.respondedCount,
     },
-    updatedAt: now,
+    sourceUpdatedAt: now,
   };
 
-  if (!humanisUrl || !apiKey) {
+  if (!humanisUrl || !serviceKey) {
     const entry = {
       version,
       period,
       status: 'PENDING' as const,
       message:
-        'HUMANIS_API_URL atau HUMANIS_FIELD_REPORT_KEY belum dikonfigurasi. Payload agregat disiapkan namun belum terkirim ke server Humanis.',
+        'HUMANIS_API_URL atau SERVICE_PRIVATE_KEY_PEM belum dikonfigurasi. Payload agregat belum terkirim.',
       pushedAt: now,
       pushedBy: actor.displayName,
     };
@@ -95,26 +82,39 @@ export async function POST(request: Request) {
   }
 
   try {
-    const res = await fetch(`${humanisUrl}/api/v1/field-reports`, {
-      method: 'PUT',
+    const token = signTracerServiceJwt({
+      privateKeyPem: serviceKey,
+      issuer,
+      audience,
+      scope: 'reports:submit',
+    });
+
+    const res = await fetch(`${humanisUrl}/api/v1/integrations/reports`, {
+      method: 'POST',
+      redirect: 'error',
       headers: {
         'content-type': 'application/json',
-        'x-field-report-key': apiKey,
+        authorization: `Bearer ${token}`,
+        'idempotency-key': randomUUID(),
       },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(5000),
     });
 
     if (res.ok) {
-      const entry = {
-        version,
-        period,
-        status: 'CONFIRMED' as const,
-        message: 'Ringkasan agregat diterima oleh endpoint Humanis Insight.',
-        pushedAt: now,
-        pushedBy: actor.displayName,
-      };
-      store.recordPush(entry);
-      return NextResponse.json({ data: { entry, payload } }, { status: 200 });
+      const receipt = (await res.json().catch(() => null)) as { acceptedVersion?: number } | null;
+      if (receipt?.acceptedVersion === version) {
+        const entry = {
+          version,
+          period,
+          status: 'CONFIRMED' as const,
+          message: 'Ringkasan agregat dikonfirmasi oleh Humanis Insight.',
+          pushedAt: now,
+          pushedBy: actor.displayName,
+        };
+        store.recordPush(entry);
+        return NextResponse.json({ data: { entry, payload } }, { status: 200 });
+      }
     }
 
     const entry = {

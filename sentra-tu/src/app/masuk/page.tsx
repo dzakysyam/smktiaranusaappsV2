@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { safeReturn } from "@/lib/auth";
+import { MotionCard } from "@/app/motion-system";
 
 type Props = { searchParams: Promise<{ returnTo?: string | string[] }> };
 
@@ -9,28 +10,87 @@ export default async function Masuk({ searchParams }: Props) {
   const target = safeReturn(typeof params.returnTo === "string" ? params.returnTo : null);
   const loginHref = `/api/auth/login?returnTo=${encodeURIComponent(target)}`;
 
-  return <div className="login-page">
-    <section className="login-intro" aria-labelledby="login-title">
-      <span className="eyebrow">AKSES TERPUSAT</span>
-      <h1 id="login-title">Masuk lewat SSO sekolah.</h1>
-      <p>Autentikasi berlangsung di penyedia identitas sekolah. Setelah berhasil masuk dan memiliki izin, kamu kembali ke SENTRA.</p>
-      <div className="login-guide">
-        <Image src="/illustrations/petugas-tu-3d.png" alt="Ilustrasi 3D petugas Tata Usaha" width={256} height={256} priority />
-        <div className="login-guide-copy"><strong>Humanis Insight (rencana SSO)</strong><span>Masukkan akun sekolah hanya di halaman penyedia identitas. Pengalihan belum aktif sampai OIDC sekolah dikonfigurasi.</span></div>
+  return (
+    <div className="login-shell">
+      <div className="login-frame">
+        <nav className="login-frame-nav" aria-label="Navigasi halaman masuk">
+          <Link href="/">Beranda</Link>
+          <Link href="/#layanan">Layanan</Link>
+          <Link href="/masuk" aria-current="page">
+            Masuk
+          </Link>
+          <Link href="/#alur">Alur kerja</Link>
+        </nav>
+
+        <div className="login-frame-body">
+          <section className="login-intro" aria-labelledby="login-title">
+            <div className="login-logo-wrap">
+              <Image
+                src="/branding/sentra-logo.png"
+                alt="SENTRA, Sistem Tata Usaha SMK Tiara Nusa One"
+                width={265}
+                height={87}
+                priority
+              />
+            </div>
+            <h1 id="login-title">Masuk lewat SSO sekolah</h1>
+            <p>
+              SENTRA dipakai petugas Tata Usaha SMK Tiara Nusa One untuk mengurus surat keluar,
+              laporan, dan keuangan siswa melalui penyedia identitas resmi sekolah
+            </p>
+          </section>
+
+          <MotionCard className="login-card" index={0} animateEntrance>
+            <div className="login-card-head">
+              <span className="login-card-sub">SMK Tiara Nusa One</span>
+              <h2 id="login-card-title">Masuk ke SENTRA</h2>
+              <p>Gunakan akun sekolah melalui layanan identitas resmi</p>
+            </div>
+
+            <div className="login-guide">
+              <div className="login-guide-copy">
+                <strong>Humanis Insight (rencana SSO)</strong>
+                <span>
+                  Pengalihan belum aktif sampai OIDC sekolah dikonfigurasi dan akun sekolah hanya
+                  dimasukkan di halaman penyedia identitas
+                </span>
+              </div>
+            </div>
+
+            <ul className="login-points" aria-label="Ketentuan masuk aman">
+              <li>Autentikasi memakai standar OIDC Authorization Code dan PKCE</li>
+              <li>Halaman SENTRA tidak meminta atau menyimpan kata sandi pengguna</li>
+              <li>Izin akses petugas dan pemeriksa TU diperiksa ulang di server</li>
+            </ul>
+
+            <a className="button login-submit" href={loginHref}>
+              Lanjutkan lewat SSO
+            </a>
+
+            <p className="login-note">
+              Hanya untuk petugas yang berizin dan tombol menampilkan pemberitahuan tanpa meminta
+              kata sandi jika SSO belum siap
+            </p>
+
+            {process.env.NODE_ENV === "development" && (
+              <div className="login-preview-box">
+                <Link href="/preview/dashboard">PREVIEW / DATA DEMO</Link> · Lihat tampilan
+                dashboard lokal tanpa login dengan formulir nonaktif
+              </div>
+            )}
+
+            <div className="login-card-foot">
+              <Link className="text-link" href="/">
+                Kembali ke beranda
+              </Link>
+            </div>
+          </MotionCard>
+        </div>
       </div>
-    </section>
-    <section className="login-card" aria-labelledby="login-card-title">
-      <div className="login-card-mark" aria-hidden="true">S</div>
-      <span className="eyebrow">PORTAL PETUGAS</span>
-      <h2 id="login-card-title">Masuk ke SENTRA</h2>
-      <p className="muted">Kolom di bawah tidak menerima data. Jangan masukkan kata sandi sekolah di halaman ini.</p>
-      <label htmlFor="sentra-username">Nama pengguna</label>
-      <input id="sentra-username" name="username" type="text" placeholder="Dikelola di pusat identitas" autoComplete="off" disabled />
-      <label htmlFor="sentra-password">Kata sandi</label>
-      <input id="sentra-password" name="password" type="password" placeholder="Dikelola di pusat identitas" autoComplete="off" disabled />
-      <a className="button login-submit" href={loginHref}>Lanjutkan lewat SSO <span aria-hidden="true">↗</span></a>
-      <p className="login-note">Akses hanya untuk petugas berizin. Jika SSO belum dikonfigurasi, tombol menampilkan pemberitahuan dan tidak meminta kata sandi.</p>
-      <Link className="text-link" href="/">Kembali ke beranda</Link>
-    </section>
-  </div>;
+
+      <p className="login-frame-footer">
+        <strong>SENTRA</strong> · Tata Usaha SMK Tiara Nusa One
+      </p>
+    </div>
+  );
 }

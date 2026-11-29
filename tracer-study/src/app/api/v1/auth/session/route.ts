@@ -71,19 +71,25 @@ export async function POST(request: Request) {
   response.cookies.set(TRACER_SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: false,
+    secure: false, // non-prod demo login only (blocked above when NODE_ENV === 'production')
     path: '/',
     maxAge: 28_800,
   });
   return response;
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  if (!assertSameOrigin(request)) {
+    return NextResponse.json(
+      { error: { code: 'CSRF_ORIGIN_MISMATCH', message: 'Asal permintaan tidak cocok.' } },
+      { status: 403 },
+    );
+  }
   const response = new NextResponse(null, { status: 204 });
   response.cookies.set(TRACER_SESSION_COOKIE, '', {
     httpOnly: true,
     sameSite: 'lax',
-    secure: false,
+    secure: process.env.NODE_ENV === 'production',
     path: '/',
     maxAge: 0,
   });
