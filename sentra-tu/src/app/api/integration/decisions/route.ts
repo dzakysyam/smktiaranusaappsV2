@@ -1,7 +1,6 @@
 import { NextRequest } from "next/server";
-import { jwtVerify, createRemoteJWKSet } from "jose";
+import { jwtVerify, createRemoteJWKSet, type JWTVerifyGetKey } from "jose";
 import { z } from "zod";
-
 import { store } from "@/lib/prisma-store";
 import { respond } from "@/lib/request";
 import { applyDecision, DomainError } from "@/lib/workflow";
@@ -17,12 +16,22 @@ const shape = z
   })
   .strict();
 
+const jwksCache = new Map<string, JWTVerifyGetKey>();
+
+function getRemoteJwks(jwksUri: string): JWTVerifyGetKey {
+  let cached = jwksCache.get(jwksUri);
+  if (!cached) {
+    cached = createRemoteJWKSet(new URL(jwksUri));
+    jwksCache.set(jwksUri, cached);
+  }
+  return cached;
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const issuer = process.env.OIDC_ISSUER;
+    const issuer = process.env.OIDC_ISSUER?.replace(/\/$/, "");
     const jwks = process.env.OIDC_JWKS_URI;
     const audience = process.env.OIDC_SERVICE_AUDIENCE;
-
     if (!issuer || !jwks || !audience) {
       throw new DomainError(503, "OIDC layanan belum diatur");
     }
@@ -32,21 +41,31 @@ export async function POST(req: NextRequest) {
       throw new DomainError(401, "Token layanan diperlukan");
     }
 
-    const { payload } = await jwtVerify(
-      bearer.slice(7),
-      createRemoteJWKSet(new URL(jwks)),
-      { issuer, audience },
-    );
+    let payload: Record<string, unknown>;
+    try {
+      const verified = await jwtVerify(bearer.slice(7).trim(), getRemoteJwks(jwks), {
+        issuer,
+        audience,
+      });
+      payload = verified.payload as Record<string, unknown>;
+    } catch {
+      throw new DomainError(401, "Token layanan tidak valid atau kedaluwarsa");
+    }
 
-    const scopes = typeof payload.scope === "string"
-      ? payload.scope.split(" ")
-      : [];
-
+    const scopes =
+      typeof payload.scope === "string" ? payload.scope.split(/\s+/).filter(Boolean) : [];
     if (!scopes.includes("tu:review:write")) {
       throw new DomainError(403, "Scope tidak cukup");
     }
 
-    const input = shape.safeParse(await req.json());
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      throw new DomainError(400, "Badan permintaan harus berupa JSON");
+    }
+
+    const input = shape.safeParse(rawBody);
     if (!input.success) {
       throw new DomainError(400, "Keputusan tidak valid");
     }

@@ -1,7 +1,7 @@
-import { PrismaClient, Prisma } from "@prisma/client";
+import { type PrismaClient, Prisma } from "@prisma/client";
+import { prisma } from "./prisma";
 import type { FinanceStore,Charge,ChargeKind,Payment,PaymentStatus,FinanceEvent,ChargeWithPayments } from "./finance";
 
-const prisma=new PrismaClient();
 const toPayment=(p:{id:string;chargeId:string;amount:number;reference:string;recordedBy:string;status:string;verifiedBy:string|null;voidedBy:string|null;reason:string|null;replacesPaymentId:string|null}):Payment=>({id:p.id,chargeId:p.chargeId,amount:p.amount,reference:p.reference,recordedBy:p.recordedBy,status:p.status as PaymentStatus,verifiedBy:p.verifiedBy??undefined,voidedBy:p.voidedBy??undefined,reason:p.reason??undefined,replacesPaymentId:p.replacesPaymentId??undefined});
 export class PrismaFinanceStore implements FinanceStore {
  constructor(private db:Prisma.TransactionClient|PrismaClient=prisma){}

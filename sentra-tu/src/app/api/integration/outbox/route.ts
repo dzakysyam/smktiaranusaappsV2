@@ -4,18 +4,40 @@ import { oidcConfig } from "@/lib/auth";
 import { store } from "@/lib/prisma-store";
 import { actor, guard } from "@/lib/request";
 import { deliverReport } from "@/lib/report-delivery";
+import { signServiceJwt } from "@/lib/service-jwt";
 import { flushOutbox, DomainError } from "@/lib/workflow";
 
 export async function POST(req: NextRequest) {
   return guard(req, async () => {
     if (actor(req).role !== "tu_staff") throw new DomainError(403, "Akses ditolak");
     const url = process.env.HUMANIS_REPORT_URL;
-    if (!url || !process.env.OIDC_CLIENT_SECRET) throw new DomainError(503, "Pengiriman laporan belum dikonfigurasi");
-    // IdP wajib menerbitkan token layanan dengan audience/scope yang disepakati bersama Humanis.
+    const servicePrivateKey = process.env.SERVICE_PRIVATE_KEY_PEM;
+    const issuer = process.env.OIDC_ISSUER;
+    const audience = process.env.OIDC_SERVICE_AUDIENCE || "smk-tiara-nusa-services";
+
+    if (!url || (!servicePrivateKey && !process.env.OIDC_CLIENT_SECRET)) {
+      throw new DomainError(503, "Pengiriman laporan belum dikonfigurasi");
+    }
+
+    const allowLocalhostHttp =
+      process.env.NODE_ENV !== "production" &&
+      process.env.INTEGRATION_ALLOW_LOCALHOST_HTTP === "true";
+
     await flushOutbox(store, async (payload, eventId) => {
-      const tokens = await oidc.clientCredentialsGrant(await oidcConfig(), { scope: "reports:submit" });
-      await deliverReport(payload, eventId, { url, token: tokens.access_token });
+      const token = servicePrivateKey && issuer
+        ? await signServiceJwt({
+            privateKeyPem: servicePrivateKey,
+            issuer,
+            subject: "sentra-tu",
+            audience,
+            scope: "reports:submit",
+          })
+        : (await oidc.clientCredentialsGrant(await oidcConfig(), { scope: "reports:submit" }))
+            .access_token;
+
+      await deliverReport(payload, eventId, { url, token, allowLocalhostHttp });
     });
+
     return { ok: true };
   });
 }

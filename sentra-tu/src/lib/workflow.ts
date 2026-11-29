@@ -47,7 +47,7 @@ export async function createReport(db: Store, actor: Actor) {
 }
 export async function submitReport(db:Store,actor:Actor,id:string) {
   if(actor.role!=="tu_staff") deny();
-  return db.transaction(async t=>{const x=await t.getReport(id);if(!x)throw new DomainError(404,"not found");if(x.authorId!==actor.subject)deny();if(x.status!=="DRAFT"&&x.status!=="REVISION")conflict(); x.status="SUBMITTED";x.syncStatus="PENDING";await t.saveReport(x);await t.saveVersion(x);await t.saveOutbox({id:randomUUID(),reportId:id,version:x.version,action:"SUBMIT",payload:{sourceSystem:"SENTRA",reportId:id,version:x.version,summary:x.summary},status:"PENDING"});return x;});
+  return db.transaction(async t=>{const x=await t.getReport(id);if(!x)throw new DomainError(404,"not found");if(x.authorId!==actor.subject)deny();if(x.status!=="DRAFT"&&x.status!=="REVISION")conflict(); const now=new Date(); x.status="SUBMITTED";x.syncStatus="PENDING";await t.saveReport(x);await t.saveVersion(x);await t.saveOutbox({id:randomUUID(),reportId:id,version:x.version,action:"SUBMIT",payload:{sourceSystem:"SENTRA",reportId:id,period:now.toISOString().slice(0,7),version:x.version,summary:x.summary,sourceUpdatedAt:now.toISOString()},status:"PENDING"});return x;});
 }
 export async function applyDecision(db:Store,x:Decision) {
  if(!x.actor.trim()||!x.id.trim())throw new DomainError(400,"Identitas keputusan wajib");

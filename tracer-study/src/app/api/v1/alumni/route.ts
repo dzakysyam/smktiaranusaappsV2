@@ -40,7 +40,15 @@ export async function GET(request: Request) {
   }
 
   const records = getTracerStore().listAll();
-  return NextResponse.json({ data: records }, { headers: { 'cache-control': 'no-store' } });
+  // Kepala Sekolah bersifat baca saja; jangan ekspos token ubah mandiri alumni
+  const sanitized =
+    actor.role === 'KEPALA_SEKOLAH'
+      ? records.map(({ updateToken: _redacted, ...rest }) => {
+          void _redacted;
+          return rest;
+        })
+      : records;
+  return NextResponse.json({ data: sanitized }, { headers: { 'cache-control': 'no-store' } });
 }
 
 /**

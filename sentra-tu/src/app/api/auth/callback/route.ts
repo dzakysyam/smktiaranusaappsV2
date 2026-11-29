@@ -5,6 +5,7 @@ import { oidcConfig, roleFromClaims, safeReturn, seal, unseal } from "@/lib/auth
 type Flow = {
   verifier: string;
   state: string;
+  nonce: string;
   target: string;
   expires: number;
 };
@@ -12,7 +13,7 @@ type Flow = {
 export async function GET(req: NextRequest) {
   const flow = unseal<Flow>(req.cookies.get("tu_flow")?.value ?? "");
 
-  if (!flow || flow.expires < Date.now()) {
+  if (!flow || flow.expires < Date.now() || !flow.nonce) {
     return new NextResponse("Alur login kedaluwarsa", { status: 401 });
   }
 
@@ -21,7 +22,7 @@ export async function GET(req: NextRequest) {
     const tokens = await oidc.authorizationCodeGrant(cfg, new URL(req.url), {
       pkceCodeVerifier: flow.verifier,
       expectedState: flow.state,
-      expectedNonce: undefined,
+      expectedNonce: flow.nonce,
     });
 
     const claims = tokens.claims();
