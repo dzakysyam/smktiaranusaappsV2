@@ -40,18 +40,19 @@ export default async function Masuk({ searchParams }: Props) {
   );
   const showPreview = process.env.NODE_ENV === "development";
   const errorNotice = humanizeSentraAuthError(errorCode);
+  const humanisUrl = process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000";
 
   return (
     <main className="login-shell">
-      <div className="login-frame">
-        <LoginExperience
-          loginHref={loginHref}
-          destinationLabel={destinationLabel}
-          oidcConfigured={oidcConfigured}
-          showPreview={showPreview}
-          errorNotice={errorNotice}
-        />
-      </div>
+      <LoginExperience
+        loginHref={loginHref}
+        returnTo={target}
+        destinationLabel={destinationLabel}
+        oidcConfigured={oidcConfigured}
+        showPreview={showPreview}
+        errorNotice={errorNotice}
+        humanisUrl={humanisUrl}
+      />
 
       <p className="login-frame-footer">
         SENTRA · Tata Usaha SMK Tiara Nusa One
