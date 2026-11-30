@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 const HERO_PILLARS = [
@@ -69,19 +70,25 @@ function PillarIcon({ kind }: { kind: (typeof HERO_PILLARS)[number]["key"] }) {
 }
 
 export function HomeMediaHero() {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const header = document.querySelector<HTMLElement>(".site-header");
-    if (!header) return;
-
     const onScroll = () => {
-      header.classList.toggle("is-scrolled", window.scrollY > 36);
+      header?.classList.toggle("is-scrolled", window.scrollY > 36);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+
+    const motionQuery = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    if (motionQuery?.matches && videoRef.current) {
+      videoRef.current.pause();
+    }
+
     return () => {
       window.removeEventListener("scroll", onScroll);
-      header.classList.remove("is-scrolled");
+      header?.classList.remove("is-scrolled");
     };
   }, []);
 
@@ -94,7 +101,16 @@ export function HomeMediaHero() {
     >
       <div className="remotiva-hero-banner">
         <div className="remotiva-video-backdrop" aria-hidden="true">
+          <Image
+            src="/media/sentra-hero-poster.jpg"
+            alt=""
+            fill
+            sizes="100vw"
+            priority
+            className="remotiva-hero-poster"
+          />
           <video
+            ref={videoRef}
             className="remotiva-hero-video"
             autoPlay
             muted
@@ -115,12 +131,12 @@ export function HomeMediaHero() {
             <span className="remotiva-hero-badge">Tata Usaha SMK Tiara Nusa One</span>
 
             <h1 id="hero-title" className="remotiva-hero-title">
-              Administrasi Tata Usaha dalam satu ruang kerja
+              Administrasi Tata Usaha dalam Satu Ruang Kerja
             </h1>
 
             <p className="remotiva-hero-subtitle">
-              Kelola surat keluar, laporan TU, dan keuangan siswa secara terstruktur dengan
-              autentikasi terpusat Humanis Insight
+              Kelola persuratan, laporan Tata Usaha, dan keuangan siswa melalui satu sistem yang
+              terintegrasi dengan Humanis Insight
             </p>
 
             <div className="remotiva-hero-actions">

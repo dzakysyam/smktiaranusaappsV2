@@ -2045,12 +2045,29 @@ body:has(.login-shell) .site-footer {
   pointer-events: none;
 }
 
+.remotiva-hero-poster,
 .remotiva-hero-video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center center;
   display: block;
+}
+
+.remotiva-hero-poster {
+  z-index: 0;
+}
+
+.remotiva-hero-video {
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .remotiva-hero-video {
+    display: none;
+  }
 }
 
 .remotiva-hero-scrim {
@@ -2090,14 +2107,24 @@ body:has(.login-shell) .site-footer {
 .remotiva-hero-badge {
   display: inline-flex;
   align-items: center;
+  gap: 0.45rem;
   padding: 0.38rem 0.9rem;
   border-radius: 999px;
-  background: rgba(16, 43, 86, 0.84);
-  border: 1px solid rgba(147, 197, 253, 0.28);
-  color: #e0effe;
+  background: rgba(16, 43, 71, 0.86);
+  border: 1px solid rgba(185, 130, 74, 0.5);
+  color: #f8f6f0;
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.01em;
+}
+
+.remotiva-hero-badge::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #b9824a;
+  flex-shrink: 0;
 }
 
 .remotiva-hero-title {
@@ -2115,8 +2142,8 @@ body:has(.login-shell) .site-footer {
   margin: 0;
   font-size: clamp(0.92rem, 1.3vw, 1.03rem);
   line-height: 1.6;
-  color: rgba(235, 244, 252, 0.92);
-  max-width: 48ch;
+  color: rgba(248, 246, 240, 0.92);
+  max-width: 50ch;
 }
 
 .remotiva-hero-actions {
@@ -2128,19 +2155,21 @@ body:has(.login-shell) .site-footer {
 }
 
 .remotiva-cta-primary {
-  background: #2563eb;
+  background: #173b63;
   color: #ffffff;
+  border: 1px solid rgba(185, 130, 74, 0.48);
   border-radius: 999px;
   padding: 0.72rem 1.55rem;
   min-height: 44px;
   font-size: 0.92rem;
   font-weight: 600;
-  box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.7);
+  box-shadow: 0 10px 24px -10px rgba(16, 43, 71, 0.75);
 }
 
 .remotiva-cta-primary:hover {
-  background: #1d4ed8;
+  background: #102b47;
   color: #ffffff;
+  border-color: #b9824a;
 }
 
 .remotiva-cta-secondary {
