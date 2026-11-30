@@ -159,9 +159,11 @@ test("login tanpa penyedia OIDC yang lengkap gagal tertutup, bukan 500", async (
 test("beranda memakai bangunan sekolah 3D interaktif, bento layanan, dan alur horizontal", () => {
   const html = renderToStaticMarkup(createElement(Home));
   assert.match(html, /<canvas[^>]*class="school-3d-canvas"/);
-  assert.match(html, /Gedung utama/);
-  assert.match(html, /Persuratan/);
-  assert.match(html, /Humanis SSO/);
+  assert.match(html, /sentra-hero-grid/);
+  assert.match(html, /%2Fbranding%2Fsentra-logo\.png/);
+  assert.match(html, /Lihat Layanan/);
+  assert.match(html, /Perbesar model 3D/);
+  assert.match(html, /Perkecil model 3D/);
   assert.match(html, /Reset/);
   assert.match(html, /class="[^"]*bento-grid/);
   assert.match(html, /class="[^"]*workflow-rail/);

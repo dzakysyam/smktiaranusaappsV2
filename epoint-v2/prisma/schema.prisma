@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Jurusan {
+  MPLB
+  TJKT
+}
+
+enum StatusSiswa {
+  AKTIF
+  NONAKTIF
+  LULUS
+  PINDAH
+  KELUAR
+}
+
+enum JenisKelamin {
+  L
+  P
+}
+
+enum TingkatPelanggaran {
+  RINGAN
+  SEDANG
+  BERAT
+}
+
+enum TingkatPrestasi {
+  SEKOLAH
+  KECAMATAN
+  KABUPATEN_KOTA
+  PROVINSI
+  NASIONAL
+  INTERNASIONAL
+}
+
+model Kelas {
+  id        Int      @id @default(autoincrement())
+  namaKelas String   @unique @map("nama_kelas")
+  jurusan   Jurusan  @default(MPLB)
+  waliKelas String?  @map("wali_kelas")
+  siswa     Siswa[]
+
+  @@index([jurusan, namaKelas])
+  @@map("kelas")
+}
+
+model Siswa {
+  id                 Int                  @id @default(autoincrement())
+  nis                String               @unique
+  nisn               String?
+  nama               String
+  kelasId            Int                  @map("kelas_id")
+  kelas              Kelas                @relation(fields: [kelasId], references: [id], onDelete: Restrict)
+  jenisKelamin       JenisKelamin         @default(L) @map("jenis_kelamin")
+  status             StatusSiswa          @default(AKTIF)
+  tahunLulus         String?              @map("tahun_lulus")
+  createdAt          DateTime             @default(now()) @map("created_at")
+  riwayatPelanggaran RiwayatPelanggaran[]
+  riwayatPrestasi    RiwayatPrestasi[]
+
+  @@index([kelasId])
+  @@index([status])
+  @@index([tahunLulus])
+  @@map("siswa")
+}
+
+model KategoriPelanggaran {
+  id              Int                  @id @default(autoincrement())
+  kode            String               @unique
+  kategori        String               @default("Umum")
+  namaPelanggaran String               @map("nama_pelanggaran")
+  tingkat         TingkatPelanggaran   @default(RINGAN)
+  poin            Int                  @default(0)
+  riwayat         RiwayatPelanggaran[]
+
+  @@map("kategori_pelanggaran")
+}
+
+model KategoriPrestasi {
+  id           Int               @id @default(autoincrement())
+  kode         String            @unique
+  namaPrestasi String            @map("nama_prestasi")
+  tingkat      TingkatPrestasi   @default(SEKOLAH)
+  poin         Int               @default(0)
+  riwayat      RiwayatPrestasi[]
+
+  @@map("kategori_prestasi")
+}
+
+model RiwayatPelanggaran {
+  id          Int                 @id @default(autoincrement())
+  siswaId     Int                 @map("siswa_id")
+  siswa       Siswa               @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  kategoriId  Int                 @map("kategori_id")
+  kategori    KategoriPelanggaran @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+  tanggal     DateTime            @db.Date
+  keterangan  String?
+  petugasSub  String              @map("petugas_sub")
+  petugasNama String              @map("petugas_nama")
+  petugasRole String              @map("petugas_role")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  @@index([siswaId, tanggal])
+  @@index([kategoriId])
+  @@map("riwayat_pelanggaran")
+}
+
+model RiwayatPrestasi {
+  id          Int              @id @default(autoincrement())
+  siswaId     Int              @map("siswa_id")
+  siswa       Siswa            @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+  kategoriId  Int              @map("kategori_id")
+  kategori    KategoriPrestasi @relation(fields: [kategoriId], references: [id], onDelete: Restrict)
+  tanggal     DateTime         @db.Date
+  keterangan  String?
+  petugasSub  String           @map("petugas_sub")
+  petugasNama String           @map("petugas_nama")
+  petugasRole String           @map("petugas_role")
+  createdAt   DateTime         @default(now()) @map("created_at")
+
+  @@index([siswaId, tanggal])
+  @@index([kategoriId])
+  @@map("riwayat_prestasi")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorSub   String   @map("actor_sub")
+  actorNama  String   @map("actor_nama")
+  actorRole  String   @map("actor_role")
+  action     String
+  targetType String   @map("target_type")
+  targetId   String   @map("target_id")
+  detail     Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("audit_log")
+}

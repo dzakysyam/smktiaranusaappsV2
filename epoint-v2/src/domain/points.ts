@@ -1,0 +1,83 @@
+export const SKOR_AWAL = 100;
+export const BATAS_SANGAT_BAIK = 90;
+export const BATAS_BAIK = 75;
+export const BATAS_CUKUP = 50;
+
+export type PredikatTone = "success" | "info" | "warning" | "danger";
+
+export type PredikatInfo = {
+  readonly label: "Sangat Baik" | "Baik" | "Cukup" | "Perlu Pembinaan";
+  readonly tone: PredikatTone;
+};
+
+/**
+ * Rumus resmi E-Point SMK Tiara Nusa One (sesuai config.php & laporan.php lama):
+ * Skor Akhir = SKOR_AWAL (100) - Total Poin Pelanggaran + Total Poin Prestasi
+ */
+export function hitungSkorAkhir(totalPelanggaran: number, totalPrestasi: number): number {
+  const pelanggaran = Math.max(0, Math.trunc(totalPelanggaran));
+  const prestasi = Math.max(0, Math.trunc(totalPrestasi));
+  return SKOR_AWAL - pelanggaran + prestasi;
+}
+
+/**
+ * Penentuan predikat disiplin & prestasi berdasarkan ambang batas config.php lama.
+ */
+export function hitungPredikat(skor: number): PredikatInfo {
+  if (skor >= BATAS_SANGAT_BAIK) {
+    return { label: "Sangat Baik", tone: "success" };
+  }
+  if (skor >= BATAS_BAIK) {
+    return { label: "Baik", tone: "info" };
+  }
+  if (skor >= BATAS_CUKUP) {
+    return { label: "Cukup", tone: "warning" };
+  }
+  return { label: "Perlu Pembinaan", tone: "danger" };
+}
+
+export type StudentSummaryInput = {
+  readonly id: number;
+  readonly nis: string;
+  readonly nisn: string | null;
+  readonly nama: string;
+  readonly kelasId: number;
+  readonly namaKelas: string;
+  readonly jurusan: "MPLB" | "TJKT";
+  readonly totalPelanggaran: number;
+  readonly jumlahPelanggaran: number;
+  readonly totalPrestasi: number;
+  readonly jumlahPrestasi: number;
+};
+
+export type StudentComputedSummary = StudentSummaryInput & {
+  readonly skor: number;
+  readonly predikat: PredikatInfo;
+};
+
+export function enrichStudentSummary(input: StudentSummaryInput): StudentComputedSummary {
+  const skor = hitungSkorAkhir(input.totalPelanggaran, input.totalPrestasi);
+  return {
+    ...input,
+    skor,
+    predikat: hitungPredikat(skor),
+  };
+}
+
+export function sortStudentsByScore(
+  items: readonly StudentComputedSummary[],
+  order: "terendah" | "tertinggi",
+): StudentComputedSummary[] {
+  return [...items].sort((a, b) =>
+    order === "tertinggi" ? b.skor - a.skor : a.skor - b.skor,
+  );
+}
+
+/**
+ * Sanitasi sel CSV untuk mencegah formula injection di aplikasi spreadsheet.
+ */
+export function sanitizeCsvCell(value: string | number | null | undefined): string {
+  const raw = String(value ?? "");
+  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
