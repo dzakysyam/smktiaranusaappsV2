@@ -1,0 +1,199 @@
+import type { JsonWebKey } from "node:crypto";
+import { cookies } from "next/headers";
+import { NextRequest, NextResponse } from "next/server";
+import {
+  readOidcConfig,
+  safeReturnPath,
+  verifyRs256TokenWithJwks,
+  type OidcFlowCookie,
+} from "@/lib/oidc";
+import { mapOidcRolesToEpointRole } from "@/lib/rbac";
+import {
+  createSessionCookieValue,
+  OIDC_FLOW_COOKIE_NAME,
+  SESSION_COOKIE_NAME,
+  SESSION_TTL_SECONDS,
+  verifySignedPayload,
+} from "@/lib/session";
+
+function forbiddenResponse(request: NextRequest, message: string, issuerUrl: string) {
+  const acceptsHtml = request.headers.get("accept")?.includes("text/html") ?? true;
+  if (!acceptsHtml) {
+    return NextResponse.json({ error: message }, { status: 403 });
+  }
+
+  const escaped = message
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+
+  const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Akses Ditolak | E-Point SMK Tiara Nusa One</title>
+  <style>
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f4f6f9;color:#102b47;font-family:system-ui,-apple-system,sans-serif;padding:24px}
+    .card{max-width:460px;width:100%;background:#fff;border:1px solid #d5dde7;border-radius:18px;padding:28px;box-shadow:0 18px 38px -26px rgba(16,43,71,.35)}
+    .badge{display:inline-block;padding:4px 10px;border-radius:999px;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;font-size:12px;font-weight:700}
+    h1{margin:14px 0 8px;font-size:22px}
+    p{margin:0 0 20px;color:#475467;font-size:14px;line-height:1.6}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    a{display:inline-flex;align-items:center;padding:10px 16px;border-radius:999px;text-decoration:none;font-size:13px;font-weight:600}
+    .primary{background:#173b63;color:#fff}
+    .secondary{background:#f8fafc;color:#173b63;border:1px solid #d5dde7}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">403 · Akses Ditolak</span>
+    <h1>Akses E-Point tidak diizinkan</h1>
+    <p>${escaped}</p>
+    <div class="actions">
+      <a class="primary" href="${issuerUrl}/modul">Kembali ke Humanis Insight</a>
+      <a class="secondary" href="/masuk">Halaman Masuk E-Point</a>
+    </div>
+  </main>
+</body>
+</html>`;
+
+  return new NextResponse(html, {
+    status: 403,
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+}
+
+export async function GET(request: NextRequest) {
+  const oidc = readOidcConfig();
+  if (!oidc) {
+    return NextResponse.redirect(new URL("/masuk?error=oidc_belum_siap", request.nextUrl.origin));
+  }
+
+  const oidcError = request.nextUrl.searchParams.get("error");
+  if (oidcError) {
+    return NextResponse.redirect(
+      new URL(`/masuk?error=${encodeURIComponent(oidcError)}`, oidc.origin),
+    );
+  }
+
+  const code = request.nextUrl.searchParams.get("code")?.trim();
+  const state = request.nextUrl.searchParams.get("state")?.trim();
+  const cookieStore = await cookies();
+  const flowRaw = cookieStore.get(OIDC_FLOW_COOKIE_NAME)?.value;
+  const flow = verifySignedPayload<OidcFlowCookie>(flowRaw);
+
+  if (!code || !state || !flow || flow.expires <= Date.now() || flow.state !== state) {
+    const res = NextResponse.redirect(new URL("/masuk?error=sesi_sso_tidak_valid", oidc.origin));
+    res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+    return res;
+  }
+
+  let tokenBody: Record<string, unknown>;
+  try {
+    const tokenRes = await fetch(`${oidc.issuer}/api/oidc/token`, {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: `${oidc.origin}/api/auth/callback`,
+        client_id: oidc.clientId,
+        code_verifier: flow.verifier,
+      }),
+      cache: "no-store",
+    });
+    if (!tokenRes.ok) {
+      const res = NextResponse.redirect(new URL("/masuk?error=penukaran_token_gagal", oidc.origin));
+      res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+      return res;
+    }
+    tokenBody = (await tokenRes.json()) as Record<string, unknown>;
+  } catch {
+    const res = NextResponse.redirect(new URL("/masuk?error=idp_tidak_terjangkau", oidc.origin));
+    res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+    return res;
+  }
+
+  const idToken = typeof tokenBody.id_token === "string" ? tokenBody.id_token : "";
+  const accessToken = typeof tokenBody.access_token === "string" ? tokenBody.access_token : "";
+  if (!idToken) {
+    const res = NextResponse.redirect(new URL("/masuk?error=id_token_kosong", oidc.origin));
+    res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+    return res;
+  }
+
+  let jwks: { keys: Array<JsonWebKey & { kid?: string; alg?: string }> };
+  try {
+    const jwksRes = await fetch(oidc.jwksUri, { cache: "no-store" });
+    if (!jwksRes.ok) throw new Error("jwks_error");
+    jwks = (await jwksRes.json()) as typeof jwks;
+  } catch {
+    const res = NextResponse.redirect(new URL("/masuk?error=jwks_gagal", oidc.origin));
+    res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+    return res;
+  }
+
+  const claims = verifyRs256TokenWithJwks(idToken, jwks, {
+    issuer: oidc.issuer,
+    audience: oidc.clientId,
+    nonce: flow.nonce,
+  });
+  if (!claims || typeof claims.sub !== "string") {
+    const res = NextResponse.redirect(new URL("/masuk?error=verifikasi_token_gagal", oidc.origin));
+    res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+    return res;
+  }
+
+  let rolesClaim = claims.roles;
+  let displayName = typeof claims.name === "string" ? claims.name : "Pengguna Sekolah";
+  let nipClaim = typeof claims.nip === "string" ? claims.nip : undefined;
+
+  if (!Array.isArray(rolesClaim) && accessToken) {
+    try {
+      const uiRes = await fetch(`${oidc.issuer}/api/oidc/userinfo`, {
+        headers: { authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      });
+      if (uiRes.ok) {
+        const ui = (await uiRes.json()) as Record<string, unknown>;
+        rolesClaim = ui.roles;
+        if (typeof ui.name === "string" && ui.name) displayName = ui.name;
+        if (typeof ui.nip === "string" && ui.nip) nipClaim = ui.nip;
+      }
+    } catch {
+      // Abaikan fallback userinfo bila gagal; tetap cek rolesClaim
+    }
+  }
+
+  const mappedRole = mapOidcRolesToEpointRole(rolesClaim);
+  if (!mappedRole) {
+    const denied = forbiddenResponse(
+      request,
+      "Peran akun Humanis Anda tidak memiliki izin membuka modul E-Point. Hanya Kepala Sekolah, Admin, Guru BK, dan Guru yang diizinkan.",
+      oidc.issuer,
+    );
+    denied.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+    denied.cookies.delete(SESSION_COOKIE_NAME);
+    return denied;
+  }
+
+  const sessionCookie = createSessionCookieValue({
+    sub: claims.sub,
+    name: displayName,
+    nip: nipClaim,
+    role: mappedRole,
+  });
+
+  const redirectTo = safeReturnPath(flow.returnTo);
+  const response = NextResponse.redirect(new URL(redirectTo, oidc.origin));
+  response.cookies.delete(OIDC_FLOW_COOKIE_NAME);
+  response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+  return response;
+}
