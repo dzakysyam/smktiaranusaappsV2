@@ -1,2 +1,15 @@
-import { cookies } from "next/headers"; import { redirect } from "next/navigation"; import { parseSession } from "@/lib/auth"; import { KeuanganPanel } from "@/app/keuangan-panel"; import { AppShell } from "@/app/app-shell";
-export const dynamic = "force-dynamic"; export default async function Keuangan() { const a = parseSession((await cookies()).get("tu_session")?.value); if (!a) redirect("/masuk?returnTo=%2Fkeuangan"); return <AppShell title="Keuangan siswa" actor={a}><KeuanganPanel actor={a} /></AppShell>; }
+import { requireWorkspaceActor } from "@/lib/page-guard";
+import { isDemoModeActive } from "@/lib/ui-labels";
+import { KeuanganPanel } from "@/app/keuangan-panel";
+import { AppShell } from "@/app/app-shell";
+
+export const dynamic = "force-dynamic";
+
+export default async function Keuangan() {
+  const actor = await requireWorkspaceActor("/keuangan");
+  return (
+    <AppShell title="Loket pembayaran" actor={actor} isDemoMode={isDemoModeActive()}>
+      <KeuanganPanel actor={actor} />
+    </AppShell>
+  );
+}

@@ -1,6 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import * as oidc from "openid-client";
 import type { Role, Actor } from "./workflow";
+import { resolveSentraRole } from "./roles";
+
+const SENTRA_ROLES: readonly Role[] = ["tu_staff", "tu_head", "tu_verifier", "principal", "admin"];
 
 const secret = () => {
   const x = process.env.SESSION_KEY;
@@ -39,7 +42,7 @@ export type Session = { actor: Actor; expires: number };
 export function parseSession(value: string | undefined): Actor | null {
   if (!value) return null;
   const s = unseal<Session>(value);
-  return s && s.expires > Date.now() && ["tu_staff", "tu_verifier", "principal"].includes(s.actor.role)
+  return s && s.expires > Date.now() && SENTRA_ROLES.includes(s.actor.role)
     ? s.actor
     : null;
 }
@@ -78,10 +81,14 @@ export function oidcRedirect() {
   return `${process.env.APP_ORIGIN || "http://localhost:3100"}/api/auth/callback`;
 }
 
-export function roleFromClaims(claims: Record<string, unknown>): Role | null {
-  const roles = Array.isArray(claims.roles) ? claims.roles : [];
-  if (roles.includes("tu_verifier")) return "tu_verifier";
-  if (roles.includes("tu_staff")) return "tu_staff";
-  if (roles.includes("principal") || roles.includes("KEPALA_SEKOLAH")) return "principal";
-  return null;
+/**
+ * Role SENTRA dari klaim userinfo Humanis. Hanya role kanonis pusat yang dibaca;
+ * klaim turunan (tu_staff, tu_verifier, principal) diabaikan. tu_verifier hanya
+ * diberikan bila hasVerifierAssignment bernilai true (penugasan aktif di SENTRA).
+ */
+export function roleFromClaims(
+  claims: Record<string, unknown>,
+  hasVerifierAssignment = false,
+): Role | null {
+  return resolveSentraRole(claims.roles, hasVerifierAssignment);
 }

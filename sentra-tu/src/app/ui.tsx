@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import type { Actor, Letter, Report, LetterAudit } from "@/lib/workflow";
+import { isTuHead } from "@/lib/roles";
+import { formatRupiah } from "@/lib/ui-labels";
 import { ScrollReveal } from "./motion-system";
 
 const letterStatusBadge: Record<Letter["status"], { label: string; cls: string }> = {
@@ -90,26 +91,14 @@ export function Dashboard({
 
   return (
     <div className="module-stack">
-      <div className="page-head">
-        <div>
-          <h1>{tab === "surat" ? "Surat keluar" : "Laporan TU"}</h1>
-          <p>
-            Masuk sebagai{" "}
-            {actor.role === "tu_staff"
-              ? "Petugas TU"
-              : actor.role === "tu_verifier"
-                ? "Pemeriksa TU"
-                : "Kepala Sekolah"}{" "}
-            · {actor.subject}
-          </p>
+      {tab === "surat" ? (
+        <div className="page-head">
+          <div>
+            <h1>Surat keluar</h1>
+            <p className="sub-meta-line">Susun draf surat dinas dan kirim ke Kepala TU untuk pemeriksaan</p>
+          </div>
         </div>
-      </div>
-
-      <nav aria-label="Navigasi internal modul">
-        <Link href="/surat">Surat keluar</Link>
-        <Link href="/laporan">Laporan TU</Link>
-        <Link href="/keuangan">Keuangan siswa</Link>
-      </nav>
+      ) : null}
 
       {error ? (
         <p role="alert" className="alert-banner">
@@ -182,7 +171,7 @@ export function Dashboard({
               <p className="empty-state">
                 {actor.role === "principal"
                   ? "Mode pengawasan Kepala Sekolah menampilkan status surat keluar secara hanya baca tanpa aksi perubahan"
-                  : "Pembuatan draf hanya untuk petugas TU karena pemeriksa TU meninjau surat yang sudah diajukan"}
+                  : "Pembuatan draf hanya untuk Staff TU karena Kepala TU meninjau surat yang sudah diajukan"}
               </p>
             )}
           </section>
@@ -263,7 +252,7 @@ export function Dashboard({
                                     Ajukan
                                   </button>
                                 ) : null}
-                                {actor.role === "tu_verifier" && x.status === "SUBMITTED" ? (
+                                {isTuHead(actor.role) && x.status === "SUBMITTED" ? (
                                   <button
                                     type="button"
                                     className="button-sm"
@@ -327,20 +316,22 @@ export function Dashboard({
           <section className="card">
             <div className="card-head">
               <h2>Laporan dari data TU</h2>
-              {actor.role === "tu_staff" ? (
+              {actor.role === "tu_staff" || isTuHead(actor.role) ? (
                 <div className="action-group">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={async () => {
-                      if (await api("reports", "POST")) {
-                        await refresh();
-                        setNotice("Draf laporan baru berhasil dibuat");
-                      }
-                    }}
-                  >
-                    Buat laporan
-                  </button>
+                  {actor.role === "tu_staff" ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={async () => {
+                        if (await api("reports", "POST")) {
+                          await refresh();
+                          setNotice("Draf laporan baru berhasil dibuat");
+                        }
+                      }}
+                    >
+                      Buat laporan
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     className="button-secondary"
@@ -353,11 +344,11 @@ export function Dashboard({
                     onClick={async () => {
                       if (await api("integration/outbox", "POST")) {
                         await refresh();
-                        setNotice("Sinkronisasi laporan ke Humanis diproses");
+                        setNotice("Laporan dikirim ke Kepala Sekolah");
                       }
                     }}
                   >
-                    Kirim ke Humanis
+                    Kirim ke Kepala Sekolah
                   </button>
                 </div>
               ) : null}
@@ -395,6 +386,20 @@ export function Dashboard({
                           Diajukan:{" "}
                           <strong className="tabular">{x.summary.submittedLetters}</strong>
                         </p>
+                        {x.summary.financeMonth && x.summary.financeTotals ? (
+                          <p className="muted" style={{ margin: 0 }}>
+                            Pembiayaan{" "}
+                            <strong className="tabular">{x.summary.financeMonth}</strong> ·
+                            Capaian:{" "}
+                            <strong className="tabular">
+                              {x.summary.financeTotals.percentText}
+                            </strong>{" "}
+                            · Sudah dibayar:{" "}
+                            <strong className="tabular">
+                              {formatRupiah(x.summary.financeTotals.received)}
+                            </strong>
+                          </p>
+                        ) : null}
                         {x.feedback ? (
                           <p className="muted" style={{ margin: 0 }}>
                             <strong>Catatan:</strong> {x.feedback.replace(/\.+$/, "")}

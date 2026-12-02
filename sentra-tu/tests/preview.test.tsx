@@ -35,9 +35,9 @@ test("dashboard pratinjau menampilkan prioritas kerja dari fixture sintetis", as
     for (const text of [
       "Perlu tindakan",
       "Surat keluar",
-      "Laporan TU",
+      "Laporan",
       "Pengiriman ke Humanis",
-      "Keuangan siswa",
+      "Pembayaran murid",
       "Pembaruan per hari",
       "Daftar pekerjaan",
       "Aktivitas terbaru",

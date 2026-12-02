@@ -5,11 +5,14 @@ import { store } from "@/lib/prisma-store";
 import { actor, guard } from "@/lib/request";
 import { deliverReport } from "@/lib/report-delivery";
 import { signServiceJwt } from "@/lib/service-jwt";
-import { flushOutbox, DomainError } from "@/lib/workflow";
+import { flushOutbox, isTuHeadRole, DomainError } from "@/lib/workflow";
 
 export async function POST(req: NextRequest) {
   return guard(req, async () => {
-    if (actor(req).role !== "tu_staff") throw new DomainError(403, "Akses ditolak");
+    const user = actor(req);
+    if (user.role !== "tu_staff" && !isTuHeadRole(user.role)) {
+      throw new DomainError(403, "Akses ditolak");
+    }
     const url = process.env.HUMANIS_REPORT_URL;
     const servicePrivateKey = process.env.SERVICE_PRIVATE_KEY_PEM;
     const issuer = process.env.OIDC_ISSUER;

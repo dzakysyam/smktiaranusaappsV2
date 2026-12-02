@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { roleFromClaims, safeReturn, seal } from "@/lib/auth";
+import { hasActiveVerifierAssignment } from "@/lib/assignments";
 
 type CredentialsBody = {
   identifier?: unknown;
@@ -21,23 +22,6 @@ type HumanisLoginResponse = {
     message?: string;
   };
 };
-
-function mapHumanisRoles(
-  roles: string[],
-  user: { identifier?: string; displayName?: string },
-): string[] {
-  const mapped: string[] = [];
-  for (const role of roles) {
-    mapped.push(role);
-    if (role === "TATA_USAHA") {
-      const isVerifier =
-        user.identifier === "9000000000000006" ||
-        /pemeriksa|verifikator/i.test(user.displayName ?? "");
-      mapped.push(isVerifier ? "tu_verifier" : "tu_staff");
-    }
-  }
-  return mapped;
-}
 
 export async function POST(req: NextRequest) {
   const origin = req.headers.get("origin");
@@ -117,8 +101,10 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const mappedRoles = mapHumanisRoles(rawRoles, user);
-  const role = roleFromClaims({ roles: mappedRoles });
+  const role = roleFromClaims(
+    { roles: rawRoles },
+    await hasActiveVerifierAssignment(user.identifier),
+  );
   if (!role) {
     return NextResponse.json(
       {
@@ -135,10 +121,16 @@ export async function POST(req: NextRequest) {
     redirectTo: target,
   });
 
+  const displayName = user.displayName?.trim() || undefined;
   res.cookies.set(
     "tu_session",
     seal({
-      actor: { subject: user.displayName || user.identifier || user.id, role },
+      // Subjek disamakan dengan klaim sub OIDC Humanis agar pemisahan tugas tetap berlaku lintas jalur login.
+      actor: {
+        subject: user.identifier ? `humanis:nip:${user.identifier}` : `humanis:id:${user.id}`,
+        role,
+        ...(displayName ? { displayName } : {}),
+      },
       expires: Date.now() + 3_600_000,
     }),
     {

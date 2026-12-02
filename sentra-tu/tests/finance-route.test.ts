@@ -37,7 +37,7 @@ test("input manual tagihan tidak aktif sebelum aturan keuangan disahkan",async()
  const oldKey=process.env.SESSION_KEY,oldFlag=process.env.FINANCE_MANUAL_ENTRY_ENABLED;
  try{
   process.env.SESSION_KEY=randomBytes(32).toString("hex");
-  delete process.env.FINANCE_MANUAL_ENTRY_ENABLED;
+  process.env.FINANCE_MANUAL_ENTRY_ENABLED="false";
   const request=json("/api/finance/charges",{studentRef:"S",kind:"SPP",period:"2026-11",amount:100});
   request.cookies.set("tu_session",seal({actor:{subject:"petugas-uji",role:"tu_staff"},expires:Date.now()+60000}));
   assert.equal((await create(request)).status,503);

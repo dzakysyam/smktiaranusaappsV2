@@ -1,6 +1,6 @@
 export function DashboardSkeleton() {
   return (
-    <div className="skeleton-stack" role="status" aria-busy="true" aria-label="Memuat ringkasan dashboard">
+    <div className="skeleton-stack" role="status" aria-busy="true" aria-label="Memuat ringkasan beranda">
       <div className="skeleton-head">
         <span className="skeleton-line skeleton-w-sm skeleton-tall" />
         <span className="skeleton-line skeleton-w-md" />

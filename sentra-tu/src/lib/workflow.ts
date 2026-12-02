@@ -1,10 +1,26 @@
 import { randomUUID } from "node:crypto";
 
-export type Role = "tu_staff" | "tu_verifier" | "principal";
-export type Actor = { subject: string; role: Role };
+export type Role = "tu_staff" | "tu_head" | "tu_verifier" | "principal" | "admin";
+export function isTuHeadRole(role: Role): boolean {
+  return role === "tu_head" || role === "tu_verifier";
+}
+export type Actor = { subject: string; role: Role; displayName?: string };
 export type Letter = { id: string; subject: string; recipient: string; authorId: string; status: "DRAFT" | "SUBMITTED" | "VERIFIED" };
 export type LetterAudit = { letterId: string; action: string; actorId: string; createdAt: Date };
-export type Summary = { verifiedLetters: number; submittedLetters: number };
+export type FinanceJenisSummary = {
+  jenis: string;
+  billed: number;
+  received: number;
+  arrears: number;
+  percentText: string;
+};
+export type Summary = {
+  verifiedLetters: number;
+  submittedLetters: number;
+  financeMonth?: string;
+  financeTotals?: { billed: number; received: number; arrears: number; percentText: string };
+  financeByJenis?: FinanceJenisSummary[];
+};
 export type Report = { id: string; authorId: string; version: number; status: "DRAFT" | "SUBMITTED" | "REVISION" | "APPROVED"; syncStatus: "LOCAL" | "PENDING" | "SENT" | "FAILED"; summary: Summary; feedback?: string };
 export type Decision = { id: string; reportId: string; version: number; action: "approve" | "revision"; feedback: string; actor: string };
 export type Outbox = { id: string; reportId: string; version: number; action: string; payload: unknown; status: "PENDING" | "SENT" | "FAILED" | "CANCELLED" };
@@ -38,7 +54,7 @@ export async function submitLetter(db: Store, actor: Actor, id: string) {
   return db.transaction(async t => { const x = await t.getLetter(id); if (!x) throw new DomainError(404,"not found"); if (x.authorId !== actor.subject) deny(); if(x.status !== "DRAFT") conflict(); x.status="SUBMITTED"; await t.saveLetter(x); await t.audit({letterId:id,action:"SUBMIT",actorId:actor.subject,createdAt:new Date()}); return x; });
 }
 export async function verifyLetter(db: Store, actor: Actor, id: string) {
-  if(actor.role !== "tu_verifier") deny();
+  if(!isTuHeadRole(actor.role)) deny();
   return db.transaction(async t => { const x = await t.getLetter(id); if(!x) throw new DomainError(404,"not found"); if(x.authorId === actor.subject) deny(); if(x.status!=="SUBMITTED") conflict(); x.status="VERIFIED"; await t.saveLetter(x); await t.audit({letterId:id,action:"VERIFY",actorId:actor.subject,createdAt:new Date()}); return x; });
 }
 export async function createReport(db: Store, actor: Actor) {
@@ -48,6 +64,61 @@ export async function createReport(db: Store, actor: Actor) {
 export async function submitReport(db:Store,actor:Actor,id:string) {
   if(actor.role!=="tu_staff") deny();
   return db.transaction(async t=>{const x=await t.getReport(id);if(!x)throw new DomainError(404,"not found");if(x.authorId!==actor.subject)deny();if(x.status!=="DRAFT"&&x.status!=="REVISION")conflict(); const now=new Date(); x.status="SUBMITTED";x.syncStatus="PENDING";await t.saveReport(x);await t.saveVersion(x);await t.saveOutbox({id:randomUUID(),reportId:id,version:x.version,action:"SUBMIT",payload:{sourceSystem:"SENTRA",reportId:id,period:now.toISOString().slice(0,7),version:x.version,summary:x.summary,sourceUpdatedAt:now.toISOString()},status:"PENDING"});return x;});
+}
+export async function createFinanceMonthlyReport(
+  db: Store,
+  actor: Actor,
+  input: {
+    month: string;
+    totals: { billed: number; received: number; arrears: number; percentText: string };
+    byJenis: FinanceJenisSummary[];
+  },
+) {
+  if (!isTuHeadRole(actor.role)) deny();
+  if (!/^\d{4}-\d{2}$/.test(input.month)) throw new DomainError(400, "Format bulan laporan wajib YYYY-MM");
+  return db.transaction(async t => {
+    const letters = await t.listLetters();
+    const now = new Date();
+    const summary: Summary = {
+      verifiedLetters: letters.filter(l => l.status === "VERIFIED").length,
+      submittedLetters: letters.filter(l => l.status === "SUBMITTED").length,
+      financeMonth: input.month,
+      financeTotals: input.totals,
+      financeByJenis: input.byJenis.map(j => ({
+        jenis: j.jenis,
+        billed: j.billed,
+        received: j.received,
+        arrears: j.arrears,
+        percentText: j.percentText,
+      })),
+    };
+    const report: Report = {
+      id: randomUUID(),
+      authorId: actor.subject,
+      version: 1,
+      status: "SUBMITTED",
+      syncStatus: "PENDING",
+      summary,
+    };
+    await t.saveReport(report);
+    await t.saveVersion(report);
+    await t.saveOutbox({
+      id: randomUUID(),
+      reportId: report.id,
+      version: report.version,
+      action: "SUBMIT",
+      payload: {
+        sourceSystem: "SENTRA",
+        reportId: report.id,
+        period: input.month,
+        version: report.version,
+        summary,
+        sourceUpdatedAt: now.toISOString(),
+      },
+      status: "PENDING",
+    });
+    return report;
+  });
 }
 export async function applyDecision(db:Store,x:Decision) {
  if(!x.actor.trim()||!x.id.trim())throw new DomainError(400,"Identitas keputusan wajib");

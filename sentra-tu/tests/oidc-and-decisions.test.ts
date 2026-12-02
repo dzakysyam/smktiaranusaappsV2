@@ -6,14 +6,23 @@ import { POST as decisionsPost } from "../src/app/api/integration/decisions/rout
 import { parseSession, roleFromClaims, seal } from "../src/lib/auth";
 import { randomBytes } from "node:crypto";
 
-test("RBAC OIDC SENTRA: Kepala Sekolah dan TU diterima, Guru/BK/Siswa ditolak", () => {
+test("RBAC OIDC SENTRA: role pusat dipetakan di server, klaim turunan diabaikan", () => {
   assert.equal(roleFromClaims({ roles: ["KEPALA_SEKOLAH"] }), "principal");
-  assert.equal(roleFromClaims({ roles: ["principal"] }), "principal");
-  assert.equal(roleFromClaims({ roles: ["TATA_USAHA", "tu_staff"] }), "tu_staff");
-  assert.equal(roleFromClaims({ roles: ["TATA_USAHA", "tu_verifier"] }), "tu_verifier");
+  assert.equal(roleFromClaims({ roles: ["TATA_USAHA"] }), "tu_staff");
+  assert.equal(roleFromClaims({ roles: ["ADMIN"] }), "admin");
+  // tu_verifier hanya lewat penugasan SENTRA, tidak dari klaim IdP
+  assert.equal(roleFromClaims({ roles: ["TATA_USAHA", "tu_verifier"] }), "tu_staff");
+  assert.equal(roleFromClaims({ roles: ["TATA_USAHA"] }, true), "tu_head");
+  assert.equal(roleFromClaims({ roles: ["KEPALA_SEKOLAH"] }, true), "principal");
+  assert.equal(roleFromClaims({ roles: ["ADMIN"] }, true), "admin");
+  // klaim turunan tanpa role pusat ditolak
+  assert.equal(roleFromClaims({ roles: ["principal"] }), null);
+  assert.equal(roleFromClaims({ roles: ["tu_staff"] }), null);
+  assert.equal(roleFromClaims({ roles: ["tu_verifier"] }, true), null);
   assert.equal(roleFromClaims({ roles: ["GURU"] }), null);
   assert.equal(roleFromClaims({ roles: ["BK"] }), null);
-  assert.equal(roleFromClaims({ roles: ["SISWA"] }), null);
+  assert.equal(roleFromClaims({ roles: ["SISWA"] }, true), null);
+  assert.equal(roleFromClaims({ roles: "TATA_USAHA" }), null);
   assert.equal(roleFromClaims({}), null);
 
   const prevKey = process.env.SESSION_KEY;
@@ -96,5 +105,33 @@ test("POST /api/integration/decisions menolak token rusak dengan 401 (bukan 500)
     else process.env.OIDC_JWKS_URI = prev.jwks;
     if (prev.aud === undefined) delete process.env.OIDC_SERVICE_AUDIENCE;
     else process.env.OIDC_SERVICE_AUDIENCE = prev.aud;
+  }
+});
+
+test("RBAC route: admin ditolak dari ruang kerja TU, sesi tanpa role dikenal ditolak", async () => {
+  const { actor, masterDataActor } = await import("../src/lib/request");
+  const prevKey = process.env.SESSION_KEY;
+  process.env.SESSION_KEY = randomBytes(32).toString("hex");
+  try {
+    const req = (role: string) => {
+      const r = new NextRequest("http://localhost:3100/api/letters");
+      r.cookies.set("tu_session", seal({ actor: { subject: "uji", role }, expires: Date.now() + 60_000 }));
+      return r;
+    };
+    assert.throws(() => actor(req("admin")), (e: { status?: number }) => e.status === 403);
+    assert.equal(actor(req("tu_staff")).role, "tu_staff");
+    assert.equal(actor(req("tu_head")).role, "tu_head");
+    assert.equal(actor(req("tu_verifier")).role, "tu_verifier");
+    assert.equal(actor(req("principal")).role, "principal");
+    assert.throws(() => actor(req("GURU")), (e: { status?: number }) => e.status === 401);
+    assert.equal(masterDataActor(req("admin"), "write").role, "admin");
+    assert.equal(masterDataActor(req("tu_head"), "write").role, "tu_head");
+    assert.equal(masterDataActor(req("tu_verifier"), "write").role, "tu_verifier");
+    assert.throws(() => masterDataActor(req("tu_staff"), "write"), (e: { status?: number }) => e.status === 403);
+    assert.throws(() => masterDataActor(req("principal"), "write"), (e: { status?: number }) => e.status === 403);
+    assert.equal(masterDataActor(req("principal"), "read").role, "principal");
+  } finally {
+    if (prevKey === undefined) delete process.env.SESSION_KEY;
+    else process.env.SESSION_KEY = prevKey;
   }
 });

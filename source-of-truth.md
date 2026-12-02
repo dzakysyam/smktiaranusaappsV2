@@ -20,6 +20,11 @@
 | Laporan keuangan tersedia per bulan atau semester dengan persentase | Permintaan sekolah; definisi persentase belum disahkan |
 | Ekspor laporan Humanis Insight ke PowerPoint | Opsional bila memungkinkan |
 | Role Siswa akan ditambahkan | Keputusan pemilik proyek; hak detail belum dirumuskan |
+| User SENTRA Tata Usaha: Kepala TU dan Staff TU | Keputusan resmi SMK Tiara Nusa, 2 Desember 2026 |
+| Pembiayaan SENTRA hanya 3 jenis: Pangkal (kelas 10), SPP (bulanan), Kegiatan (tahunan kelas 10-12) | Keputusan resmi SMK Tiara Nusa, 2 Desember 2026 |
+| SENTRA mengelola CRUD data murid sendiri dengan kolom studentRef opsional untuk sinkron SPMB/eRaport | Keputusan resmi SMK Tiara Nusa, 2 Desember 2026 |
+| Input pembayaran langsung mengurangi tunggakan murid, tunggakan kelas 10-12 tetap tersimpan sampai lunas | Keputusan resmi SMK Tiara Nusa, 2 Desember 2026 |
+| Laporan tiap pembiayaan per bulan, per semester, per tahun beserta persentase | Keputusan resmi SMK Tiara Nusa, 2 Desember 2026 |
 | Release 1 sampai 3 didesain penuh, Release 4 berupa placeholder | Arahan prototipe |
 | Menu sidebar memiliki tiga grup dan modul sekolah dibuka dari Portal Modul | Keputusan pemilik proyek |
 | Setiap modul mengirim ringkasan yang dapat dipantau Kepala Sekolah | Arahan integrasi |

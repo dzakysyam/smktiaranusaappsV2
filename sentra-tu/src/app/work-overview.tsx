@@ -152,8 +152,8 @@ export function WorkOverview({
   const financePayments = hasFinance ? financeSummary!.verifiedCount + financeSummary!.pendingCount : 0;
   const financeSegments: Segment[] = hasFinance
     ? [
-        { key: "verified", label: "Terverifikasi", count: financeSummary!.verifiedCount, tone: "success" },
-        { key: "pending", label: "Menunggu verifikasi", count: financeSummary!.pendingCount, tone: "warning" },
+        { key: "verified", label: "Sudah dibayar", count: financeSummary!.verifiedCount, tone: "success" },
+        { key: "pending", label: "Menunggu cek", count: financeSummary!.pendingCount, tone: "warning" },
       ]
     : [];
 
@@ -235,7 +235,7 @@ export function WorkOverview({
             empty="Belum ada surat tercatat"
           />
           <StatusPanel
-            title="Laporan TU"
+            title="Laporan"
             headline={reports.length}
             headlineNote="laporan tercatat"
             total={reports.length}
@@ -260,17 +260,17 @@ export function WorkOverview({
         </h2>
         <div className="support-grid">
           <div className="status-panel">
-            <h3 className="dash-subtitle">Keuangan siswa</h3>
+            <h3 className="dash-subtitle">Pembayaran murid</h3>
             {hasFinance ? (
               financePayments > 0 ? (
                 <>
                   <p className="status-headline">
                     <strong>{financeSummary!.verifiedCount}</strong>
-                    <span>terverifikasi dari {financePayments} pembayaran</span>
+                    <span>diterima dari {financePayments} pembayaran</span>
                   </p>
                   <SegmentBar
                     segments={financeSegments}
-                    label={`Pembayaran: terverifikasi ${financeSummary!.verifiedCount}, menunggu ${financeSummary!.pendingCount}`}
+                    label={`Pembayaran: sudah dibayar ${financeSummary!.verifiedCount}, menunggu cek ${financeSummary!.pendingCount}`}
                   />
                   <ul className="legend">
                     {financeSegments.map(segment => (
@@ -297,7 +297,7 @@ export function WorkOverview({
               </>
             )}
             <Link className="action-link" href={basePath.keuangan}>
-              Buka keuangan siswa
+              Buka loket pembayaran
             </Link>
           </div>
 

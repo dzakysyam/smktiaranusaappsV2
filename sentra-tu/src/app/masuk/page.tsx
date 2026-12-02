@@ -9,10 +9,14 @@ type Props = {
 };
 
 const DESTINATION_LABELS: Record<string, string> = {
-  "/dashboard": "Ringkasan TU",
+  "/dashboard": "Beranda",
   "/surat": "Surat keluar",
-  "/laporan": "Laporan TU",
-  "/keuangan": "Keuangan siswa",
+  "/laporan": "Laporan pembiayaan",
+  "/keuangan": "Loket pembayaran",
+  "/murid": "Data murid",
+  "/tunggakan": "Tunggakan",
+  "/pengaturan": "Pengaturan",
+  "/master": "Data master",
 };
 
 function humanizeSentraAuthError(code: string | null): string | null {

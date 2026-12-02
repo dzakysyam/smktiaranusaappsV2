@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as oidc from "openid-client";
 import { oidcConfig, roleFromClaims, safeReturn, seal, unseal } from "@/lib/auth";
+import { hasActiveVerifierAssignment } from "@/lib/assignments";
 
 type Flow = {
   verifier: string;
@@ -37,8 +38,11 @@ function forbiddenHtmlPage(): string {
 </head>
 <body>
   <main>
-    <img src="/branding/sentra-logo.png" alt="SENTRA Tata Usaha" />
-    <div><span class="tag">HTTP 403 · Otorisasi Ditolak</span></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
+      <img src="/branding/sentra-logo.png" alt="SENTRA Tata Usaha" style="margin:0" />
+      <img src="/models/sentra-robot-poster.svg" alt="" width="64" height="70" aria-hidden="true" style="height:70px;width:auto;margin:0" />
+    </div>
+    <div><span class="tag">HTTP 403 · Akses Ditolak</span></div>
     <h1>Akses ke SENTRA tidak diizinkan</h1>
     <p>Identitas akun sekolah Anda berhasil dikenali, tetapi peran akun saat ini belum memiliki izin untuk membuka ruang kerja Tata Usaha. Silakan kembali ke Humanis Insight atau hubungi Admin Sekolah.</p>
     <div class="actions">
@@ -72,7 +76,8 @@ export async function GET(req: NextRequest) {
     if (!claims?.sub) throw new Error("Subjek OIDC kosong");
 
     const user = await oidc.fetchUserInfo(cfg, tokens.access_token, claims.sub);
-    const role = roleFromClaims(user as Record<string, unknown>);
+    const userClaims = user as Record<string, unknown>;
+    const role = roleFromClaims(userClaims, await hasActiveVerifierAssignment(userClaims.nip));
 
     if (!role) {
       if (wantsHtml(req)) {
@@ -84,12 +89,19 @@ export async function GET(req: NextRequest) {
       return new NextResponse("Akses TU tidak diizinkan", { status: 403 });
     }
 
+    const displayName =
+      typeof userClaims.name === "string" && userClaims.name.trim()
+        ? userClaims.name.trim()
+        : typeof claims.name === "string" && claims.name.trim()
+          ? claims.name.trim()
+          : undefined;
+
     const res = NextResponse.redirect(new URL(safeReturn(flow.target), req.url));
 
     res.cookies.set(
       "tu_session",
       seal({
-        actor: { subject: claims.sub, role },
+        actor: { subject: claims.sub, role, ...(displayName ? { displayName } : {}) },
         expires: Date.now() + 3_600_000,
       }),
       {

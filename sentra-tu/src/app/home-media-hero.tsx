@@ -13,14 +13,14 @@ const HERO_PILLARS = [
   },
   {
     key: "laporan",
-    title: "Laporan TU",
-    detail: "Versi tersinkron ke Humanis",
+    title: "Laporan",
+    detail: "Rekap bulanan dan semester",
     href: "/masuk?returnTo=%2Flaporan",
   },
   {
     key: "keuangan",
     title: "Keuangan siswa",
-    detail: "Tagihan SPP dan SPMB terdata",
+    detail: "Pangkal, SPP, dan Kegiatan",
     href: "/masuk?returnTo=%2Fkeuangan",
   },
   {

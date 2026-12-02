@@ -5,7 +5,7 @@
 import type { Actor, Letter, Report } from "@/lib/workflow";
 import type { ActivityEntry, RowMeta } from "@/lib/dashboard-model";
 
-export const previewActor: Actor = { subject: "Petugas TU (pratinjau)", role: "tu_staff" };
+export const previewActor: Actor = { subject: "Staff TU (pratinjau)", role: "tu_staff" };
 
 const author = "pratinjau-petugas";
 

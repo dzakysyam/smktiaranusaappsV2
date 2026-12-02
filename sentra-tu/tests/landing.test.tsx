@@ -11,12 +11,17 @@ import { POST as credentialLogin } from "../src/app/api/auth/credentials/route";
 import { AppShell } from "../src/app/app-shell";
 import { WorkOverview } from "../src/app/work-overview";
 import { KeuanganPanel } from "../src/app/keuangan-panel";
+import NotFound from "../src/app/not-found";
+import { SentraRobotPoster } from "../src/components/robot/SentraRobotPoster";
+import { matchAvailableClipName } from "../src/components/robot/robot-types";
 
 test("beranda publik mengenalkan SENTRA dan menyediakan jalan masuk terpusat", () => {
   const html = renderToStaticMarkup(createElement(Home));
   assert.match(html, /Tata Usaha SMK Tiara Nusa One/);
-  assert.match(html, /Surat keluar/);
-  assert.match(html, /Keuangan siswa/);
+  assert.match(html, /Perjalanan Berkas Tata Usaha/);
+  assert.match(html, /Masuk ke SENTRA/);
+  assert.match(html, /Lompati perjalanan/);
+  assert.match(html, /Data contoh/);
   assert.match(html, /href="\/masuk"/);
   assert.doesNotMatch(html, /type="password"/);
   assert.doesNotMatch(html, /[—–]/);
@@ -33,9 +38,9 @@ test("beranda menampilkan preview modul dan manfaat tanpa data sekolah", () => {
     else Object.assign(process.env, { NODE_ENV: previous });
   }
   for (const label of [
-    "PREVIEW / DATA DEMO",
+    "Pratinjau data demo",
     "Surat keluar",
-    "Laporan TU",
+    "Laporan",
     "Keuangan siswa",
     "Administrasi lebih rapi",
     "Proses kerja lebih cepat",
@@ -46,7 +51,7 @@ test("beranda menampilkan preview modul dan manfaat tanpa data sekolah", () => {
   assert.match(html, /href="\/preview\/surat-keluar"/);
   assert.match(html, /href="\/preview\/laporan"/);
   assert.match(html, /href="\/preview\/keuangan"/);
-  assert.ok(html.indexOf('id="layanan"') < html.indexOf('id="manfaat"'));
+  assert.ok(html.indexOf('id="perjalanan"') < html.indexOf('id="ringkasan-akhir"'));
   assert.doesNotMatch(html, /\b(?:nama siswa|NIS|nomor rekening)\b/i);
 });
 
@@ -71,10 +76,10 @@ test("identitas resmi menggantikan placeholder di navbar dan halaman masuk", asy
   assert.doesNotMatch(login, /class="login-card-mark"/);
 });
 
-test("judul beranda menyebut layanan TU tanpa slogan lama", () => {
+test("judul beranda menyebut perjalanan berkas TU tanpa slogan lama", () => {
   const html = renderToStaticMarkup(createElement(Home));
   assert.doesNotMatch(html, /Pekerjaan tertata\./);
-  assert.match(html, /Administrasi Tata Usaha/);
+  assert.match(html, /Perjalanan Berkas Tata Usaha/);
 });
 
 test("ruang kerja memiliki navigasi nyata, identitas akun, dan logout", () => {
@@ -141,13 +146,13 @@ test("halaman masuk memakai tata letak SRIKANDI dengan input aktif dan opsi SSO 
   const html = renderToStaticMarkup(
     await Masuk({ searchParams: Promise.resolve({ returnTo: "/laporan" }) }),
   );
-  assert.match(html, /LOGIN AKUN/);
+  assert.match(html, /Masuk ke akun/);
   assert.match(html, /<form[^>]*class="srikandi-form"/);
   assert.match(html, /name="identifier"/);
   assert.match(html, /name="password"/);
   assert.match(html, /Lihat Kata Sandi/);
   assert.match(html, /Ketik kode verifikasi/);
-  assert.match(html, />MASUK</);
+  assert.match(html, />Masuk</);
   assert.match(html, /href="\/api\/auth\/login\?returnTo=%2Flaporan"/);
   assert.doesNotMatch(html, /name="identifier"[^>]*disabled/);
   assert.doesNotMatch(html, /name="password"[^>]*disabled/);
@@ -161,7 +166,7 @@ test("halaman masuk menawarkan preview lokal hanya saat development", async () =
     Object.assign(process.env, { NODE_ENV: "development" });
     const html = renderToStaticMarkup(await Masuk({ searchParams: Promise.resolve({}) }));
     assert.match(html, /href="\/preview\/dashboard"/);
-    assert.match(html, /PREVIEW \/ DATA DEMO/);
+    assert.match(html, /Lihat pratinjau lokal/);
     Object.assign(process.env, { NODE_ENV: "production" });
     const production = renderToStaticMarkup(await Masuk({ searchParams: Promise.resolve({}) }));
     assert.doesNotMatch(production, /href="\/preview\/dashboard"/);
@@ -205,22 +210,45 @@ test("login tanpa penyedia OIDC yang lengkap gagal tertutup, bukan 500", async (
   }
 });
 
-test("beranda memakai hero video MP4 penuh ala Remotiva dan layanan Knowledge Base ala SRIKANDI tanpa 3D", () => {
+test("beranda menampilkan 7 meja Perjalanan Berkas TU, cap TU, papan Data contoh, dan fallback robot statis", () => {
   const html = renderToStaticMarkup(createElement(Home));
-  assert.doesNotMatch(html, /<canvas[^>]*class="school-3d-canvas"/);
-  assert.match(html, /<video[^>]*class="remotiva-hero-video"/);
-  assert.match(html, /\/media\/sentra-hero\.mp4/);
-  assert.match(html, /poster="\/media\/sentra-hero-poster\.jpg"/);
-  assert.match(html, /remotiva-summary-grid/);
-  assert.match(html, /Dasar Pengetahuan SENTRA/);
-  assert.match(html, /Kategori Layanan/);
-  assert.match(html, /Persuratan dan Naskah Keluar/);
-  assert.match(html, /Keuangan dan Tagihan Siswa/);
-  assert.match(html, /Laporan dan Integrasi Humanis/);
-  assert.match(html, /Artikel teratas/);
-  assert.match(html, /Artikel terbaru/);
-  assert.match(html, /Lihat Layanan/);
-  assert.match(html, /class="[^"]*workflow-rail/);
+  for (const expected of [
+    "Meja 01 / 07",
+    "Meja 07 / 07",
+    "Data murid",
+    "Tarif",
+    "Tagihan",
+    "Loket pembayaran",
+    "Tunggakan",
+    "Laporan",
+    "Kepala Sekolah",
+    "Diterima",
+    "Lunas",
+    "Tepat waktu",
+    "Data contoh",
+    "Lompati perjalanan",
+    "Masuk ke SENTRA",
+    "sentra-robot-poster",
+  ]) {
+    assert.ok(html.includes(expected), `Teks atau elemen ${expected} tidak ditemukan`);
+  }
+  assert.doesNotMatch(html, /\/media\/sentra-hero\.mp4/);
+  assert.doesNotMatch(html, /[—–]/);
+});
+
+test("halaman 404 dan poster robot statis merender tanpa em dash serta pemetaan klip tidak mengarang nama", () => {
+  const notFoundHtml = renderToStaticMarkup(createElement(NotFound));
+  assert.match(notFoundHtml, /Halaman tidak ditemukan/);
+  assert.match(notFoundHtml, /sentra-robot-poster/);
+  assert.doesNotMatch(notFoundHtml, /[—–]/);
+
+  const posterHtml = renderToStaticMarkup(
+    createElement(SentraRobotPoster, { expression: "celebrate", stamp: "Tepat waktu", staticOnly: true }),
+  );
+  assert.match(posterHtml, /Tepat waktu/);
+  assert.equal(matchAvailableClipName([], "wave"), null);
+  assert.equal(matchAvailableClipName(["Robot_Idle", "Robot_WaveHand"], "wave"), "Robot_WaveHand");
+  assert.equal(matchAvailableClipName(["Robot_Idle"], "think"), "Robot_Idle");
 });
 
 test("tampilan Kepala Sekolah di SENTRA bersifat hanya baca tanpa formulir transaksi", () => {

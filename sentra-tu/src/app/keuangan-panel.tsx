@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
+import { useMemo, useState } from "react";
 import type { Actor } from "@/lib/workflow";
+import { isTuHead } from "@/lib/roles";
+import { formatTimeWib } from "@/lib/data-table-utils";
+import { formatRupiah } from "@/lib/ui-labels";
+import { DataTable, MobileActionBar, type DataTableColumn, type DataTableFilter } from "./data-table";
+import { LoketPanel } from "./loket-panel";
 import { ScrollReveal } from "./motion-system";
 import { FinanceBalanceSkeleton } from "./skeletons";
 
@@ -16,6 +20,16 @@ type Payment = {
   status: string;
   reason?: string;
   replacesPaymentId?: string;
+};
+type StudentPaymentRow = {
+  id: string;
+  chargeLabel: string;
+  kind: string;
+  period: string;
+  amount: number;
+  reference: string;
+  status: string;
+  reason: string;
 };
 type Row = { charge: Charge; payments: Payment[] };
 type Balance = { due: number; verified: number; pending: number; remaining: number };
@@ -38,7 +52,7 @@ type Recap = {
   definitions: Record<string, string>;
 };
 
-const rupiah = (n: number) => `Rp ${new Intl.NumberFormat("id-ID").format(n || 0)}`;
+const rupiah = formatRupiah;
 
 const statusMeta: Record<string, { label: string; cls: string }> = {
   PENDING: { label: "Menunggu verifikasi", cls: "badge-warning" },
@@ -68,6 +82,15 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [recap, setRecap] = useState<Recap | null>(null);
   const [loading, setLoading] = useState(false);
+  const [queueLoading, setQueueLoading] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState("");
+  const [queueUpdatedAt, setQueueUpdatedAt] = useState("");
+  const [confirmAction, setConfirmAction] = useState<{
+    id: string;
+    type: "reject" | "void";
+    amount: number;
+    reference: string;
+  } | null>(null);
 
   async function api(path: string, method = "GET", body?: unknown) {
     setError("");
@@ -102,15 +125,19 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
     const saldo = await api(`finance/students/${encodeURIComponent(target)}`);
     setRows(data ?? []);
     setBalance(saldo ?? null);
+    setUpdatedAt(formatTimeWib());
     setLoading(false);
   }
 
   async function loadQueue() {
-    if (actor.role !== "tu_verifier") return;
+    if (!isTuHead(actor.role)) return;
+    setQueueLoading(true);
     const antrean = await api("finance/payments?status=PENDING");
     const sah = await api("finance/payments?status=VERIFIED");
     setPending(antrean ?? []);
     setVerified(sah ?? []);
+    setQueueUpdatedAt(formatTimeWib());
+    setQueueLoading(false);
   }
 
   async function submitCharge(e: React.FormEvent) {
@@ -165,6 +192,7 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
       reason: (reasons[id] || "").trim(),
     });
     if (!data) return;
+    setConfirmAction(null);
     setNotice("Pembayaran ditolak dan alasannya sudah dicatat");
     await loadQueue();
     await loadStudent(studentRef);
@@ -175,6 +203,7 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
       reason: (reasons[id] || "").trim(),
     });
     if (!data) return;
+    setConfirmAction(null);
     setNotice("Pembayaran dibatalkan dan alasannya sudah dicatat");
     await loadQueue();
     await loadStudent(studentRef);
@@ -184,6 +213,253 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
     const data = await api(`finance/reports?scope=${scope}&year=${year}`);
     if (data) setRecap(data);
   }
+
+  const studentPaymentRows: StudentPaymentRow[] = useMemo(
+    () =>
+      rows.flatMap(r =>
+        r.payments.map(p => ({
+          id: p.id,
+          chargeLabel: `${r.charge.kind} ${r.charge.period}`,
+          kind: r.charge.kind,
+          period: r.charge.period,
+          amount: p.amount,
+          reference: p.reference,
+          status: p.status,
+          reason: p.reason ? p.reason.replace(/\.+$/, "") : "-",
+        })),
+      ),
+    [rows],
+  );
+
+  const studentFilters: DataTableFilter<StudentPaymentRow>[] = [
+    {
+      key: "status",
+      label: "Status",
+      options: [
+        { value: "PENDING", label: "Menunggu verifikasi" },
+        { value: "VERIFIED", label: "Terverifikasi" },
+        { value: "REJECTED", label: "Ditolak" },
+        { value: "VOIDED", label: "Dibatalkan" },
+      ],
+      match: (r, v) => r.status === v,
+    },
+    {
+      key: "kind",
+      label: "Jenis",
+      options: [
+        { value: "SPP", label: "SPP" },
+        { value: "SPMB", label: "SPMB" },
+        { value: "TAHUNAN", label: "Tahunan" },
+      ],
+      match: (r, v) => r.kind === v,
+    },
+  ];
+
+  const studentColumns: DataTableColumn<StudentPaymentRow>[] = [
+    {
+      key: "charge",
+      label: "Tagihan",
+      priority: 1,
+      sticky: "left",
+      sortValue: r => r.chargeLabel,
+      render: r => <strong>{r.chargeLabel}</strong>,
+    },
+    {
+      key: "amount",
+      label: "Nominal",
+      priority: 1,
+      align: "right",
+      sortValue: r => r.amount,
+      render: r => rupiah(r.amount),
+    },
+    {
+      key: "reference",
+      label: "Referensi",
+      priority: 2,
+      sortValue: r => r.reference,
+      render: r => r.reference,
+    },
+    {
+      key: "status",
+      label: "Status",
+      priority: 1,
+      sortValue: r => r.status,
+      render: r => {
+        const meta = statusMeta[r.status] ?? { label: r.status, cls: "badge-neutral" };
+        return <span className={`badge ${meta.cls}`}>{meta.label}</span>;
+      },
+    },
+    {
+      key: "reason",
+      label: "Alasan",
+      priority: 3,
+      render: r => r.reason,
+    },
+  ];
+
+  const pendingColumns: DataTableColumn<Payment>[] = [
+    {
+      key: "reference",
+      label: "Referensi",
+      priority: 1,
+      sticky: "left",
+      sortValue: p => p.reference,
+      render: p => <strong>{p.reference}</strong>,
+    },
+    {
+      key: "amount",
+      label: "Nominal",
+      priority: 1,
+      align: "right",
+      sortValue: p => p.amount,
+      render: p => <strong>{rupiah(p.amount)}</strong>,
+    },
+    {
+      key: "recordedBy",
+      label: "Dicatat oleh",
+      priority: 3,
+      sortValue: p => p.recordedBy,
+      render: p => p.recordedBy,
+    },
+    {
+      key: "reason",
+      label: "Alasan penolakan",
+      priority: 2,
+      render: p => (
+        <input
+          autoComplete="off"
+          maxLength={200}
+          aria-label="Alasan penolakan"
+          value={reasons[p.id] ?? ""}
+          onChange={e => setReasons(s => ({ ...s, [p.id]: e.target.value }))}
+          placeholder="Wajib diisi bila ditolak"
+        />
+      ),
+    },
+    {
+      key: "actions",
+      label: "Aksi",
+      priority: 1,
+      sticky: "right",
+      render: p => {
+        const askingReject = confirmAction?.id === p.id && confirmAction.type === "reject";
+        return askingReject ? (
+          <div className="action-group">
+            <button
+              type="button"
+              className="button-danger dt-touch-btn"
+              onClick={() => void reject(p.id)}
+            >
+              Konfirmasi tolak {rupiah(p.amount)}
+            </button>
+            <button
+              type="button"
+              className="button-secondary dt-touch-btn"
+              onClick={() => setConfirmAction(null)}
+            >
+              Batal
+            </button>
+          </div>
+        ) : (
+          <div className="action-group">
+            <button type="button" className="dt-touch-btn" onClick={() => void verify(p.id)}>
+              Verifikasi
+            </button>
+            <button
+              type="button"
+              className="button-danger dt-touch-btn"
+              onClick={() =>
+                setConfirmAction({
+                  id: p.id,
+                  type: "reject",
+                  amount: p.amount,
+                  reference: p.reference,
+                })
+              }
+            >
+              Tolak
+            </button>
+          </div>
+        );
+      },
+    },
+  ];
+
+  const verifiedColumns: DataTableColumn<Payment>[] = [
+    {
+      key: "reference",
+      label: "Referensi",
+      priority: 1,
+      sticky: "left",
+      sortValue: p => p.reference,
+      render: p => <strong>{p.reference}</strong>,
+    },
+    {
+      key: "amount",
+      label: "Nominal",
+      priority: 1,
+      align: "right",
+      sortValue: p => p.amount,
+      render: p => <strong>{rupiah(p.amount)}</strong>,
+    },
+    {
+      key: "reason",
+      label: "Alasan pembatalan",
+      priority: 2,
+      render: p => (
+        <input
+          autoComplete="off"
+          maxLength={200}
+          aria-label="Alasan pembatalan"
+          value={reasons[p.id] ?? ""}
+          onChange={e => setReasons(s => ({ ...s, [p.id]: e.target.value }))}
+          placeholder="Wajib diisi"
+        />
+      ),
+    },
+    {
+      key: "actions",
+      label: "Aksi",
+      priority: 1,
+      sticky: "right",
+      render: p => {
+        const askingVoid = confirmAction?.id === p.id && confirmAction.type === "void";
+        return askingVoid ? (
+          <div className="action-group">
+            <button
+              type="button"
+              className="button-danger dt-touch-btn"
+              onClick={() => void voidPayment(p.id)}
+            >
+              Konfirmasi batalkan {rupiah(p.amount)}
+            </button>
+            <button
+              type="button"
+              className="button-secondary dt-touch-btn"
+              onClick={() => setConfirmAction(null)}
+            >
+              Batal
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="button-danger dt-touch-btn"
+            onClick={() =>
+              setConfirmAction({
+                id: p.id,
+                type: "void",
+                amount: p.amount,
+                reference: p.reference,
+              })
+            }
+          >
+            Batalkan
+          </button>
+        );
+      },
+    },
+  ];
 
   const rejected = rows.flatMap(r =>
     r.payments
@@ -208,27 +484,14 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
     <div className="module-stack">
       <div className="page-head">
         <div>
-          <h1>Keuangan siswa</h1>
-          <p>
-            Masuk sebagai{" "}
-            {actor.role === "tu_staff"
-              ? "Petugas TU"
-              : actor.role === "tu_verifier"
-                ? "Pemeriksa TU"
-                : "Kepala Sekolah"}{" "}
-            · {actor.subject}
+          <h1>Loket pembayaran</h1>
+          <p className="sub-meta-line">
+            {actor.role === "principal"
+              ? "Rekap pembiayaan siswa dalam mode pengawasan hanya baca"
+              : "Catat pembayaran murid di loket, lihat rekap per murid, dan cetak kwitansi"}
           </p>
         </div>
-        <span className="badge badge-info">
-          {actor.role === "principal" ? "Rekap agregat hanya baca" : "Pencatatan manual terverifikasi"}
-        </span>
       </div>
-
-      <nav aria-label="Navigasi internal modul">
-        <Link href="/surat">Surat keluar</Link>
-        <Link href="/laporan">Laporan TU</Link>
-        <Link href="/keuangan">Keuangan</Link>
-      </nav>
 
       {error ? (
         <p role="alert" className="alert-banner">
@@ -249,11 +512,13 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
           </div>
           <p className="empty-state">
             Kepala Sekolah dapat membaca rekap agregat keuangan siswa tanpa mengubah tagihan atau
-            memverifikasi pembayaran yang menjadi kewenangan petugas dan pemeriksa TU
+            memverifikasi pembayaran yang menjadi kewenangan Staff TU dan Kepala TU
           </p>
         </section>
       ) : (
-        <section className="card">
+        <>
+          <LoketPanel actor={actor} />
+          <section className="card">
           <div className="card-head">
             <h2>Cari tagihan berdasarkan referensi siswa</h2>
             <span className="muted" style={{ fontSize: "12.5px" }}>
@@ -314,6 +579,7 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
             </div>
           ) : null}
         </section>
+        </>
       )}
 
       {actor.role === "tu_staff" ? (
@@ -385,7 +651,7 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
           </ScrollReveal>
 
           <ScrollReveal delay={0.05}>
-            <section className="card">
+            <section id="form-catat-pembayaran" className="card">
               <div className="card-head">
                 <h2>Catat pembayaran</h2>
                 <span className="badge badge-warning">Status awal: Menunggu verifikasi</span>
@@ -476,55 +742,35 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
                 </div>
               </form>
 
-              {rows.length ? (
-                <div style={{ marginTop: "1.25rem" }}>
-                  <h3 style={{ marginBottom: "0.65rem" }}>Riwayat pembayaran siswa ini</h3>
-                  <div className="scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>Tagihan</th>
-                          <th className="num-col">Nominal</th>
-                          <th>Referensi</th>
-                          <th>Status</th>
-                          <th>Alasan</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.flatMap(r =>
-                          r.payments.map(p => {
-                            const meta = statusMeta[p.status] ?? {
-                              label: p.status,
-                              cls: "badge-neutral",
-                            };
-                            return (
-                              <tr key={p.id}>
-                                <td>
-                                  <strong>
-                                    {r.charge.kind} {r.charge.period}
-                                  </strong>
-                                </td>
-                                <td className="num-col">{rupiah(p.amount)}</td>
-                                <td>{p.reference}</td>
-                                <td>
-                                  <span className={`badge ${meta.cls}`}>{meta.label}</span>
-                                </td>
-                                <td>{p.reason ? p.reason.replace(/\.+$/, "") : "-"}</td>
-                              </tr>
-                            );
-                          }),
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              ) : null}
+              <div style={{ marginTop: "1.25rem" }}>
+                <h3 style={{ marginBottom: "0.65rem" }}>Riwayat pembayaran siswa ini</h3>
+                <DataTable
+                  rows={studentPaymentRows}
+                  rowKey={r => r.id}
+                  columns={studentColumns}
+                  filters={studentFilters}
+                  searchPlaceholder="Cari referensi atau periode"
+                  searchMatch={(r, q) =>
+                    r.chargeLabel.toLowerCase().includes(q) ||
+                    r.reference.toLowerCase().includes(q) ||
+                    r.reason.toLowerCase().includes(q)
+                  }
+                  urlPrefix="riwayat"
+                  loading={loading}
+                  error={error}
+                  onRetry={() => void loadStudent(studentRef)}
+                  emptyMessage="Belum ada riwayat pembayaran untuk siswa ini"
+                  emptyHint="Cari referensi siswa atau catat pembayaran pertama di atas"
+                  updatedAt={updatedAt}
+                  caption="Riwayat pembayaran siswa"
+                />
+              </div>
             </section>
           </ScrollReveal>
         </>
       ) : null}
 
-      {actor.role === "tu_verifier" ? (
+      {isTuHead(actor.role) ? (
         <>
           <ScrollReveal>
             <section className="card">
@@ -532,68 +778,30 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
                 <h2>Antrean verifikasi</h2>
                 <button
                   type="button"
-                  className="button-secondary button-sm"
+                  className="button-secondary dt-touch-btn"
                   onClick={() => void loadQueue()}
                 >
                   Muat antrean
                 </button>
               </div>
-              {pending.length === 0 ? (
-                <p className="empty-state">Belum ada pembayaran yang menunggu verifikasi</p>
-              ) : (
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th className="num-col">Nominal</th>
-                        <th>Referensi</th>
-                        <th>Dicatat oleh</th>
-                        <th>Alasan penolakan</th>
-                        <th>Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pending.map(p => (
-                        <tr key={p.id}>
-                          <td className="num-col">
-                            <strong>{rupiah(p.amount)}</strong>
-                          </td>
-                          <td>{p.reference}</td>
-                          <td>{p.recordedBy}</td>
-                          <td>
-                            <input
-                              autoComplete="off"
-                              maxLength={200}
-                              aria-label="Alasan penolakan"
-                              value={reasons[p.id] ?? ""}
-                              onChange={e => setReasons(s => ({ ...s, [p.id]: e.target.value }))}
-                              placeholder="Wajib diisi bila ditolak"
-                            />
-                          </td>
-                          <td>
-                            <div className="action-group">
-                              <button
-                                type="button"
-                                className="button-sm"
-                                onClick={() => void verify(p.id)}
-                              >
-                                Verifikasi
-                              </button>
-                              <button
-                                type="button"
-                                className="button-danger button-sm"
-                                onClick={() => void reject(p.id)}
-                              >
-                                Tolak
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <DataTable
+                rows={pending}
+                rowKey={p => p.id}
+                columns={pendingColumns}
+                searchPlaceholder="Cari referensi atau pencatat"
+                searchMatch={(p, q) =>
+                  p.reference.toLowerCase().includes(q) ||
+                  p.recordedBy.toLowerCase().includes(q)
+                }
+                urlPrefix="antrean"
+                loading={queueLoading}
+                error={error}
+                onRetry={() => void loadQueue()}
+                emptyMessage="Belum ada pembayaran yang menunggu verifikasi"
+                emptyHint="Tekan Muat antrean untuk memeriksa kiriman terbaru dari loket TU"
+                updatedAt={queueUpdatedAt}
+                caption="Antrean verifikasi pembayaran"
+              />
             </section>
           </ScrollReveal>
 
@@ -605,51 +813,21 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
                   Pembatalan mengembalikan nominal ke sisa tagihan dan wajib diberi alasan
                 </span>
               </div>
-              {verified.length === 0 ? (
-                <p className="empty-state">Belum ada pembayaran terverifikasi yang dimuat</p>
-              ) : (
-                <div className="scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th className="num-col">Nominal</th>
-                        <th>Referensi</th>
-                        <th>Alasan pembatalan</th>
-                        <th>Aksi</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {verified.map(p => (
-                        <tr key={p.id}>
-                          <td className="num-col">
-                            <strong>{rupiah(p.amount)}</strong>
-                          </td>
-                          <td>{p.reference}</td>
-                          <td>
-                            <input
-                              autoComplete="off"
-                              maxLength={200}
-                              aria-label="Alasan pembatalan"
-                              value={reasons[p.id] ?? ""}
-                              onChange={e => setReasons(s => ({ ...s, [p.id]: e.target.value }))}
-                              placeholder="Wajib diisi"
-                            />
-                          </td>
-                          <td>
-                            <button
-                              type="button"
-                              className="button-danger button-sm"
-                              onClick={() => void voidPayment(p.id)}
-                            >
-                              Batalkan
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
+              <DataTable
+                rows={verified}
+                rowKey={p => p.id}
+                columns={verifiedColumns}
+                searchPlaceholder="Cari referensi pembayaran"
+                searchMatch={(p, q) => p.reference.toLowerCase().includes(q)}
+                urlPrefix="sah"
+                loading={queueLoading}
+                error={error}
+                onRetry={() => void loadQueue()}
+                emptyMessage="Belum ada pembayaran terverifikasi yang dimuat"
+                emptyHint="Tekan Muat antrean di atas untuk menampilkan daftar pembayaran sah"
+                updatedAt={queueUpdatedAt}
+                caption="Daftar pembayaran terverifikasi"
+              />
             </section>
           </ScrollReveal>
         </>
@@ -778,6 +956,30 @@ export function KeuanganPanel({ actor }: { actor: Actor }) {
       {pendingRoom > 0 ? (
         <p className="muted">Ada {rupiah(pendingRoom)} yang masih menunggu verifikasi</p>
       ) : null}
+
+      <MobileActionBar>
+        {actor.role === "tu_staff" ? (
+          <a href="#form-catat-pembayaran" className="dt-mobile-primary">
+            Catat pembayaran
+          </a>
+        ) : isTuHead(actor.role) ? (
+          <button
+            type="button"
+            className="dt-mobile-primary"
+            onClick={() => void loadQueue()}
+          >
+            Muat antrean verifikasi
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="dt-mobile-primary"
+            onClick={() => void loadRecap()}
+          >
+            Tampilkan rekap keuangan
+          </button>
+        )}
+      </MobileActionBar>
     </div>
   );
 }

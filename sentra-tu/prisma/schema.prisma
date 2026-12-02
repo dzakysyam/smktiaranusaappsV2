@@ -68,34 +68,66 @@ model AppliedDecision {
   createdAt DateTime @default(now())
 }
 
-// Referensi siswa adalah ID opaque dari sumber yang disahkan, bukan salinan biodata.
+// Referensi siswa adalah ID opaque opsional untuk sinkronisasi dengan SPMB/eRaport.
 model StudentCharge {
   id String @id @default(uuid())
   studentRef String
+  studentId String?
+  student Student? @relation(fields: [studentId], references: [id])
   kind String
+  jenis String?
   period String
+  tahunAjaran String?
+  tingkatSaatTerbit Int?
   amount Int
+  nominalTerbit Int?
+  dikoreksiOleh String?
+  alasanKoreksi String?
   createdBy String
   createdAt DateTime @default(now())
   payments StudentPayment[]
+  allocations PaymentAllocation[]
   @@unique([studentRef, kind, period])
   @@index([studentRef])
+  @@index([studentId, jenis, period])
 }
 model StudentPayment {
   id String @id @default(uuid())
   chargeId String
   charge StudentCharge @relation(fields: [chargeId], references: [id])
+  studentId String?
+  student Student? @relation(fields: [studentId], references: [id])
   amount Int
   reference String @unique
+  receiptNo String? @unique
+  metode String @default("TUNAI")
+  tanggalBayar DateTime @default(now())
+  buktiPath String?
   recordedBy String
-  status String @default("PENDING")
+  status String @default("DITERIMA")
   verifiedBy String?
   voidedBy String?
   reason String?
   replacesPaymentId String?
   createdAt DateTime @default(now())
+  allocations PaymentAllocation[]
   @@index([chargeId])
+  @@index([studentId, tanggalBayar])
   @@index([status])
+}
+model PaymentAllocation {
+  id String @id @default(uuid())
+  paymentId String
+  payment StudentPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  chargeId String
+  charge StudentCharge @relation(fields: [chargeId], references: [id])
+  nominal Int
+  @@unique([paymentId, chargeId])
+  @@index([chargeId])
+}
+model ReceiptSequence {
+  tahun Int @id
+  urutTerakhir Int @default(0)
 }
 model FinanceAudit {
   id String @id @default(uuid())
@@ -104,4 +136,62 @@ model FinanceAudit {
   actorId String
   createdAt DateTime @default(now())
   @@index([targetId, createdAt])
+}
+
+// Penugasan tugas internal SENTRA. tu_verifier hanya berlaku lewat baris aktif di sini,
+// tidak pernah otomatis dari klaim IdP. subjectNip = NIP pegawai pada Humanis.
+model StaffAssignment {
+  id String @id @default(uuid())
+  subjectNip String
+  duty String
+  active Boolean @default(true)
+  assignedBy String
+  note String?
+  createdAt DateTime @default(now())
+  revokedAt DateTime?
+  @@unique([subjectNip, duty])
+  @@index([duty, active])
+}
+
+model Student {
+  id String @id @default(uuid())
+  nis String @unique
+  nisn String?
+  nama String
+  jenisKelamin String
+  angkatan Int
+  jurusan String
+  tingkat Int
+  rombel String
+  status String @default("AKTIF")
+  statusReason String?
+  statusDate DateTime?
+  kontakWali String?
+  studentRef String? @unique
+  deletedAt DateTime?
+  createdBy String
+  updatedBy String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  charges StudentCharge[]
+  payments StudentPayment[]
+  @@index([angkatan, tingkat, status])
+  @@index([jurusan, tingkat])
+}
+
+model TariffRule {
+  id String @id @default(uuid())
+  jenis String
+  angkatan Int
+  tingkat Int
+  tahunAjaran String
+  jurusan String?
+  jurusanKey String @default("ALL")
+  nominal Int
+  berlakuMulai DateTime @default(now())
+  dibuatOleh String
+  catatan String?
+  createdAt DateTime @default(now())
+  @@unique([jenis, angkatan, tingkat, tahunAjaran, jurusanKey])
+  @@index([tahunAjaran, angkatan, tingkat])
 }

@@ -1,5 +1,13 @@
 # Penyelarasan Scope Humanis Insight
 
+## Keputusan Resmi Sekolah (2 Desember 2026) - APP TIARA NUSA TATA USAHA
+- Sumber tertinggi terbaru dari SMK Tiara Nusa menetapkan kebutuhan inti SENTRA Tata Usaha pada dua peran operasional (**Kepala TU** dan **Staff TU**) dengan pemantauan Kepala Sekolah via Humanis (mode hanya baca di SENTRA).
+- Jenis pembiayaan resmi dibatasi menjadi tiga kategori: **Pangkal** (saat kelas 10, boleh dicicil), **SPP** (bulanan Juli sampai Juni setiap kelas), dan **Kegiatan** (tahunan kelas 10 sampai 12, boleh dicicil). Tagihan `SPMB` lama dipetakan ke `PANGKAL` dan `TAHUNAN` ke `KEGIATAN` tanpa merusak data.
+- **Perubahan scope data murid**: rencana sebelumnya mengandalkan `studentRef` opaque tanpa biodata; kini SENTRA mengelola **data murid (CRUD)** secara langsung (NIS unik, nama, angkatan, jurusan TJKT/MPLB, tingkat 10-12, rombel, status AKTIF/LULUS/KELUAR/PINDAH, dengan `studentRef` tetap disimpan opsional untuk sinkronisasi SPMB/eRaport).
+- **Perubahan alur pembayaran**: alur sebelumnya mensyaratkan status `PENDING` lalu verifikasi sebelum mengurangi sisa; sekolah menetapkan pembayaran yang diinput Staff TU **langsung mengurangi tunggakan** (`DITERIMA`), sedangkan Kepala TU berwenang meninjau pembayaran hari ini serta membatalkan (`VOID`/`DIBATALKAN`) dengan alasan wajib dan audit. Tunggakan kelas 10 hingga 12 tetap tersimpan sampai dibayar (termasuk murid berstatus `LULUS`).
+- **Scope ditunda (menunggu konfirmasi sekolah)**: BKU, pengeluaran, tutup buku, BOSP, surat masuk beserta disposisi, kepegawaian, dan layanan administrasi siswa tidak dikerjakan pada Sesi 3.
+- Nama jurusan mengikuti kop resmi sekolah: **TJKT** (Teknik Jaringan Komputer dan Telekomunikasi) dan **MPLB** (Manajemen Perkantoran dan Layanan Bisnis), bukan nama lama "TKJ dan Manajemen" di SRS awal.
+
 ## Arahan terbaru dan konflik terbuka
 Instruksi produk terbaru menegaskan P1 Humanis Insight, P2 Tracer Study sebagai aplikasi bidang tersendiri, P3 SENTRA/TU dengan fokus pertama keuangan siswa. Pemilik proyek boleh mengerjakan irisan TU untuk menyiapkan integrasi, tanpa menaikkan prioritas sekolah. Humanis hanya portal akses, identitas dan hak akses, monitoring metadata laporan, keputusan dan feedback; data operasional, transaksi, arsip, data alumni, dan laporan resmi tetap di aplikasi sumber.
 

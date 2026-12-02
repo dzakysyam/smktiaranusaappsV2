@@ -4,53 +4,77 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Actor } from "@/lib/workflow";
+import { ROLE_LABEL, isTuHead } from "@/lib/roles";
+import { formatActorName } from "@/lib/ui-labels";
 import {
   ChartBar,
   CreditCard,
   FileText,
   FlowArrow,
   List,
+  Receipt,
   SignOut,
+  SlidersHorizontal,
   Tray,
+  Users,
+  UsersThree,
   X,
 } from "./icons";
 
-type NavKey = "dashboard" | "surat-keluar" | "surat-masuk" | "laporan" | "keuangan";
+type NavKey =
+  | "dashboard"
+  | "murid"
+  | "tunggakan"
+  | "pengaturan"
+  | "surat-keluar"
+  | "surat-masuk"
+  | "laporan"
+  | "keuangan"
+  | "master";
 
 type NavItem = {
   key: NavKey;
   href: string;
   label: string;
   shortLabel: string;
-  icon: "summary" | "letter" | "inbox" | "report" | "finance";
+  matchTitles: string[];
+  icon: "summary" | "students" | "arrears" | "letter" | "inbox" | "report" | "finance" | "sliders" | "master";
 };
 
 const workspacePages: NavItem[] = [
-  { key: "dashboard", href: "/dashboard", label: "Beranda", shortLabel: "Beranda", icon: "summary" },
-  { key: "surat-keluar", href: "/surat", label: "Surat keluar", shortLabel: "Surat", icon: "letter" },
-  { key: "laporan", href: "/laporan", label: "Laporan TU", shortLabel: "Laporan", icon: "report" },
-  { key: "keuangan", href: "/keuangan", label: "Keuangan siswa", shortLabel: "Keuangan", icon: "finance" },
+  { key: "dashboard", href: "/dashboard", label: "Beranda", shortLabel: "Beranda", matchTitles: ["beranda", "ringkasan kerja"], icon: "summary" },
+  { key: "keuangan", href: "/keuangan", label: "Loket pembayaran", shortLabel: "Pembayaran", matchTitles: ["loket pembayaran", "keuangan siswa"], icon: "finance" },
+  { key: "murid", href: "/murid", label: "Data murid", shortLabel: "Murid", matchTitles: ["data murid"], icon: "students" },
+  { key: "tunggakan", href: "/tunggakan", label: "Tunggakan", shortLabel: "Tunggakan", matchTitles: ["tunggakan", "rekap tunggakan"], icon: "arrears" },
+  { key: "laporan", href: "/laporan", label: "Laporan", shortLabel: "Laporan", matchTitles: ["laporan", "laporan pembiayaan", "laporan tu"], icon: "report" },
+  { key: "pengaturan", href: "/pengaturan", label: "Pengaturan", shortLabel: "Atur", matchTitles: ["pengaturan", "pengaturan tarif dan tagihan", "pengaturan kepala tu"], icon: "sliders" },
+  { key: "surat-keluar", href: "/surat", label: "Surat keluar", shortLabel: "Surat", matchTitles: ["surat keluar"], icon: "letter" },
+  { key: "master", href: "/master", label: "Data master", shortLabel: "Master", matchTitles: ["data master"], icon: "master" },
+];
+
+const adminPages: NavItem[] = [
+  { key: "master", href: "/master", label: "Data master", shortLabel: "Master", matchTitles: ["data master"], icon: "master" },
 ];
 
 const previewPages: NavItem[] = [
-  { key: "dashboard", href: "/preview/dashboard", label: "Beranda", shortLabel: "Beranda", icon: "summary" },
-  { key: "surat-keluar", href: "/preview/surat-keluar", label: "Surat keluar", shortLabel: "Surat", icon: "letter" },
-  { key: "surat-masuk", href: "/preview/surat-masuk", label: "Surat masuk", shortLabel: "Masuk", icon: "inbox" },
-  { key: "laporan", href: "/preview/laporan", label: "Laporan TU", shortLabel: "Laporan", icon: "report" },
-  { key: "keuangan", href: "/preview/keuangan", label: "Keuangan siswa", shortLabel: "Keuangan", icon: "finance" },
+  { key: "dashboard", href: "/preview/dashboard", label: "Beranda", shortLabel: "Beranda", matchTitles: ["beranda"], icon: "summary" },
+  { key: "surat-keluar", href: "/preview/surat-keluar", label: "Surat keluar", shortLabel: "Surat", matchTitles: ["surat keluar"], icon: "letter" },
+  { key: "surat-masuk", href: "/preview/surat-masuk", label: "Surat masuk", shortLabel: "Masuk", matchTitles: ["surat masuk"], icon: "inbox" },
+  { key: "laporan", href: "/preview/laporan", label: "Laporan", shortLabel: "Laporan", matchTitles: ["laporan", "laporan tu", "laporan pembiayaan"], icon: "report" },
+  { key: "keuangan", href: "/preview/keuangan", label: "Loket pembayaran", shortLabel: "Pembayaran", matchTitles: ["loket pembayaran", "keuangan siswa"], icon: "finance" },
 ];
 
-const roleName = {
-  tu_staff: "Petugas TU",
-  tu_verifier: "Pemeriksa TU",
-  principal: "Kepala Sekolah",
-};
+const roleName = ROLE_LABEL;
 
 function renderIcon(name: NavItem["icon"], active: boolean) {
   const weight = active ? "duotone" : "regular";
   switch (name) {
     case "summary":
       return <ChartBar size={18} weight={weight} aria-hidden="true" />;
+    case "students":
+      return <Users size={18} weight={weight} aria-hidden="true" />;
+    case "arrears":
+      return <Receipt size={18} weight={weight} aria-hidden="true" />;
     case "letter":
       return <FileText size={18} weight={weight} aria-hidden="true" />;
     case "inbox":
@@ -59,6 +83,10 @@ function renderIcon(name: NavItem["icon"], active: boolean) {
       return <FlowArrow size={18} weight={weight} aria-hidden="true" />;
     case "finance":
       return <CreditCard size={18} weight={weight} aria-hidden="true" />;
+    case "sliders":
+      return <SlidersHorizontal size={18} weight={weight} aria-hidden="true" />;
+    case "master":
+      return <UsersThree size={18} weight={weight} aria-hidden="true" />;
   }
 }
 
@@ -66,19 +94,46 @@ export function AppShell({
   title,
   actor,
   preview = false,
+  isDemoMode = false,
   children,
 }: {
   title: string;
   actor: Actor;
   preview?: boolean;
+  isDemoMode?: boolean;
   children: React.ReactNode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const items = preview ? previewPages : workspacePages;
+  const isAdmin = !preview && actor.role === "admin";
+  const canSeeMaster = !preview && (actor.role === "admin" || isTuHead(actor.role));
+  const isHead = !preview && isTuHead(actor.role);
+  const items = preview
+    ? previewPages
+    : isAdmin
+      ? adminPages
+      : workspacePages.filter(
+          item => (item.key !== "master" || canSeeMaster) && (item.key !== "pengaturan" || isHead),
+        );
   const mobileItems = preview
     ? previewPages.filter(item => item.key !== "surat-masuk")
-    : workspacePages;
+    : isAdmin
+      ? adminPages
+      : workspacePages.filter(
+          item =>
+            item.key === "dashboard" ||
+            item.key === "keuangan" ||
+            item.key === "tunggakan" ||
+            item.key === "laporan",
+        );
+
+  const displayName = formatActorName(actor);
+  const displayRole = roleName[actor.role];
+  const normalizedTitle = title.trim().toLowerCase();
+  const accountTooltip =
+    actor.subject && actor.subject !== displayName
+      ? `${displayName} (${displayRole}) | ID: ${actor.subject}`
+      : `${displayName} (${displayRole})`;
 
   return (
     <div className={`app-shell${collapsed ? " is-collapsed" : ""}`}>
@@ -88,9 +143,9 @@ export function AppShell({
       >
         <div className="app-sidebar-head">
           <Link
-            href={preview ? "/preview/dashboard" : "/dashboard"}
+            href={preview ? "/preview/dashboard" : isAdmin ? "/master" : "/dashboard"}
             className="app-sidebar-brand"
-            aria-label="SENTRA, kembali ke dashboard"
+            aria-label={isAdmin ? "SENTRA, beranda data master" : "SENTRA, kembali ke beranda"}
             onClick={() => setDrawerOpen(false)}
           >
             {collapsed ? (
@@ -123,7 +178,9 @@ export function AppShell({
 
         <nav aria-label="Modul SENTRA">
           {items.map(page => {
-            const active = page.label.toLowerCase() === title.toLowerCase();
+            const active =
+              page.label.toLowerCase() === normalizedTitle ||
+              page.matchTitles.includes(normalizedTitle);
             return (
               <Link
                 key={page.href}
@@ -143,7 +200,7 @@ export function AppShell({
           <p className="app-sidebar-note">
             Surat masuk, disposisi, dan arsip menyusul setelah keputusan sekolah
           </p>
-          <p className="app-sidebar-foot">Dashboard SENTRA</p>
+          <p className="app-sidebar-foot">SENTRA Tata Usaha</p>
         </div>
       </aside>
 
@@ -162,7 +219,7 @@ export function AppShell({
             <button
               type="button"
               className="app-toggle-desktop"
-              aria-label={collapsed ? "Perluas sidebar" : "Ciutkan sidebar"}
+              aria-label={collapsed ? "Perluas navigasi samping" : "Ciutkan navigasi samping"}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed(prev => !prev)}
             >
@@ -177,21 +234,28 @@ export function AppShell({
             >
               <List size={18} weight="regular" aria-hidden="true" />
             </button>
+            <div className="app-topbar-title-wrap">
+              <strong className="app-topbar-heading">{title}</strong>
+              <span className="app-topbar-sub">Tata Usaha SMK Tiara Nusa One</span>
+            </div>
           </div>
 
           <div className="app-topbar-center">
-            <strong className="app-topbar-heading">Dashboard SENTRA</strong>
-            <span className="app-topbar-sub">Tata Usaha SMK Tiara Nusa One</span>
+            {isDemoMode && !preview ? (
+              <span className="demo-ribbon" title="Lingkungan uji coba memakai data sintetis">
+                Data demo
+              </span>
+            ) : null}
           </div>
 
           <div className="app-account">
-            <div className="app-account-meta">
-              <span className="app-account-name">{actor.subject}</span>
-              <span className="app-account-role">{roleName[actor.role]}</span>
+            <div className="app-account-meta" title={accountTooltip}>
+              <span className="app-account-name">{displayName}</span>
+              <span className="app-account-role">{displayRole}</span>
             </div>
             {preview ? (
               <Link href="/masuk" className="app-logout-btn">
-                Halaman Masuk
+                Halaman masuk
               </Link>
             ) : (
               <form method="post" action="/api/auth/logout">
@@ -206,16 +270,18 @@ export function AppShell({
 
         <div className="app-page">{children}</div>
 
-        <nav className="app-bottom-nav" aria-label="Navigasi cepat mobile">
+        <nav className="app-bottom-nav" aria-label="Navigasi cepat">
           {mobileItems.map(page => {
-            const active = page.label.toLowerCase() === title.toLowerCase();
+            const active =
+              page.label.toLowerCase() === normalizedTitle ||
+              page.matchTitles.includes(normalizedTitle);
             return (
               <Link
                 key={page.href}
                 href={page.href}
                 aria-current={active ? "page" : undefined}
               >
-                <span className="nav-icon">{renderIcon(page.icon, active)}</span>
+                {renderIcon(page.icon, active)}
                 <span>{page.shortLabel}</span>
               </Link>
             );

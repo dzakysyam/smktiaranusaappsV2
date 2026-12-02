@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { SentraRobot } from "@/components/robot/SentraRobot";
 
 type LoginExperienceProps = {
   loginHref: string;
@@ -40,6 +41,7 @@ export function LoginExperience({
   const [captchaInput, setCaptchaInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [redirectingSso, setRedirectingSso] = useState(false);
+  const [ctaHovered, setCtaHovered] = useState(false);
   const [formError, setFormError] = useState<string | null>(errorNotice);
 
   function refreshCaptcha() {
@@ -96,11 +98,11 @@ export function LoginExperience({
       <div className="srikandi-panel">
         <nav className="srikandi-top-nav" aria-label="Navigasi halaman masuk">
           <Link href="/">Beranda</Link>
-          <Link href="/#layanan">Layanan</Link>
+          <Link href="/#perjalanan">Perjalanan</Link>
           <Link href="/masuk" className="is-active" aria-current="page">
             Masuk
           </Link>
-          <Link href="/#alur">Alur kerja</Link>
+          <Link href="/#ringkasan-akhir">Ringkasan</Link>
           <a href={humanisUrl} target="_blank" rel="noreferrer">
             Humanis
           </a>
@@ -117,6 +119,16 @@ export function LoginExperience({
                 priority
               />
             </div>
+
+            <SentraRobot
+              expression={formError ? "shrug" : "idle"}
+              size="md"
+              enable3D
+              interactive
+              pointAtCta={ctaHovered}
+              greetingText="Masukkan akun sekolah atau gunakan Humanis SSO"
+              className="login-robot-guide"
+            />
 
             <h1 id="login-title">SENTRA</h1>
             <p className="srikandi-brand-subtitle">Sistem Tata Usaha SMK Tiara Nusa One</p>
@@ -142,7 +154,7 @@ export function LoginExperience({
             <div className="srikandi-card">
               <div className="srikandi-card-head">
                 <span className="srikandi-school-tag">SMK Tiara Nusa One</span>
-                <h2 id="form-heading">LOGIN AKUN</h2>
+                <h2 id="form-heading">Masuk ke akun</h2>
               </div>
 
               {formError ? (
@@ -231,8 +243,12 @@ export function LoginExperience({
                   className="srikandi-submit-btn"
                   disabled={submitting}
                   aria-busy={submitting}
+                  onMouseEnter={() => setCtaHovered(true)}
+                  onMouseLeave={() => setCtaHovered(false)}
+                  onFocus={() => setCtaHovered(true)}
+                  onBlur={() => setCtaHovered(false)}
                 >
-                  {submitting ? "MEMPROSES AKUN" : "MASUK"}
+                  {submitting ? "Memproses" : "Masuk"}
                 </button>
               </form>
 
@@ -245,6 +261,10 @@ export function LoginExperience({
                 href={loginHref}
                 aria-busy={redirectingSso}
                 onClick={() => setRedirectingSso(true)}
+                onMouseEnter={() => setCtaHovered(true)}
+                onMouseLeave={() => setCtaHovered(false)}
+                onFocus={() => setCtaHovered(true)}
+                onBlur={() => setCtaHovered(false)}
               >
                 <span>
                   {redirectingSso ? "Mengarahkan ke Humanis SSO" : "Masuk lewat Humanis SSO"}
@@ -258,7 +278,7 @@ export function LoginExperience({
                 </Link>
                 {showPreview ? (
                   <Link className="login-preview-link" href="/preview/dashboard">
-                    PREVIEW / DATA DEMO
+                    Lihat pratinjau lokal
                   </Link>
                 ) : null}
               </footer>

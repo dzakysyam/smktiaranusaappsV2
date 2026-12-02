@@ -320,3 +320,26 @@ export function dailyUpdates(rows: WorkRow[], days = 7) {
   });
   return { points, endLabel: points[points.length - 1].label, total: points.reduce((s, p) => s + p.value, 0) };
 }
+
+/** Ringkasan pembayaran untuk Beranda: menghitung pembayaran loket DITERIMA dan VERIFIED lama. */
+export function buildFinanceOverview(
+  chargeRows: { payments: { status: string }[] }[],
+): { totalCharges: number; verifiedCount: number; pendingCount: number } | null {
+  if (!chargeRows.length) return null;
+  let verifiedCount = 0;
+  let pendingCount = 0;
+  for (const row of chargeRows) {
+    for (const p of row.payments) {
+      if (p.status === "DITERIMA" || p.status === "VERIFIED") {
+        verifiedCount += 1;
+      } else if (p.status === "PENDING") {
+        pendingCount += 1;
+      }
+    }
+  }
+  return {
+    totalCharges: chargeRows.length,
+    verifiedCount,
+    pendingCount,
+  };
+}

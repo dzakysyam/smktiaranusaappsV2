@@ -1,41 +1,32 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { parseSession } from "@/lib/auth";
+import { requireWorkspaceActor } from "@/lib/page-guard";
 import { store } from "@/lib/prisma-store";
 import { financeStore } from "@/lib/prisma-finance-store";
+import { buildFinanceOverview } from "@/lib/dashboard-model";
+import { isDemoModeActive } from "@/lib/ui-labels";
 import { AppShell } from "@/app/app-shell";
-import { WorkOverview, type FinanceOverview } from "@/app/work-overview";
+import { WorkOverview } from "@/app/work-overview";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const actor = parseSession((await cookies()).get("tu_session")?.value);
-  if (!actor) redirect("/masuk?returnTo=%2Fdashboard");
+  const actor = await requireWorkspaceActor("/dashboard");
   const [letters, reports, chargeRows] = await Promise.all([
     store.listLetters(),
     store.listReports(),
     financeStore.chargesWithPayments(),
   ]);
-  const financeSummary: FinanceOverview | null = chargeRows.length
-    ? {
-        totalCharges: chargeRows.length,
-        verifiedCount: chargeRows.reduce(
-          (sum, row) => sum + row.payments.filter(p => p.status === "VERIFIED").length,
-          0,
-        ),
-        pendingCount: chargeRows.reduce(
-          (sum, row) => sum + row.payments.filter(p => p.status === "PENDING").length,
-          0,
-        ),
-      }
-    : null;
+  const financeSummary = buildFinanceOverview(chargeRows);
   const updatedAt = `${new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "long",
-    timeStyle: "short",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
     timeZone: "Asia/Jakarta",
   }).format(new Date())} WIB`;
   return (
-    <AppShell title="Beranda" actor={actor}>
+    <AppShell title="Beranda" actor={actor} isDemoMode={isDemoModeActive()}>
       <WorkOverview
         letters={letters}
         reports={reports}

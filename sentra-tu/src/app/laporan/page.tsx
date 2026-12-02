@@ -1,2 +1,36 @@
-import { cookies } from "next/headers";import { redirect } from "next/navigation";import { parseSession } from "@/lib/auth";import { store } from "@/lib/prisma-store";import { Dashboard } from "@/app/ui";import { AppShell } from "@/app/app-shell";
-export const dynamic="force-dynamic";export default async function Laporan(){const a=parseSession((await cookies()).get("tu_session")?.value);if(!a)redirect("/masuk?returnTo=%2Flaporan");return <AppShell title="Laporan TU" actor={a}><Dashboard actor={a} letters={await store.listLetters()} reports={await store.listReports()} tab="laporan"/></AppShell>;}
+import { AppShell } from "@/app/app-shell";
+import { LaporanPembiayaanPanel } from "@/app/laporan/laporan-pembiayaan-panel";
+import { Dashboard } from "@/app/ui";
+import { requireWorkspaceActor } from "@/lib/page-guard";
+import { loadPeriodFinanceReportFromDb, parseReportFilter } from "@/lib/prisma-report-loader";
+import { store } from "@/lib/prisma-store";
+import { isDemoModeActive } from "@/lib/ui-labels";
+
+export const dynamic = "force-dynamic";
+
+export default async function LaporanPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const actor = await requireWorkspaceActor("/laporan");
+  const resolved = await searchParams;
+  const sp = new URLSearchParams();
+  for (const [k, v] of Object.entries(resolved)) {
+    if (typeof v === "string") sp.set(k, v);
+  }
+  const [initialReport, letters, reports] = await Promise.all([
+    loadPeriodFinanceReportFromDb(actor, parseReportFilter(sp)),
+    store.listLetters(),
+    store.listReports(),
+  ]);
+
+  return (
+    <AppShell title="Laporan pembiayaan" actor={actor} isDemoMode={isDemoModeActive()}>
+      <div className="module-stack">
+        <LaporanPembiayaanPanel actor={actor} initialReport={initialReport} />
+        <Dashboard actor={actor} letters={letters} reports={reports} tab="laporan" />
+      </div>
+    </AppShell>
+  );
+}

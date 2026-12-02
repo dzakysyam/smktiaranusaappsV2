@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { DomainError, type Actor } from "./workflow";
+import { DomainError, isTuHeadRole, type Actor } from "./workflow";
 
 export type ChargeKind = "SPP" | "SPMB" | "TAHUNAN";
 export type Charge = { id:string; studentRef:string; kind:ChargeKind; period:string; amount:number; createdBy:string };
-export type PaymentStatus = "PENDING"|"VERIFIED"|"REJECTED"|"VOIDED";
+export type PaymentStatus = "PENDING"|"VERIFIED"|"DITERIMA"|"REJECTED"|"VOIDED"|"DIBATALKAN";
 export type Payment = { id:string; chargeId:string; amount:number; reference:string; recordedBy:string; status:PaymentStatus; verifiedBy?:string; voidedBy?:string; reason?:string; replacesPaymentId?:string };
 export type FinanceEvent = { targetId:string; action:string; actorId:string; createdAt:Date };
 export type ChargeWithPayments = { charge:Charge; payments:Payment[] };
@@ -40,7 +40,8 @@ const conflict=()=>{throw new DomainError(409,"conflict");};
 const amountValid=(n:number)=>Number.isSafeInteger(n)&&n>0&&n<=2_000_000_000;
 const referenceValid=(value:string)=>/^[A-Za-z0-9][A-Za-z0-9._/-]{0,99}$/.test(value);
 const reasonValid=(value:unknown)=>typeof value==="string"&&value.trim().length>0&&value.trim().length<=200;
-const countsAgainstCharge=(status:PaymentStatus)=>status==="PENDING"||status==="VERIFIED";
+const isAcceptedStatus=(status:PaymentStatus)=>status==="VERIFIED"||status==="DITERIMA";
+const countsAgainstCharge=(status:PaymentStatus)=>status==="PENDING"||isAcceptedStatus(status);
 export async function createCharge(db:FinanceStore,actor:Actor,input:{studentRef:string;kind:ChargeKind;period:string;amount:number}){
  if(actor.role!=="tu_staff")deny();
  if(typeof input.studentRef!=="string"||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(input.studentRef)||!input.period?.trim()||input.period.length>40||!["SPP","SPMB","TAHUNAN"].includes(input.kind))throw new DomainError(400,"Data tagihan tidak valid");
@@ -74,7 +75,7 @@ export async function recordPayment(db:FinanceStore,actor:Actor,input:{chargeId:
  });
 }
 export async function verifyPayment(db:FinanceStore,actor:Actor,id:string){
- if(actor.role!=="tu_verifier")deny();
+ if(!isTuHeadRole(actor.role))deny();
  return db.transaction(async t=>{
   const x=await t.findPayment(id);if(!x)throw new DomainError(404,"Pembayaran tidak ditemukan");
   if(x.recordedBy===actor.subject)deny();if(x.status!=="PENDING")conflict();
@@ -83,7 +84,7 @@ export async function verifyPayment(db:FinanceStore,actor:Actor,id:string){
  });
 }
 export async function rejectPayment(db:FinanceStore,actor:Actor,id:string,reason:unknown){
- if(actor.role!=="tu_verifier")deny();
+ if(!isTuHeadRole(actor.role))deny();
  if(!reasonValid(reason))throw new DomainError(400,"Alasan penolakan wajib");
  return db.transaction(async t=>{
   const x=await t.findPayment(id);if(!x)throw new DomainError(404,"Pembayaran tidak ditemukan");
@@ -93,7 +94,7 @@ export async function rejectPayment(db:FinanceStore,actor:Actor,id:string,reason
  });
 }
 export async function voidPayment(db:FinanceStore,actor:Actor,id:string,reason:unknown){
- if(actor.role!=="tu_verifier")deny();
+ if(!isTuHeadRole(actor.role))deny();
  if(!reasonValid(reason))throw new DomainError(400,"Alasan pembatalan wajib");
  return db.transaction(async t=>{
   const x=await t.findPayment(id);if(!x)throw new DomainError(404,"Pembayaran tidak ditemukan");
@@ -103,10 +104,10 @@ export async function voidPayment(db:FinanceStore,actor:Actor,id:string,reason:u
  });
 }
 export async function studentBalance(db:FinanceStore,actor:Actor,studentRef:string){
- if(actor.role!=="tu_staff"&&actor.role!=="tu_verifier")deny();
+ if(actor.role!=="tu_staff"&&!isTuHeadRole(actor.role))deny();
  if(typeof studentRef!=="string"||!/^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$/.test(studentRef))throw new DomainError(400,"Identitas siswa tidak valid");
  const charges=await db.charges(studentRef);let due=0,verified=0,pending=0;
- for(const x of charges){due+=x.amount;for(const p of await db.payments(x.id)){if(p.status==="VERIFIED")verified+=p.amount;else if(p.status==="PENDING")pending+=p.amount;}}
+ for(const x of charges){due+=x.amount;for(const p of await db.payments(x.id)){if(isAcceptedStatus(p.status))verified+=p.amount;else if(p.status==="PENDING")pending+=p.amount;}}
  return {due,verified,pending,remaining:due-verified};
 }
 const pad=(n:number)=>String(n).padStart(2,"0");
@@ -114,7 +115,7 @@ const monthKey=(year:number,month:number)=>`${year}-${pad(month)}`;
 const round2=(n:number)=>Math.round(n*100)/100;
 const RECAP_DEFINITIONS={numerator:"jumlah pembayaran berstatus terverifikasi",denominator:"jumlah tagihan pada periode yang dipilih",percentRule:"nilai terverifikasi dibagi tagihan, dibulatkan dua desimal; 0 bila tidak ada tagihan",periodMapping:"tagihan dengan periode bulan (YYYY-MM) dipetakan ke bulan dan semester; tagihan tahunan dan SPMB belum dipetakan sehingga tampil terpisah sebagai belum dialokasikan",semesterRule:"semester ganjil Juli sampai Desember dan semester genap Januari sampai Juni, masih menunggu persetujuan sekolah",status:"provisional, menunggu aturan keuangan dan rumus persen dari sekolah"};
 export async function financeRecap(db:FinanceStore,actor:Actor,scope:{scope:"monthly"|"semester";year:number}){
- if(actor.role!=="tu_staff"&&actor.role!=="tu_verifier"&&actor.role!=="principal")deny();
+ if(actor.role!=="tu_staff"&&!isTuHeadRole(actor.role)&&actor.role!=="principal")deny();
  const year=scope.year;
  if(!Number.isInteger(year)||year<2000||year>2100)throw new DomainError(400,"Tahun rekap tidak valid");
  const buckets=scope.scope==="monthly"
@@ -126,7 +127,7 @@ export async function financeRecap(db:FinanceStore,actor:Actor,scope:{scope:"mon
  const rows:RecapRow[]=buckets.map(b=>{
   const items=all.filter(x=>b.months.includes(x.charge.period));
   const charges=items.reduce((sum,x)=>sum+x.charge.amount,0);
-  const verified=items.reduce((sum,x)=>sum+x.payments.filter(p=>p.status==="VERIFIED").reduce((s,p)=>s+p.amount,0),0);
+  const verified=items.reduce((sum,x)=>sum+x.payments.filter(p=>isAcceptedStatus(p.status)).reduce((s,p)=>s+p.amount,0),0);
   const pending=items.reduce((sum,x)=>sum+x.payments.filter(p=>p.status==="PENDING").reduce((s,p)=>s+p.amount,0),0);
   return {period:b.period,label:b.label,charges,verified,pending,remaining:charges-verified,students:new Set(items.map(x=>x.charge.studentRef)).size,percent:charges>0?round2(verified/charges*100):0};
  });
@@ -134,7 +135,7 @@ export async function financeRecap(db:FinanceStore,actor:Actor,scope:{scope:"mon
  for(const x of all.filter(x=>!used.has(x.charge.period))){
   const row=unallocatedMap.get(x.charge.period)??{period:x.charge.period,charges:0,verified:0,pending:0};
   row.charges+=x.charge.amount;
-  row.verified+=x.payments.filter(p=>p.status==="VERIFIED").reduce((s,p)=>s+p.amount,0);
+  row.verified+=x.payments.filter(p=>isAcceptedStatus(p.status)).reduce((s,p)=>s+p.amount,0);
   row.pending+=x.payments.filter(p=>p.status==="PENDING").reduce((s,p)=>s+p.amount,0);
   unallocatedMap.set(x.charge.period,row);
  }
