@@ -98,7 +98,7 @@ export function LoginExperience({
       <div className="srikandi-panel">
         <nav className="srikandi-top-nav" aria-label="Navigasi halaman masuk">
           <Link href="/">Beranda</Link>
-          <Link href="/#perjalanan">Perjalanan</Link>
+          <Link href="/#perjalanan">Alur kerja</Link>
           <Link href="/masuk" className="is-active" aria-current="page">
             Masuk
           </Link>

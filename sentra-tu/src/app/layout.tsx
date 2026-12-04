@@ -44,8 +44,12 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 />
               </Link>
               <nav className="header-nav" aria-label="Navigasi utama">
-                <Link href="/#perjalanan">Perjalanan</Link>
-                <Link href="/#ringkasan-akhir">Ringkasan</Link>
+                <Link href="/#perjalanan" className="header-nav-link">
+                  Alur kerja
+                </Link>
+                <Link href="/#ringkasan-akhir" className="header-nav-link">
+                  Ringkasan
+                </Link>
                 <Link href="/masuk" className="header-login">
                   Masuk ke SENTRA
                 </Link>
@@ -58,7 +62,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <strong>SENTRA</strong> · Tata Usaha SMK Tiara Nusa One
             </span>
             <span>
-              Data operasional disimpan di aplikasi bidang · Referensi konsep robot 3D: Robotz oleh ThreeDee
+              Data operasional tersimpan di aplikasi sekolah · Referensi robot 3D: Robotz oleh ThreeDee
             </span>
           </footer>
         </SmoothScrollProvider>

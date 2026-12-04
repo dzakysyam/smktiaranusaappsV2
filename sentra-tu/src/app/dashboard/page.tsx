@@ -2,6 +2,7 @@ import { requireWorkspaceActor } from "@/lib/page-guard";
 import { store } from "@/lib/prisma-store";
 import { financeStore } from "@/lib/prisma-finance-store";
 import { buildFinanceOverview } from "@/lib/dashboard-model";
+import { toClientActor } from "@/lib/public-dto";
 import { isDemoModeActive } from "@/lib/ui-labels";
 import { AppShell } from "@/app/app-shell";
 import { WorkOverview } from "@/app/work-overview";
@@ -26,7 +27,7 @@ export default async function DashboardPage() {
     timeZone: "Asia/Jakarta",
   }).format(new Date())} WIB`;
   return (
-    <AppShell title="Beranda" actor={actor} isDemoMode={isDemoModeActive()}>
+    <AppShell title="Beranda" actor={toClientActor(actor)} isDemoMode={isDemoModeActive()}>
       <WorkOverview
         letters={letters}
         reports={reports}

@@ -6,7 +6,12 @@ export function isTuHeadRole(role: Role): boolean {
 }
 export type Actor = { subject: string; role: Role; displayName?: string };
 export type Letter = { id: string; subject: string; recipient: string; authorId: string; status: "DRAFT" | "SUBMITTED" | "VERIFIED" };
-export type LetterAudit = { letterId: string; action: string; actorId: string; createdAt: Date };
+export type LetterAudit = { letterId: string; action: string; actorId: string; createdAt: Date; actorName?: string | null; actorRole?: Role | null };
+/** Label pelaku yang tercatat, tanpa NIP atau ID internal. */
+function auditActor(actor: Actor): Pick<LetterAudit, "actorName" | "actorRole"> {
+  const name = actor.displayName?.trim();
+  return { actorName: name ? name.slice(0, 120) : null, actorRole: actor.role };
+}
 export type FinanceJenisSummary = {
   jenis: string;
   billed: number;
@@ -21,7 +26,7 @@ export type Summary = {
   financeTotals?: { billed: number; received: number; arrears: number; percentText: string };
   financeByJenis?: FinanceJenisSummary[];
 };
-export type Report = { id: string; authorId: string; version: number; status: "DRAFT" | "SUBMITTED" | "REVISION" | "APPROVED"; syncStatus: "LOCAL" | "PENDING" | "SENT" | "FAILED"; summary: Summary; feedback?: string };
+export type Report = { id: string; authorId: string; version: number; status: "DRAFT" | "SUBMITTED" | "REVISION" | "APPROVED"; syncStatus: "LOCAL" | "PENDING" | "SENT" | "FAILED"; summary: Summary; feedback?: string; createdAt?: Date };
 export type Decision = { id: string; reportId: string; version: number; action: "approve" | "revision"; feedback: string; actor: string };
 export type Outbox = { id: string; reportId: string; version: number; action: string; payload: unknown; status: "PENDING" | "SENT" | "FAILED" | "CANCELLED" };
 export interface Store {
@@ -47,15 +52,15 @@ export class MemoryStore implements Store {
 export async function createLetter(db: Store, actor: Actor, input: {subject: string; recipient: string}) {
   if (actor.role !== "tu_staff") deny(); if (!input.subject.trim() || !input.recipient.trim()) throw new DomainError(400,"Isi subjek dan penerima");
   const x: Letter = { id: randomUUID(), subject: input.subject.trim(), recipient: input.recipient.trim(), authorId: actor.subject, status: "DRAFT" };
-  return db.transaction(async t => { await t.saveLetter(x); await t.audit({letterId:x.id,action:"CREATE",actorId:actor.subject,createdAt:new Date()}); return x; });
+  return db.transaction(async t => { await t.saveLetter(x); await t.audit({letterId:x.id,action:"CREATE",actorId:actor.subject,createdAt:new Date(),...auditActor(actor)}); return x; });
 }
 export async function submitLetter(db: Store, actor: Actor, id: string) {
   if (actor.role !== "tu_staff") deny();
-  return db.transaction(async t => { const x = await t.getLetter(id); if (!x) throw new DomainError(404,"not found"); if (x.authorId !== actor.subject) deny(); if(x.status !== "DRAFT") conflict(); x.status="SUBMITTED"; await t.saveLetter(x); await t.audit({letterId:id,action:"SUBMIT",actorId:actor.subject,createdAt:new Date()}); return x; });
+  return db.transaction(async t => { const x = await t.getLetter(id); if (!x) throw new DomainError(404,"not found"); if (x.authorId !== actor.subject) deny(); if(x.status !== "DRAFT") conflict(); x.status="SUBMITTED"; await t.saveLetter(x); await t.audit({letterId:id,action:"SUBMIT",actorId:actor.subject,createdAt:new Date(),...auditActor(actor)}); return x; });
 }
 export async function verifyLetter(db: Store, actor: Actor, id: string) {
   if(!isTuHeadRole(actor.role)) deny();
-  return db.transaction(async t => { const x = await t.getLetter(id); if(!x) throw new DomainError(404,"not found"); if(x.authorId === actor.subject) deny(); if(x.status!=="SUBMITTED") conflict(); x.status="VERIFIED"; await t.saveLetter(x); await t.audit({letterId:id,action:"VERIFY",actorId:actor.subject,createdAt:new Date()}); return x; });
+  return db.transaction(async t => { const x = await t.getLetter(id); if(!x) throw new DomainError(404,"not found"); if(x.authorId === actor.subject) deny(); if(x.status!=="SUBMITTED") conflict(); x.status="VERIFIED"; await t.saveLetter(x); await t.audit({letterId:id,action:"VERIFY",actorId:actor.subject,createdAt:new Date(),...auditActor(actor)}); return x; });
 }
 export async function createReport(db: Store, actor: Actor) {
   if(actor.role!=="tu_staff") deny();

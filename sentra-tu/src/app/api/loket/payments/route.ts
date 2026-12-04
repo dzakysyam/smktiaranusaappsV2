@@ -9,6 +9,7 @@ import {
   type PaymentMetode,
 } from "@/lib/counter-payments";
 import { counterStore } from "@/lib/prisma-counter-store";
+import { toPublicPayment } from "@/lib/public-dto";
 import { actor, csrf, guard } from "@/lib/request";
 import { DomainError } from "@/lib/workflow";
 
@@ -40,9 +41,13 @@ export async function GET(req: NextRequest) {
         counterStore.listStudentOpenCharges(student),
         counterStore.listStudentPayments(student),
       ]);
-      return { student, charges, payments };
+      return {
+        student,
+        charges,
+        payments: payments.map(p => toPublicPayment(p, user)),
+      };
     }
-    return listTodayCounterPayments(counterStore, user);
+    return (await listTodayCounterPayments(counterStore, user)).map(p => toPublicPayment(p, user));
   });
 }
 
@@ -76,7 +81,7 @@ export async function POST(req: NextRequest) {
         buktiPath = filename;
       }
 
-      return recordCounterPayment(counterStore, user, {
+      const created = await recordCounterPayment(counterStore, user, {
         studentId,
         chargeIds: chargeIdsRaw.length ? chargeIdsRaw : undefined,
         amount,
@@ -84,12 +89,14 @@ export async function POST(req: NextRequest) {
         reference,
         buktiPath,
       });
+      return toPublicPayment(created, user);
     }
 
     const parsed = jsonSchema.safeParse(await req.json());
     if (!parsed.success) {
       throw new DomainError(400, parsed.error.issues[0]?.message || "Data pembayaran loket tidak valid");
     }
-    return recordCounterPayment(counterStore, user, parsed.data);
+    const created = await recordCounterPayment(counterStore, user, parsed.data);
+    return toPublicPayment(created, user);
   });
 }

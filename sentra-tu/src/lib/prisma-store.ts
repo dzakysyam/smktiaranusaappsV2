@@ -47,14 +47,31 @@ export class PrismaStore implements Store {
   }
 
   async audit(x: LetterAudit) {
-    await this.db.letterEvent.create({ data: x });
+    await this.db.letterEvent.create({
+      data: {
+        letterId: x.letterId,
+        action: x.action,
+        actorId: x.actorId,
+        createdAt: x.createdAt,
+        actorName: x.actorName ?? null,
+        actorRole: x.actorRole ?? null,
+      },
+    });
   }
 
-  async history(id: string) {
-    return this.db.letterEvent.findMany({
+  async history(id: string): Promise<LetterAudit[]> {
+    const rows = await this.db.letterEvent.findMany({
       where: { letterId: id },
       orderBy: { createdAt: "asc" },
     });
+    return rows.map((x) => ({
+      letterId: x.letterId,
+      action: x.action,
+      actorId: x.actorId,
+      createdAt: x.createdAt,
+      actorName: x.actorName,
+      actorRole: (x.actorRole as LetterAudit["actorRole"]) ?? null,
+    }));
   }
 
   async saveReport(x: Report) {
@@ -136,6 +153,7 @@ export class PrismaStore implements Store {
       syncStatus: "LOCAL" as const,
       summary: x.summary as Summary,
       feedback: x.feedback ?? undefined,
+      createdAt: x.createdAt,
     }));
   }
 

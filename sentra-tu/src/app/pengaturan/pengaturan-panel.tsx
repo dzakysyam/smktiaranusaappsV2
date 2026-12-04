@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Actor } from "@/lib/workflow";
+import type { ClientActor } from "@/lib/public-dto";
 import type { PembiayaanJenis, TariffRuleRecord } from "@/lib/tariffs";
 import { JENIS_LABEL, formatRupiah } from "@/lib/ui-labels";
 import { DataTable, type DataTableColumn, type DataTableFilter } from "@/app/data-table";
@@ -17,7 +18,7 @@ const rupiah = formatRupiah;
 export function PengaturanPanel({
   initialTariffs,
 }: {
-  actor: Actor;
+  actor: Actor | ClientActor;
   initialTariffs: SerializedTariff[];
 }) {
   const [tariffs, setTariffs] = useState<SerializedTariff[]>(initialTariffs);

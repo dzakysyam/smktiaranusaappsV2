@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { z } from "zod";
 import { voidCounterPayment } from "@/lib/counter-payments";
 import { counterStore } from "@/lib/prisma-counter-store";
+import { toPublicPayment } from "@/lib/public-dto";
 import { actor, guard } from "@/lib/request";
 import { DomainError } from "@/lib/workflow";
 
@@ -14,6 +15,6 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
     if (!parsed.success) {
       throw new DomainError(400, "Alasan pembatalan wajib diisi");
     }
-    return voidCounterPayment(counterStore, user, (await ctx.params).id, parsed.data.reason);
+    return toPublicPayment(await voidCounterPayment(counterStore, user, (await ctx.params).id, parsed.data.reason), user);
   });
 }

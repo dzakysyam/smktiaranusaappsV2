@@ -22,6 +22,9 @@ model LetterEvent {
   letter OutgoingLetter @relation(fields: [letterId], references: [id])
   action String
   actorId String
+  // Label tampilan yang tercatat saat aksi (nama dari klaim IdP dan role SENTRA). Opsional.
+  actorName String?
+  actorRole String?
   createdAt DateTime @default(now())
   @@index([letterId, createdAt])
 }

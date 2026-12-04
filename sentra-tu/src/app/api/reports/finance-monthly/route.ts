@@ -4,6 +4,7 @@ import { loadPeriodFinanceReportFromDb } from "@/lib/prisma-report-loader";
 import { store } from "@/lib/prisma-store";
 import { actor, guard } from "@/lib/request";
 import { createFinanceMonthlyReport, DomainError, isTuHeadRole } from "@/lib/workflow";
+import { toPublicReport } from "@/lib/public-dto";
 
 const schema = z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) }).strict();
 
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
       scope: "monthly",
       month: parsed.data.month,
     });
-    return createFinanceMonthlyReport(store, user, {
+    const created = await createFinanceMonthlyReport(store, user, {
       month: parsed.data.month,
       totals: {
         billed: report.totals.billed,
@@ -38,5 +39,6 @@ export async function POST(req: NextRequest) {
         percentText: j.percentText,
       })),
     });
+    return toPublicReport(created, user);
   });
 }

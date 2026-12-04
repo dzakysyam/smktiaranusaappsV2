@@ -10,10 +10,6 @@ const LazyRobotCanvas = dynamic(
   { ssr: false },
 );
 
-const MODEL_URL = "/models/sentra-robot.glb";
-
-let cachedModelAvailable: boolean | null = null;
-
 function hasWebGlSupport(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -24,6 +20,14 @@ function hasWebGlSupport(): boolean {
   }
 }
 
+/**
+ * Satu robot SENTRA untuk landing dan /masuk.
+ *
+ * - WebGL (Three.js) dimuat saat mendekati viewport, motion diizinkan, dan WebGL tersedia.
+ * - Poster SVG transparan tampil saat WebGL gagal, reduced motion aktif, atau sebelum canvas siap.
+ * - Kepala dan mata mengikuti kursor dengan halus lalu kembali netral saat kursor diam atau keluar.
+ * - Perangkat sentuh memakai mode ringan: arah pandang mengikuti sentuhan singkat lalu kembali.
+ */
 export function SentraRobot({
   expression = "idle",
   stamp = null,
@@ -45,148 +49,152 @@ export function SentraRobot({
 }) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [reducedMotion, setReducedMotion] = useState(true);
-  const [visible, setVisible] = useState(true);
-  const [canMount3D, setCanMount3D] = useState(false);
+  const [coarse, setCoarse] = useState(false);
+  const [nearViewport, setNearViewport] = useState(false);
+  const [inViewport, setInViewport] = useState(false);
+  const [webgl, setWebgl] = useState<"unknown" | "ok" | "failed">("unknown");
   const [canvasReady, setCanvasReady] = useState(false);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const [target, setTarget] = useState<{ x: number; y: number } | null>(null);
   const [tappedGreeting, setTappedGreeting] = useState<string | null>(null);
   const greetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touchResetRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const effectiveExpression: RobotExpression = pointAtCta ? "point" : expression;
+  const idleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncMotion = () => setReducedMotion(mq.matches);
-    syncMotion();
-    mq.addEventListener("change", syncMotion);
-    return () => mq.removeEventListener("change", syncMotion);
+    const pointerMq = window.matchMedia("(pointer: coarse)");
+    const sync = () => {
+      setReducedMotion(mq.matches);
+      setCoarse(pointerMq.matches);
+    };
+    sync();
+    mq.addEventListener("change", sync);
+    pointerMq.addEventListener("change", sync);
+    return () => {
+      mq.removeEventListener("change", sync);
+      pointerMq.removeEventListener("change", sync);
+    };
   }, []);
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
+    const preload = new IntersectionObserver(
       entries => {
-        setVisible(entries.some(e => e.isIntersecting));
+        if (entries.some(e => e.isIntersecting)) {
+          setNearViewport(true);
+          preload.disconnect();
+        }
       },
-      { rootMargin: "120px" },
+      { rootMargin: "240px 0px" },
     );
-    observer.observe(el);
-    return () => observer.disconnect();
+    const visibility = new IntersectionObserver(
+      entries => setInViewport(entries.some(e => e.isIntersecting)),
+      { rootMargin: "40px 0px" },
+    );
+    preload.observe(el);
+    visibility.observe(el);
+    return () => {
+      preload.disconnect();
+      visibility.disconnect();
+    };
   }, []);
 
-  // Muat kode 3D hanya setelah konten utama tampil, WebGL aktif, reduced-motion mati, dan file GLB tersedia.
   useEffect(() => {
-    if (!enable3D || reducedMotion || !visible) return;
-    if (!hasWebGlSupport()) return;
+    if (!enable3D || reducedMotion || !nearViewport || webgl !== "unknown") return;
+    const id = window.setTimeout(() => setWebgl(hasWebGlSupport() ? "ok" : "failed"), 0);
+    return () => window.clearTimeout(id);
+  }, [enable3D, reducedMotion, nearViewport, webgl]);
 
-    let cancelled = false;
-    const checkAsset = async () => {
-      if (cachedModelAvailable === null) {
-        try {
-          const res = await fetch(MODEL_URL, { method: "HEAD" });
-          cachedModelAvailable = res.ok;
-        } catch {
-          cachedModelAvailable = false;
-        }
-      }
-      if (!cancelled && cachedModelAvailable) {
-        setCanMount3D(true);
-      }
-    };
+  const scheduleNeutral = useCallback((ms: number) => {
+    if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    idleTimerRef.current = setTimeout(() => setTarget(null), ms);
+  }, []);
 
-    const timer = window.setTimeout(() => {
-      void checkAsset();
-    }, 350);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [enable3D, reducedMotion, visible]);
-
-  // Ikuti pointer secara halus (nonaktif saat reduced-motion atau non-interaktif)
+  // Kursor mouse: ikuti selama berada di layar, kembali netral setelah diam 1,6 detik atau keluar jendela.
   useEffect(() => {
-    if (!interactive || reducedMotion || !visible || typeof window === "undefined") return;
-
-    const onPointerMove = (e: PointerEvent) => {
+    if (!interactive || reducedMotion || coarse || !inViewport) return;
+    const onMove = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       const el = wrapRef.current;
       if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const nx = Math.max(-1, Math.min(1, (e.clientX - cx) / 360));
-      const ny = Math.max(-1, Math.min(1, (e.clientY - cy) / 280));
-      setPointer({ x: nx, y: ny });
+      const r = el.getBoundingClientRect();
+      const nx = (e.clientX - (r.left + r.width / 2)) / Math.max(320, window.innerWidth * 0.45);
+      const ny = (e.clientY - (r.top + r.height * 0.4)) / Math.max(260, window.innerHeight * 0.45);
+      setTarget({ x: Math.max(-1, Math.min(1, nx)), y: Math.max(-1, Math.min(1, ny)) });
+      scheduleNeutral(1600);
     };
-
-    window.addEventListener("pointermove", onPointerMove, { passive: true });
-    return () => window.removeEventListener("pointermove", onPointerMove);
-  }, [interactive, reducedMotion, visible]);
-
-  useEffect(() => {
+    const onLeave = () => setTarget(null);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.documentElement.addEventListener("pointerleave", onLeave);
     return () => {
-      if (greetTimerRef.current) clearTimeout(greetTimerRef.current);
-      if (touchResetRef.current) clearTimeout(touchResetRef.current);
+      window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
     };
-  }, []);
+  }, [interactive, reducedMotion, coarse, inViewport, scheduleNeutral]);
+
+  useEffect(
+    () => () => {
+      if (greetTimerRef.current) clearTimeout(greetTimerRef.current);
+      if (idleTimerRef.current) clearTimeout(idleTimerRef.current);
+    },
+    [],
+  );
 
   const handleReady = useCallback(() => setCanvasReady(true), []);
   const handleFallback = useCallback(() => {
-    setCanMount3D(false);
+    setWebgl("failed");
     setCanvasReady(false);
   }, []);
 
-  function triggerGreeting(e: React.MouseEvent | React.TouchEvent) {
+  const effectiveExpression: RobotExpression = pointAtCta ? "point" : expression;
+  const effectiveTarget = pointAtCta ? { x: -0.65, y: 0.2 } : target;
+
+  function greet(e?: React.PointerEvent<HTMLButtonElement> | React.MouseEvent<HTMLButtonElement>) {
     if (!interactive) return;
-    if ("touches" in e && e.touches.length > 0 && !reducedMotion) {
-      const el = wrapRef.current;
-      if (el) {
-        const rect = el.getBoundingClientRect();
-        const t = e.touches[0];
-        const nx = Math.max(-1, Math.min(1, (t.clientX - (rect.left + rect.width / 2)) / 120));
-        const ny = Math.max(-1, Math.min(1, (t.clientY - (rect.top + rect.height / 2)) / 120));
-        setPointer({ x: nx, y: ny });
-        if (touchResetRef.current) clearTimeout(touchResetRef.current);
-        touchResetRef.current = setTimeout(() => setPointer({ x: 0, y: 0 }), 700);
-      }
+    if (e && "pointerType" in e && e.pointerType === "touch" && !reducedMotion) {
+      const r = e.currentTarget.getBoundingClientRect();
+      setTarget({
+        x: Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / 140)),
+        y: Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / 140)),
+      });
+      scheduleNeutral(900);
     }
-    const msg = greetingText ?? ROBOT_GREETINGS[effectiveExpression];
-    setTappedGreeting(msg);
+    setTappedGreeting(greetingText ?? ROBOT_GREETINGS[effectiveExpression]);
     if (greetTimerRef.current) clearTimeout(greetTimerRef.current);
     greetTimerRef.current = setTimeout(() => setTappedGreeting(null), 2600);
   }
 
-  const headOffset = reducedMotion || !interactive
-    ? { x: 0, y: 0 }
-    : pointAtCta
-      ? { x: -4.5, y: 2 }
-      : { x: pointer.x * 6, y: pointer.y * 4.5 };
+  const show3D = enable3D && !reducedMotion && webgl === "ok";
+  const posterOffset =
+    reducedMotion || !interactive || !effectiveTarget
+      ? { x: 0, y: 0 }
+      : { x: effectiveTarget.x * 6, y: effectiveTarget.y * 4.5 };
 
   const visual = (
-    <div className="sentra-robot-stage">
+    <div
+      className={`sentra-robot-stage is-${size}`}
+      data-robot-mode={canvasReady ? "webgl" : "poster"}
+    >
       {!canvasReady ? (
         <SentraRobotPoster
           expression={effectiveExpression}
           stamp={stamp}
           size={size}
-          headOffset={headOffset}
+          headOffset={posterOffset}
           staticOnly={reducedMotion || !interactive}
         />
       ) : null}
-      {canMount3D && !reducedMotion ? (
+      {show3D ? (
         <LazyRobotCanvas
-          modelUrl={MODEL_URL}
           expression={effectiveExpression}
-          pointerTarget={pointAtCta ? { x: -0.65, y: 0.2 } : pointer}
-          visible={visible}
+          pointerTarget={effectiveTarget}
+          visible={inViewport}
+          lite={coarse}
           onReady={handleReady}
           onFallback={handleFallback}
         />
       ) : null}
+      {canvasReady && stamp ? <span className="sentra-robot-stamp">{stamp}</span> : null}
     </div>
   );
 
@@ -196,20 +204,20 @@ export function SentraRobot({
         <button
           type="button"
           className="sentra-robot-trigger"
-          aria-label="Sapa pemandu berkas SENTRA"
-          onClick={triggerGreeting}
-          onTouchStart={triggerGreeting}
+          aria-label="Sapa pemandu SENTRA"
+          onClick={greet}
+          onPointerDown={e => {
+            if (e.pointerType === "touch") greet(e);
+          }}
         >
           {visual}
         </button>
       ) : (
         visual
       )}
-      {tappedGreeting ? (
-        <p role="status" aria-live="polite" className="sentra-robot-bubble">
-          {tappedGreeting}
-        </p>
-      ) : null}
+      <p role="status" aria-live="polite" className={`sentra-robot-bubble${tappedGreeting ? "" : " is-empty"}`}>
+        {tappedGreeting ?? ""}
+      </p>
     </div>
   );
 }

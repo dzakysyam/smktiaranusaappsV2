@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Actor } from "@/lib/workflow";
+import type { ClientActor } from "@/lib/public-dto";
 import { isTuHead } from "@/lib/roles";
 import { formatTimeWib } from "@/lib/data-table-utils";
 import { formatRupiah } from "@/lib/ui-labels";
@@ -61,7 +62,7 @@ const statusMeta: Record<string, { label: string; cls: string }> = {
   VOIDED: { label: "Dibatalkan", cls: "badge-neutral" },
 };
 
-export function KeuanganPanel({ actor }: { actor: Actor }) {
+export function KeuanganPanel({ actor }: { actor: Actor | ClientActor }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [studentRef, setStudentRef] = useState("");

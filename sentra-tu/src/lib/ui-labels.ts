@@ -138,10 +138,10 @@ export function formatPercentId(pct: number | null): string {
 }
 
 /** Nama tampil akun di header (tidak membocorkan ID mentah humanis:nip:...). */
-export function formatActorName(actor: Actor): string {
+export function formatActorName(actor: Pick<Actor, "role" | "displayName"> & { subject?: string }): string {
   const cleaned = actor.displayName?.trim();
   if (cleaned) return cleaned;
-  const sub = actor.subject.trim();
+  const sub = actor.subject?.trim() ?? "";
   if (sub && !sub.includes(":") && !/^\d{8,}$/.test(sub)) {
     return sub;
   }

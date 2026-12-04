@@ -18,11 +18,15 @@ import { matchAvailableClipName } from "../src/components/robot/robot-types";
 test("beranda publik mengenalkan SENTRA dan menyediakan jalan masuk terpusat", () => {
   const html = renderToStaticMarkup(createElement(Home));
   assert.match(html, /Tata Usaha SMK Tiara Nusa One/);
-  assert.match(html, /Perjalanan Berkas Tata Usaha/);
+  assert.match(html, /Ruang kerja Tata Usaha/);
+  assert.match(html, /Kelola data murid, pembayaran, dan laporan sekolah\./);
   assert.match(html, /Masuk ke SENTRA/);
-  assert.match(html, /Lompati perjalanan/);
+  assert.match(html, /Lihat alur kerja/);
+  assert.match(html, /Alur kerja Tata Usaha/);
   assert.match(html, /Data contoh/);
   assert.match(html, /href="\/masuk"/);
+  assert.match(html, /href="#perjalanan"/);
+  assert.doesNotMatch(html, /00 \//);
   assert.doesNotMatch(html, /type="password"/);
   assert.doesNotMatch(html, /[—–]/);
 });
@@ -76,10 +80,12 @@ test("identitas resmi menggantikan placeholder di navbar dan halaman masuk", asy
   assert.doesNotMatch(login, /class="login-card-mark"/);
 });
 
-test("judul beranda menyebut perjalanan berkas TU tanpa slogan lama", () => {
+test("judul beranda memakai copy baru tanpa slogan lama atau prefix 00 /", () => {
   const html = renderToStaticMarkup(createElement(Home));
   assert.doesNotMatch(html, /Pekerjaan tertata\./);
-  assert.match(html, /Perjalanan Berkas Tata Usaha/);
+  assert.doesNotMatch(html, /00 \//);
+  assert.match(html, /Ruang kerja Tata Usaha/);
+  assert.match(html, /Alur kerja Tata Usaha/);
 });
 
 test("ruang kerja memiliki navigasi nyata, identitas akun, dan logout", () => {
@@ -210,7 +216,7 @@ test("login tanpa penyedia OIDC yang lengkap gagal tertutup, bukan 500", async (
   }
 });
 
-test("beranda menampilkan 7 meja Perjalanan Berkas TU, cap TU, papan Data contoh, dan fallback robot statis", () => {
+test("beranda menampilkan 7 meja alur kerja TU, marquee ekosistem, cap TU, papan Data contoh, dan fallback robot statis", () => {
   const html = renderToStaticMarkup(createElement(Home));
   for (const expected of [
     "Meja 01 / 07",
@@ -226,8 +232,14 @@ test("beranda menampilkan 7 meja Perjalanan Berkas TU, cap TU, papan Data contoh
     "Lunas",
     "Tepat waktu",
     "Data contoh",
-    "Lompati perjalanan",
+    "Lihat alur kerja",
     "Masuk ke SENTRA",
+    "Humanis Insight",
+    "E-Raport",
+    "RIASEC",
+    "E-Point",
+    "Tracer Study",
+    "Presta",
     "sentra-robot-poster",
   ]) {
     assert.ok(html.includes(expected), `Teks atau elemen ${expected} tidak ditemukan`);
@@ -283,9 +295,11 @@ test("tampilan Kepala Sekolah di SENTRA bersifat hanya baca tanpa formulir trans
   assert.doesNotMatch(finance, /Antrean verifikasi/);
 });
 
-test("teks UI publik dan operasional tidak diakhiri titik serta bebas em dash", async () => {
-  const pages = [
-    renderToStaticMarkup(createElement(Home)),
+test("teks UI publik dan operasional bebas em dash serta label operasional tidak diakhiri titik", async () => {
+  const homeHtml = renderToStaticMarkup(createElement(Home));
+  assert.doesNotMatch(homeHtml, /[—–]/);
+
+  const operationalPages = [
     renderToStaticMarkup(await Masuk({ searchParams: Promise.resolve({}) })),
     renderToStaticMarkup(
       createElement(WorkOverview, {
@@ -315,7 +329,7 @@ test("teks UI publik dan operasional tidak diakhiri titik serta bebas em dash", 
     ),
   ];
 
-  for (const html of pages) {
+  for (const html of operationalPages) {
     assert.doesNotMatch(html, /[—–]/);
     const textChunks = html
       .replace(/<style[\s\S]*?<\/style>/g, "")

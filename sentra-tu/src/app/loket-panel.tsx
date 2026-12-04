@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Actor } from "@/lib/workflow";
+import type { ClientActor } from "@/lib/public-dto";
 import { isTuHead } from "@/lib/roles";
 import { formatTimeWib } from "@/lib/data-table-utils";
 import {
@@ -19,6 +20,12 @@ import type { SppAcademicGrid } from "@/lib/student-recap";
 import { DataTable, type DataTableColumn } from "./data-table";
 import { DownloadSimple, Printer } from "./icons";
 import { SentraRobotPoster } from "@/components/robot/SentraRobotPoster";
+
+type PublicPaymentRow = Omit<CounterPaymentRecord, "recordedBy" | "verifiedBy" | "voidedBy" | "buktiPath"> & {
+  buktiPath?: string | null;
+  hasProof?: boolean;
+  recordedByMe?: boolean;
+};
 
 type StudentRecapPayload = {
   recap: {
@@ -50,7 +57,7 @@ function displayPayStatus(raw: string): string {
   return STUDENT_PAYMENT_STATUS_LABEL[raw as keyof typeof STUDENT_PAYMENT_STATUS_LABEL] ?? raw;
 }
 
-export function LoketPanel({ actor }: { actor: Actor }) {
+export function LoketPanel({ actor }: { actor: Actor | ClientActor }) {
   const isHead = isTuHead(actor.role);
   const [searchQ, setSearchQ] = useState("");
   const [searchDone, setSearchDone] = useState(false);
@@ -58,7 +65,7 @@ export function LoketPanel({ actor }: { actor: Actor }) {
   const [selectedId, setSelectedId] = useState("");
   const [recap, setRecap] = useState<StudentRecapPayload["recap"] | null>(null);
   const [openCharges, setOpenCharges] = useState<OpenChargeItem[]>([]);
-  const [studentPayments, setStudentPayments] = useState<CounterPaymentRecord[]>([]);
+  const [studentPayments, setStudentPayments] = useState<PublicPaymentRow[]>([]);
   const [selectedChargeIds, setSelectedChargeIds] = useState<string[]>([]);
   const [nominal, setNominal] = useState("");
   const [metode, setMetode] = useState<"TUNAI" | "TRANSFER">("TUNAI");
@@ -71,9 +78,9 @@ export function LoketPanel({ actor }: { actor: Actor }) {
     remaining: number;
     status: string;
   } | null>(null);
-  const [lastReceipt, setLastReceipt] = useState<CounterPaymentRecord | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<PublicPaymentRow | null>(null);
 
-  const [todayPayments, setTodayPayments] = useState<CounterPaymentRecord[]>([]);
+  const [todayPayments, setTodayPayments] = useState<PublicPaymentRow[]>([]);
   const [voidReasons, setVoidReasons] = useState<Record<string, string>>({});
   const [confirmVoidId, setConfirmVoidId] = useState<string | null>(null);
   const [todayUpdated, setTodayUpdated] = useState("");
@@ -96,7 +103,7 @@ export function LoketPanel({ actor }: { actor: Actor }) {
     if (pRes.ok) {
       const pJson = (await pRes.json()) as {
         charges: OpenChargeItem[];
-        payments: CounterPaymentRecord[];
+        payments: PublicPaymentRow[];
       };
       setOpenCharges(pJson.charges.filter(c => c.remaining > 0));
       setStudentPayments(pJson.payments);
@@ -230,7 +237,7 @@ export function LoketPanel({ actor }: { actor: Actor }) {
     }
   }
 
-  const todayColumns: DataTableColumn<CounterPaymentRecord>[] = useMemo(
+  const todayColumns: DataTableColumn<PublicPaymentRow>[] = useMemo(
     () => [
       {
         key: "receiptNo",
@@ -279,7 +286,7 @@ export function LoketPanel({ actor }: { actor: Actor }) {
               label: "Pembatalan",
               priority: 1 as const,
               sticky: "right" as const,
-              render: (p: CounterPaymentRecord) => {
+              render: (p: PublicPaymentRow) => {
                 if (p.status !== "DITERIMA" && p.status !== "VERIFIED") {
                   return <span className="muted">{p.reason || "-"}</span>;
                 }
@@ -673,7 +680,7 @@ export function LoketPanel({ actor }: { actor: Actor }) {
                         </td>
                         <td>{p.reason || "-"}</td>
                         <td>
-                          {p.buktiPath ? (
+                          {p.hasProof || p.buktiPath ? (
                             <a href={`/api/loket/proofs/${p.id}`} target="_blank" rel="noreferrer">
                               Lihat bukti
                             </a>

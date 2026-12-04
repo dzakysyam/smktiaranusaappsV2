@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import type { Actor } from "@/lib/workflow";
+import type { ClientActor } from "@/lib/public-dto";
 import type { ArrearSummaryRow } from "@/lib/student-recap";
 import { FINANCE_TERM_MAP, STUDENT_STATUS_LABEL, formatRupiah } from "@/lib/ui-labels";
 import { DataTable, type DataTableColumn, type DataTableFilter } from "@/app/data-table";
@@ -13,7 +14,7 @@ export function TunggakanPanel({
   initialRows,
   initialTotals,
 }: {
-  actor: Actor;
+  actor: Actor | ClientActor;
   initialRows: ArrearSummaryRow[];
   initialTotals: {
     pangkalArrears: number;

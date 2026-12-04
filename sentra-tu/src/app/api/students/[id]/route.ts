@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { actor, guard } from "@/lib/request";
+import { toPublicStudent } from "@/lib/public-dto";
 import { deleteStudent, updateStudent } from "@/lib/students";
 import { studentStore } from "@/lib/prisma-student-store";
 import { DomainError } from "@/lib/workflow";
@@ -28,7 +29,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
     if (!parsed.success) {
       throw new DomainError(400, parsed.error.issues[0]?.message || "Perubahan murid tidak valid");
     }
-    return updateStudent(studentStore, user, (await ctx.params).id, parsed.data);
+    return toPublicStudent(await updateStudent(studentStore, user, (await ctx.params).id, parsed.data));
   });
 }
 

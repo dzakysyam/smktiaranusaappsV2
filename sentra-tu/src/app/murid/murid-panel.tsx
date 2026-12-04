@@ -2,12 +2,16 @@
 
 import { useCallback, useMemo, useState } from "react";
 import type { Actor } from "@/lib/workflow";
+import type { ClientActor } from "@/lib/public-dto";
 import { isTuHead } from "@/lib/roles";
 import type { StudentRecord } from "@/lib/students";
 import { DataTable, MobileActionBar, type DataTableColumn, type DataTableFilter } from "@/app/data-table";
 import { DownloadSimple } from "@/app/icons";
 
-export type SerializedStudent = Omit<StudentRecord, "statusDate" | "deletedAt" | "createdAt" | "updatedAt"> & {
+export type SerializedStudent = Omit<
+  StudentRecord,
+  "statusDate" | "deletedAt" | "createdAt" | "updatedAt" | "createdBy" | "updatedBy"
+> & {
   statusDate: string | null;
   createdAt: string;
   updatedAt: string;
@@ -24,7 +28,7 @@ export function MuridPanel({
   actor,
   initialStudents,
 }: {
-  actor: Actor;
+  actor: Actor | ClientActor;
   initialStudents: SerializedStudent[];
 }) {
   const canEdit = actor.role === "tu_staff" || isTuHead(actor.role);

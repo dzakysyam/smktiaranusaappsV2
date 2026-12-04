@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { actor, guard } from "@/lib/request";
+import { toPublicStudent } from "@/lib/public-dto";
 import { createStudent, searchStudents } from "@/lib/students";
 import { studentStore } from "@/lib/prisma-student-store";
 import { DomainError } from "@/lib/workflow";
@@ -26,13 +27,14 @@ export async function GET(req: NextRequest) {
     const sp = req.nextUrl.searchParams;
     const angkatanRaw = sp.get("angkatan");
     const tingkatRaw = sp.get("tingkat");
-    return searchStudents(studentStore, user, {
+    const rows = await searchStudents(studentStore, user, {
       q: sp.get("q") ?? undefined,
       angkatan: angkatanRaw ? Number(angkatanRaw) : undefined,
       tingkat: tingkatRaw ? Number(tingkatRaw) : undefined,
       jurusan: sp.get("jurusan") ?? undefined,
       status: sp.get("status") ?? undefined,
     });
+    return rows.map(toPublicStudent);
   });
 }
 
@@ -43,6 +45,6 @@ export async function POST(req: NextRequest) {
     if (!parsed.success) {
       throw new DomainError(400, parsed.error.issues[0]?.message || "Data murid tidak valid");
     }
-    return createStudent(studentStore, user, parsed.data);
+    return toPublicStudent(await createStudent(studentStore, user, parsed.data));
   });
 }

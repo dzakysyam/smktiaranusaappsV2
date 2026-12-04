@@ -4,6 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Actor } from "@/lib/workflow";
+import type { ClientActor } from "@/lib/public-dto";
 import { ROLE_LABEL, isTuHead } from "@/lib/roles";
 import { formatActorName } from "@/lib/ui-labels";
 import {
@@ -98,10 +99,10 @@ export function AppShell({
   children,
 }: {
   title: string;
-  actor: Actor;
+  actor: Actor | ClientActor;
   preview?: boolean;
   isDemoMode?: boolean;
-  children: React.ReactNode;
+  children?: React.ReactNode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -130,10 +131,7 @@ export function AppShell({
   const displayName = formatActorName(actor);
   const displayRole = roleName[actor.role];
   const normalizedTitle = title.trim().toLowerCase();
-  const accountTooltip =
-    actor.subject && actor.subject !== displayName
-      ? `${displayName} (${displayRole}) | ID: ${actor.subject}`
-      : `${displayName} (${displayRole})`;
+  const accountTooltip = `${displayName} (${displayRole})`;
 
   return (
     <div className={`app-shell${collapsed ? " is-collapsed" : ""}`}>

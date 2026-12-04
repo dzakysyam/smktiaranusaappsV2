@@ -2,9 +2,52 @@
 
 import { useState } from "react";
 import type { Actor, Letter, Report, LetterAudit } from "@/lib/workflow";
+import {
+  LETTER_ACTION_LABEL,
+  NAME_UNAVAILABLE,
+  type ClientActor,
+  type LetterTimelineEntry,
+  type PublicLetter,
+  type PublicReport,
+  type ReportVersionEntry,
+} from "@/lib/public-dto";
 import { isTuHead } from "@/lib/roles";
 import { formatRupiah } from "@/lib/ui-labels";
 import { ScrollReveal } from "./motion-system";
+
+type LetterItem = PublicLetter | Letter;
+type ReportItem = PublicReport | Report;
+
+type LetterDetailResponse = {
+  letter: LetterItem;
+  timeline?: LetterTimelineEntry[];
+  history?: LetterAudit[];
+};
+
+type ReportDetailResponse = {
+  report: ReportItem;
+  versions?: ReportVersionEntry[];
+};
+
+function isOwnItem(item: { isMine?: boolean; authorId?: string }, actor: Actor | ClientActor): boolean {
+  if (typeof item.isMine === "boolean") return item.isMine;
+  return "subject" in actor && typeof item.authorId === "string" && item.authorId === actor.subject;
+}
+
+function formatWibDateTime(value: string | Date | null | undefined): string {
+  if (!value) return "Waktu tidak tercatat";
+  const d = typeof value === "string" ? new Date(value) : value;
+  if (Number.isNaN(d.getTime())) return "Waktu tidak tercatat";
+  return `${new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "Asia/Jakarta",
+  }).format(d)} WIB`;
+}
 
 const letterStatusBadge: Record<Letter["status"], { label: string; cls: string }> = {
   DRAFT: { label: "Draf", cls: "badge-neutral" },
@@ -32,13 +75,13 @@ export function Dashboard({
   reports,
   tab,
 }: {
-  actor: Actor;
-  letters: Letter[];
-  reports: Report[];
+  actor: Actor | ClientActor;
+  letters: LetterItem[];
+  reports: ReportItem[];
   tab: "surat" | "laporan";
 }) {
-  const [letterList, setLetterList] = useState(letters);
-  const [reportList, setReportList] = useState(reports);
+  const [letterList, setLetterList] = useState<LetterItem[]>(letters);
+  const [reportList, setReportList] = useState<ReportItem[]>(reports);
   const [subject, setSubject] = useState("");
   const [recipient, setRecipient] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
@@ -46,8 +89,8 @@ export function Dashboard({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [detail, setDetail] = useState<{ letter: Letter; history: LetterAudit[] } | null>(null);
-  const [reportDetail, setReportDetail] = useState<unknown>(null);
+  const [detail, setDetail] = useState<LetterDetailResponse | null>(null);
+  const [reportDetail, setReportDetail] = useState<ReportDetailResponse | null>(null);
 
   async function api(path: string, method = "GET", body?: unknown) {
     setError("");
@@ -236,7 +279,7 @@ export function Dashboard({
                                   Detail
                                 </button>
                                 {actor.role === "tu_staff" &&
-                                x.authorId === actor.subject &&
+                                isOwnItem(x, actor) &&
                                 x.status === "DRAFT" ? (
                                   <button
                                     type="button"
@@ -301,10 +344,16 @@ export function Dashboard({
               </p>
               <h3>Riwayat tindakan</h3>
               <ol className="audit-list">
-                {detail.history.map((x, i) => (
-                  <li key={i}>
-                    <strong>{x.action}</strong> oleh {x.actorId} pada{" "}
-                    {new Date(x.createdAt).toLocaleString("id-ID")}
+                {(detail.timeline ??
+                  (detail.history ?? []).map(ev => ({
+                    action: ev.action,
+                    label: LETTER_ACTION_LABEL[ev.action] ?? "Tindakan tercatat",
+                    actorLabel: ev.actorName?.trim() || NAME_UNAVAILABLE,
+                    at: new Date(ev.createdAt).toISOString(),
+                  }))).map((entry, i) => (
+                  <li key={`${entry.action}-${entry.at}-${i}`}>
+                    <strong>{entry.label}</strong> oleh {entry.actorLabel} pada{" "}
+                    {formatWibDateTime(entry.at)}
                   </li>
                 ))}
               </ol>
@@ -415,7 +464,7 @@ export function Dashboard({
                             Lihat riwayat versi
                           </button>
                           {actor.role === "tu_staff" &&
-                          x.authorId === actor.subject &&
+                          isOwnItem(x, actor) &&
                           ["DRAFT", "REVISION"].includes(x.status) ? (
                             <button
                               type="button"
@@ -452,7 +501,43 @@ export function Dashboard({
                       Tutup
                     </button>
                   </div>
-                  <pre className="code-block">{JSON.stringify(reportDetail, null, 2)}</pre>
+                  {reportDetail.versions && reportDetail.versions.length > 0 ? (
+                    <ol className="audit-list">
+                      {reportDetail.versions.map(v => {
+                        const badge = reportStatusBadge[v.status];
+                        return (
+                          <li key={v.version}>
+                            <div className="action-group" style={{ marginBottom: "0.2rem" }}>
+                              <strong>Versi {v.version}</strong>
+                              <span className={`badge ${badge.cls}`}>{v.statusLabel}</span>
+                              {v.at ? <span className="muted">{formatWibDateTime(v.at)}</span> : null}
+                            </div>
+                            <p className="muted" style={{ margin: 0 }}>
+                              Terverifikasi:{" "}
+                              <strong className="tabular">{v.summary.verifiedLetters}</strong> ·
+                              Diajukan:{" "}
+                              <strong className="tabular">{v.summary.submittedLetters}</strong>
+                              {v.summary.financeMonth && v.summary.financeTotals ? (
+                                <>
+                                  {" "}· Pembiayaan{" "}
+                                  <strong className="tabular">{v.summary.financeMonth}</strong> (
+                                  {v.summary.financeTotals.percentText},{" "}
+                                  {formatRupiah(v.summary.financeTotals.received)})
+                                </>
+                              ) : null}
+                            </p>
+                            {v.feedback ? (
+                              <p className="muted" style={{ margin: "0.15rem 0 0" }}>
+                                <strong>Catatan:</strong> {v.feedback.replace(/\.+$/, "")}
+                              </p>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  ) : (
+                    <p className="empty-state">Belum ada riwayat versi yang tercatat</p>
+                  )}
                 </div>
               ) : null}
             </section>
