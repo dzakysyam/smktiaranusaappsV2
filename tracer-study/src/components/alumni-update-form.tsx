@@ -5,7 +5,10 @@ import { useState } from 'react';
 import {
   ACTIVITY_STATUSES,
   ACTIVITY_STATUS_LABELS,
+  MAJOR_RELEVANCE_LABELS,
+  MAJOR_RELEVANCE_VALUES,
   type ActivityStatus,
+  type MajorRelevance,
 } from '@/lib/tracer-domain';
 
 type AlumniFormInitial = {
@@ -19,6 +22,7 @@ type AlumniFormInitial = {
   readonly position: string | null;
   readonly campus: string | null;
   readonly studyProgram: string | null;
+  readonly majorRelevance: MajorRelevance;
   readonly profileUrl: string | null;
   readonly consentGiven: boolean;
 };
@@ -27,22 +31,23 @@ type AlumniFormInitial = {
  * Formulir singkat pembaruan status alumni yang nyaman diisi dari HP.
  */
 export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
+  const [graduationYear, setGraduationYear] = useState<number>(initial.graduationYear);
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>(initial.activityStatus);
   const [company, setCompany] = useState(initial.company ?? '');
   const [position, setPosition] = useState(initial.position ?? '');
   const [campus, setCampus] = useState(initial.campus ?? '');
   const [studyProgram, setStudyProgram] = useState(initial.studyProgram ?? '');
+  const [majorRelevance, setMajorRelevance] = useState<MajorRelevance>(initial.majorRelevance);
   const [profileUrl, setProfileUrl] = useState(initial.profileUrl ?? '');
   const [consentGiven, setConsentGiven] = useState(initial.consentGiven);
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const showWork =
-    activityStatus === 'BEKERJA' ||
-    activityStatus === 'WIRAUSAHA' ||
-    activityStatus === 'KOMBINASI';
+  const showEmployment = activityStatus === 'BEKERJA' || activityStatus === 'KOMBINASI';
   const showStudy = activityStatus === 'KULIAH' || activityStatus === 'KOMBINASI';
+  const showEntrepreneur = activityStatus === 'WIRAUSAHA';
+  const showRelevance = showEmployment || showStudy || showEntrepreneur;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,11 +58,13 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          graduationYear,
           activityStatus,
-          company,
-          position,
-          campus,
-          studyProgram,
+          company: showEmployment || showEntrepreneur ? company : '',
+          position: showEmployment || showEntrepreneur ? position : '',
+          campus: showStudy ? campus : '',
+          studyProgram: showStudy ? studyProgram : '',
+          majorRelevance: showRelevance ? majorRelevance : 'BELUM_DAPAT_DINILAI',
           profileUrl,
           consentGiven,
         }),
@@ -106,7 +113,24 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
         ) : (
           <form onSubmit={handleSubmit} className="stack" style={{ gap: '0.9rem' }}>
             <div className="field">
-              <label htmlFor="alu-status">Status kegiatan saat ini</label>
+              <label htmlFor="alu-grad-year">Lulusan tahun berapa?</label>
+              <input
+                id="alu-grad-year"
+                type="number"
+                min={2005}
+                max={2035}
+                required
+                className="input"
+                value={graduationYear}
+                onChange={(e) => setGraduationYear(Number(e.target.value) || initial.graduationYear)}
+                placeholder="Contoh: 2025"
+              />
+            </div>
+
+            <div className="field">
+              <label htmlFor="alu-status">
+                1. Kegiatan saat ini (kerja, kuliah, berwirausaha, atau kerja sambil kuliah)
+              </label>
               <select
                 id="alu-status"
                 className="select"
@@ -121,26 +145,26 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
               </select>
             </div>
 
-            {showWork ? (
+            {showEmployment ? (
               <>
                 <div className="field">
-                  <label htmlFor="alu-company">Nama perusahaan atau usaha</label>
+                  <label htmlFor="alu-company">2. Kerjanya dimana? (Nama perusahaan / tempat kerja)</label>
                   <input
                     id="alu-company"
                     className="input"
                     value={company}
                     onChange={(e) => setCompany(e.target.value)}
-                    placeholder="Contoh: PT Teknologi Nusantara"
+                    placeholder="Contoh: PT Teknologi Nusantara, Depok"
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="alu-position">Posisi atau bidang usaha</label>
+                  <label htmlFor="alu-position">Posisi / jabatan (opsional)</label>
                   <input
                     id="alu-position"
                     className="input"
                     value={position}
                     onChange={(e) => setPosition(e.target.value)}
-                    placeholder="Contoh: Staf IT / Pemilik Usaha"
+                    placeholder="Contoh: Staf IT Support"
                   />
                 </div>
               </>
@@ -149,7 +173,7 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
             {showStudy ? (
               <>
                 <div className="field">
-                  <label htmlFor="alu-campus">Nama perguruan tinggi / kampus</label>
+                  <label htmlFor="alu-campus">3. Kuliahnya dimana? (Nama kampus / perguruan tinggi)</label>
                   <input
                     id="alu-campus"
                     className="input"
@@ -159,7 +183,7 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
                   />
                 </div>
                 <div className="field">
-                  <label htmlFor="alu-prodi">Program studi</label>
+                  <label htmlFor="alu-prodi">Program studi (opsional)</label>
                   <input
                     id="alu-prodi"
                     className="input"
@@ -169,6 +193,51 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
                   />
                 </div>
               </>
+            ) : null}
+
+            {showEntrepreneur ? (
+              <>
+                <div className="field">
+                  <label htmlFor="alu-biz-type">4. Berwirausaha / dagang apa?</label>
+                  <input
+                    id="alu-biz-type"
+                    className="input"
+                    value={position}
+                    onChange={(e) => setPosition(e.target.value)}
+                    placeholder="Contoh: Servis komputer, kuliner, atau toko online"
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="alu-biz-loc">Dimana lokasi usahanya?</label>
+                  <input
+                    id="alu-biz-loc"
+                    className="input"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    placeholder="Contoh: Jl. Raya Bogor, Depok / Online"
+                  />
+                </div>
+              </>
+            ) : null}
+
+            {showRelevance ? (
+              <div className="field">
+                <label htmlFor="alu-relevance">
+                  Apakah sesuai dengan jurusan waktu sekolah ({initial.major})?
+                </label>
+                <select
+                  id="alu-relevance"
+                  className="select"
+                  value={majorRelevance}
+                  onChange={(e) => setMajorRelevance(e.target.value as MajorRelevance)}
+                >
+                  {MAJOR_RELEVANCE_VALUES.map((r) => (
+                    <option key={r} value={r}>
+                      {MAJOR_RELEVANCE_LABELS[r]}
+                    </option>
+                  ))}
+                </select>
+              </div>
             ) : null}
 
             <div className="field">

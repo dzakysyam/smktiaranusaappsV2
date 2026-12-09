@@ -4,6 +4,18 @@
 // ==========================================
 session_start();
 
+// Tangani route OIDC bridge lebih awal agar handshake SSO tetap berjalan
+// bahkan saat pengujian lokal tanpa MySQL/file .env.
+$earlyRoute = trim(preg_replace('/[^a-zA-Z0-9_\-\/]/', '', $_GET['route'] ?? ''), '/');
+if ($earlyRoute === 'auth/oidc_login') {
+    require_once __DIR__ . '/views/auth/oidc_login.php';
+    exit;
+}
+if ($earlyRoute === 'auth/oidc_callback') {
+    require_once __DIR__ . '/views/auth/oidc_callback.php';
+    exit;
+}
+
 // 1. Panggil koneksi database (Gunakan __DIR__ agar akurat)
 require_once __DIR__ . '/config/database.php';
 

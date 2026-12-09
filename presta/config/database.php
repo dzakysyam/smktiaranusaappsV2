@@ -16,7 +16,8 @@ $conn = new mysqli(
     $_ENV['DB_HOST'],
     $_ENV['DB_USERNAME'],
     $_ENV['DB_PASSWORD'],
-    $_ENV['DB_DATABASE']
+    $_ENV['DB_DATABASE'],
+    (int) ($_ENV['DB_PORT'] ?? 3306)
 );
 
 $conn->set_charset('utf8mb4');

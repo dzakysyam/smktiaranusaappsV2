@@ -6,9 +6,11 @@ import {
   ACTIVITY_STATUSES,
   ACTIVITY_STATUS_LABELS,
   MAJOR_RELEVANCE_LABELS,
+  MAJOR_RELEVANCE_VALUES,
   VERIFICATION_STATUS_LABELS,
   type ActivityStatus,
   type AlumniRecord,
+  type MajorRelevance,
 } from '@/lib/tracer-domain';
 
 /**
@@ -18,21 +20,24 @@ import {
 export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRecord }) {
   const router = useRouter();
   const [record, setRecord] = useState<AlumniRecord>(initialRecord);
+  const [graduationYear, setGraduationYear] = useState<number>(initialRecord.graduationYear);
   const [activityStatus, setActivityStatus] = useState<ActivityStatus>(initialRecord.activityStatus);
   const [company, setCompany] = useState(initialRecord.company ?? '');
   const [position, setPosition] = useState(initialRecord.position ?? '');
   const [campus, setCampus] = useState(initialRecord.campus ?? '');
   const [studyProgram, setStudyProgram] = useState(initialRecord.studyProgram ?? '');
+  const [majorRelevance, setMajorRelevance] = useState<MajorRelevance>(
+    initialRecord.majorRelevance,
+  );
   const [profileUrl, setProfileUrl] = useState(initialRecord.profileUrl ?? '');
   const [consentGiven, setConsentGiven] = useState(initialRecord.consentGiven);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; message: string } | null>(null);
 
-  const showWork =
-    activityStatus === 'BEKERJA' ||
-    activityStatus === 'WIRAUSAHA' ||
-    activityStatus === 'KOMBINASI';
+  const showEmployment = activityStatus === 'BEKERJA' || activityStatus === 'KOMBINASI';
   const showStudy = activityStatus === 'KULIAH' || activityStatus === 'KOMBINASI';
+  const showEntrepreneur = activityStatus === 'WIRAUSAHA';
+  const showRelevance = showEmployment || showStudy || showEntrepreneur;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -43,11 +48,13 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
+          graduationYear,
           activityStatus,
-          company,
-          position,
-          campus,
-          studyProgram,
+          company: showEmployment || showEntrepreneur ? company : '',
+          position: showEmployment || showEntrepreneur ? position : '',
+          campus: showStudy ? campus : '',
+          studyProgram: showStudy ? studyProgram : '',
+          majorRelevance: showRelevance ? majorRelevance : 'BELUM_DAPAT_DINILAI',
           profileUrl,
           consentGiven,
         }),
@@ -169,7 +176,24 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
 
         <form onSubmit={handleSubmit} className="stack" style={{ gap: '0.9rem' }}>
           <div className="field">
-            <label htmlFor="st-status">Status kegiatan saat ini</label>
+            <label htmlFor="st-grad-year">Lulusan tahun berapa?</label>
+            <input
+              id="st-grad-year"
+              type="number"
+              min={2005}
+              max={2035}
+              required
+              className="input"
+              value={graduationYear}
+              onChange={(e) => setGraduationYear(Number(e.target.value) || initialRecord.graduationYear)}
+              placeholder="Contoh: 2025"
+            />
+          </div>
+
+          <div className="field">
+            <label htmlFor="st-status">
+              1. Kegiatan saat ini (kerja, kuliah, berwirausaha, atau kerja sambil kuliah)
+            </label>
             <select
               id="st-status"
               className="select"
@@ -184,26 +208,26 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
             </select>
           </div>
 
-          {showWork ? (
+          {showEmployment ? (
             <>
               <div className="field">
-                <label htmlFor="st-company">Nama perusahaan atau usaha</label>
+                <label htmlFor="st-company">2. Kerjanya dimana? (Nama perusahaan / tempat kerja)</label>
                 <input
                   id="st-company"
                   className="input"
                   value={company}
                   onChange={(e) => setCompany(e.target.value)}
-                  placeholder="Contoh: PT Teknologi Nusantara"
+                  placeholder="Contoh: PT Teknologi Nusantara, Depok"
                 />
               </div>
               <div className="field">
-                <label htmlFor="st-position">Posisi atau bidang usaha</label>
+                <label htmlFor="st-position">Posisi / jabatan (opsional)</label>
                 <input
                   id="st-position"
                   className="input"
                   value={position}
                   onChange={(e) => setPosition(e.target.value)}
-                  placeholder="Contoh: Staf IT / Pemilik Usaha"
+                  placeholder="Contoh: Staf IT Support"
                 />
               </div>
             </>
@@ -212,7 +236,7 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
           {showStudy ? (
             <>
               <div className="field">
-                <label htmlFor="st-campus">Nama perguruan tinggi / kampus</label>
+                <label htmlFor="st-campus">3. Kuliahnya dimana? (Nama kampus / perguruan tinggi)</label>
                 <input
                   id="st-campus"
                   className="input"
@@ -222,7 +246,7 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
                 />
               </div>
               <div className="field">
-                <label htmlFor="st-prodi">Program studi</label>
+                <label htmlFor="st-prodi">Program studi (opsional)</label>
                 <input
                   id="st-prodi"
                   className="input"
@@ -232,6 +256,51 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
                 />
               </div>
             </>
+          ) : null}
+
+          {showEntrepreneur ? (
+            <>
+              <div className="field">
+                <label htmlFor="st-biz-type">4. Berwirausaha / dagang apa?</label>
+                <input
+                  id="st-biz-type"
+                  className="input"
+                  value={position}
+                  onChange={(e) => setPosition(e.target.value)}
+                  placeholder="Contoh: Servis komputer, kuliner, atau toko online"
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="st-biz-loc">Dimana lokasi usahanya?</label>
+                <input
+                  id="st-biz-loc"
+                  className="input"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  placeholder="Contoh: Jl. Raya Bogor, Depok / Online"
+                />
+              </div>
+            </>
+          ) : null}
+
+          {showRelevance ? (
+            <div className="field">
+              <label htmlFor="st-relevance">
+                Apakah sesuai dengan jurusan waktu sekolah ({record.major})?
+              </label>
+              <select
+                id="st-relevance"
+                className="select"
+                value={majorRelevance}
+                onChange={(e) => setMajorRelevance(e.target.value as MajorRelevance)}
+              >
+                {MAJOR_RELEVANCE_VALUES.map((r) => (
+                  <option key={r} value={r}>
+                    {MAJOR_RELEVANCE_LABELS[r]}
+                  </option>
+                ))}
+              </select>
+            </div>
           ) : null}
 
           <div className="field">

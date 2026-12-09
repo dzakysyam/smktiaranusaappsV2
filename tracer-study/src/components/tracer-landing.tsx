@@ -20,7 +20,7 @@ export function TracerLandingPage({
   summary: TracerAggregateSummary;
   humanisPortalUrl: string;
 }) {
-  const ssoLoginUrl = `${humanisPortalUrl.replace(/\/+$/, '')}/api/v1/sso/tracer-study`;
+  const ssoLoginUrl = '/api/v1/auth/login';
 
   return (
     <div className="ts-landing">

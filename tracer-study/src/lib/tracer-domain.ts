@@ -40,7 +40,7 @@ export const ACTIVITY_STATUS_LABELS: Readonly<Record<ActivityStatus, string>> = 
   BEKERJA: 'Bekerja',
   KULIAH: 'Kuliah',
   WIRAUSAHA: 'Berwirausaha',
-  KOMBINASI: 'Kombinasi beberapa kegiatan',
+  KOMBINASI: 'Kerja sambil kuliah',
   BELUM_BEKERJA_KULIAH: 'Menyatakan belum bekerja dan belum kuliah',
   BELUM_DIKETAHUI: 'Belum diketahui / belum merespons',
 };
@@ -218,7 +218,7 @@ export function computeTracerSummary(
     KOMBINASI: ratio(
       scoped.filter((r) => r.activityStatus === 'KOMBINASI').length,
       declaredCount,
-      'Jumlah alumni kombinasi kegiatan dibagi total responden yang menyatakan status kegiatan',
+      'Jumlah alumni kerja sambil kuliah dibagi total responden yang menyatakan status kegiatan',
     ),
     BELUM_BEKERJA_KULIAH: ratio(
       scoped.filter((r) => r.activityStatus === 'BELUM_BEKERJA_KULIAH').length,

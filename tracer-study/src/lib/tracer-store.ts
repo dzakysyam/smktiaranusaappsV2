@@ -15,11 +15,13 @@ export type ImportGraduateInput = {
 };
 
 export type AlumniSelfUpdateInput = {
+  readonly graduationYear?: number;
   readonly activityStatus: ActivityStatus;
   readonly company?: string | null;
   readonly position?: string | null;
   readonly campus?: string | null;
   readonly studyProgram?: string | null;
+  readonly majorRelevance?: MajorRelevance;
   readonly profileUrl?: string | null;
   readonly consentGiven: boolean;
 };
@@ -136,8 +138,8 @@ function createDemoSeeds(): AlumniRecord[] {
       updateToken: 'demo-token-alu-2025-0003',
       activityStatus: 'WIRAUSAHA',
       verificationStatus: 'TERVERIFIKASI',
-      company: 'Usaha Servis Komputer Mandiri (Data Demo)',
-      position: 'Pemilik Usaha',
+      company: 'Depok, Jawa Barat (Data Demo)',
+      position: 'Usaha Servis Komputer Mandiri',
       campus: null,
       studyProgram: null,
       profileUrl: null,
@@ -392,8 +394,15 @@ export class TracerStore {
     }
 
     const now = new Date().toISOString();
+    const nextRelevance: MajorRelevance =
+      input.activityStatus === 'BELUM_DIKETAHUI' || input.activityStatus === 'BELUM_BEKERJA_KULIAH'
+        ? 'BELUM_DAPAT_DINILAI'
+        : (input.majorRelevance ?? existing.majorRelevance);
+    const nextYear = input.graduationYear ?? existing.graduationYear;
+
     const next: AlumniRecord = {
       ...existing,
+      graduationYear: nextYear,
       activityStatus: input.activityStatus,
       verificationStatus:
         input.activityStatus === 'BELUM_DIKETAHUI' ? 'BELUM_MERESPONS' : 'BELUM_TERVERIFIKASI',
@@ -401,6 +410,7 @@ export class TracerStore {
       position: input.position?.trim() || null,
       campus: input.campus?.trim() || null,
       studyProgram: input.studyProgram?.trim() || null,
+      majorRelevance: nextRelevance,
       profileUrl: input.profileUrl?.trim() || null,
       consentGiven: input.consentGiven,
       consentAt: input.consentGiven ? now : existing.consentAt,
@@ -414,7 +424,7 @@ export class TracerStore {
           at: now,
           actor: 'Alumni (tautan singkat)',
           source: 'FORM_ALUMNI',
-          summary: `Alumni memperbarui status kegiatan: ${input.activityStatus}.`,
+          summary: `Alumni memperbarui status kegiatan: ${input.activityStatus} (lulusan ${nextYear}, kesesuaian: ${nextRelevance}).`,
         },
       ],
     };

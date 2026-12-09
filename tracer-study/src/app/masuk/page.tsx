@@ -18,11 +18,12 @@ export default async function MasukTracerPage({
 
   const params = searchParams ? await searchParams : {};
   const hasSsoError = params.error === 'sso_invalid';
+  const hasForbiddenError = params.error === 'sso_forbidden';
   const humanisPortalUrl = (process.env.HUMANIS_API_URL?.trim() || 'http://localhost:3000').replace(
     /\/+$/,
     '',
   );
-  const ssoRedirectUrl = `${humanisPortalUrl}/api/v1/sso/tracer-study`;
+  const ssoRedirectUrl = '/api/v1/auth/login';
 
   return (
     <main className="narrow stack" style={{ paddingTop: '2.5rem' }}>
@@ -65,8 +66,15 @@ export default async function MasukTracerPage({
 
         {hasSsoError ? (
           <div className="alert-error">
-            Sesi handoff SSO tidak valid atau kedaluwarsa. Silakan klik tombol masuk di bawah untuk
-            mengulangi autentikasi melalui Humanis Insight.
+            Sesi autentikasi OIDC tidak valid atau kedaluwarsa. Silakan klik tombol masuk di bawah
+            untuk mengulangi autentikasi melalui Humanis Insight.
+          </div>
+        ) : null}
+
+        {hasForbiddenError ? (
+          <div className="alert-error">
+            Role akun Anda pada Humanis Insight tidak memiliki izin akses ke Tracer Study (hanya
+            BK, Kepala Sekolah, Admin, atau Siswa).
           </div>
         ) : null}
 

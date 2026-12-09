@@ -44,6 +44,7 @@ export default async function AlumniUpdatePage({
         position: record.position,
         campus: record.campus,
         studyProgram: record.studyProgram,
+        majorRelevance: record.majorRelevance,
         profileUrl: record.profileUrl,
         consentGiven: record.consentGiven,
       }}
