@@ -15,16 +15,6 @@ type LoginExperienceProps = {
   humanisUrl: string;
 };
 
-const CAPTCHA_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-function generateCaptchaCode(): string {
-  let code = "";
-  for (let i = 0; i < 5; i += 1) {
-    code += CAPTCHA_ALPHABET[Math.floor(Math.random() * CAPTCHA_ALPHABET.length)];
-  }
-  return code;
-}
-
 export function LoginExperience({
   loginHref,
   returnTo,
@@ -34,64 +24,9 @@ export function LoginExperience({
   errorNotice,
   humanisUrl,
 }: LoginExperienceProps) {
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [captchaExpected, setCaptchaExpected] = useState("TN7K4");
-  const [captchaInput, setCaptchaInput] = useState("");
-  const [submitting, setSubmitting] = useState(false);
   const [redirectingSso, setRedirectingSso] = useState(false);
   const [ctaHovered, setCtaHovered] = useState(false);
-  const [formError, setFormError] = useState<string | null>(errorNotice);
-
-  function refreshCaptcha() {
-    setCaptchaExpected(generateCaptchaCode());
-    setCaptchaInput("");
-  }
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setFormError(null);
-
-    if (!identifier.trim() || !password) {
-      setFormError("Nama pengguna dan kata sandi wajib diisi");
-      return;
-    }
-
-    if (captchaInput.trim().toUpperCase() !== captchaExpected) {
-      setFormError("Kode verifikasi belum sesuai, silakan periksa kembali");
-      refreshCaptcha();
-      return;
-    }
-
-    setSubmitting(true);
-    try {
-      const response = await fetch("/api/auth/credentials", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          identifier: identifier.trim(),
-          password,
-          returnTo,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as
-        | { ok?: boolean; redirectTo?: string; error?: string }
-        | null;
-
-      if (!response.ok || !data?.ok) {
-        setFormError(data?.error || "Masuk belum berhasil, periksa kredensial Anda");
-        refreshCaptcha();
-        setSubmitting(false);
-        return;
-      }
-
-      window.location.assign(data.redirectTo || returnTo || "/surat");
-    } catch {
-      setFormError("Gagal terhubung ke layanan autentikasi sekolah");
-      setSubmitting(false);
-    }
-  }
+  const formError = errorNotice;
 
   return (
     <div className="srikandi-shell">
@@ -112,7 +47,7 @@ export function LoginExperience({
           <section className="srikandi-brand-col" aria-label="Identitas SENTRA">
             <div className="srikandi-logo-wrap">
               <Image
-                src="/branding/sentra-logo.png"
+                src="/branding/sentra-logo.webp"
                 alt="SENTRA, Sistem Tata Usaha SMK Tiara Nusa One"
                 width={220}
                 height={72}
@@ -126,7 +61,7 @@ export function LoginExperience({
               enable3D
               interactive
               pointAtCta={ctaHovered}
-              greetingText="Masukkan akun sekolah atau gunakan Humanis SSO"
+              greetingText="Masuk ke SENTRA lewat SSO Humanis, ya"
               className="login-robot-guide"
             />
 
@@ -171,96 +106,18 @@ export function LoginExperience({
                 </div>
               ) : null}
 
-              <form className="srikandi-form" onSubmit={handleSubmit} noValidate>
-                <label className="srikandi-field">
-                  <span>Nama Pengguna</span>
-                  <input
-                    type="text"
-                    name="identifier"
-                    autoComplete="username"
-                    placeholder="Masukkan NIP atau nama pengguna"
-                    value={identifier}
-                    onChange={(e) => setIdentifier(e.target.value)}
-                    disabled={submitting}
-                    required
-                  />
-                </label>
-
-                <label className="srikandi-field">
-                  <span>Kata Sandi</span>
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    name="password"
-                    autoComplete="current-password"
-                    placeholder="Masukkan kata sandi akun sekolah"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={submitting}
-                    required
-                  />
-                </label>
-
-                <label className="srikandi-check-row">
-                  <input
-                    type="checkbox"
-                    checked={showPassword}
-                    onChange={(e) => setShowPassword(e.target.checked)}
-                    disabled={submitting}
-                  />
-                  <span>Lihat Kata Sandi</span>
-                </label>
-
-                <div className="srikandi-captcha-block">
-                  <div className="srikandi-captcha-row">
-                    <div className="srikandi-captcha-box" aria-label="Kode verifikasi keamanan">
-                      {captchaExpected}
-                    </div>
-                    <button
-                      type="button"
-                      className="srikandi-captcha-refresh"
-                      onClick={refreshCaptcha}
-                      aria-label="Muat ulang kode verifikasi"
-                    >
-                      Muat ulang
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    name="captcha"
-                    inputMode="text"
-                    autoComplete="off"
-                    placeholder="Ketik kode verifikasi"
-                    aria-label="Ketik kode verifikasi"
-                    value={captchaInput}
-                    onChange={(e) => setCaptchaInput(e.target.value)}
-                    disabled={submitting}
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="srikandi-submit-btn"
-                  disabled={submitting}
-                  aria-busy={submitting}
-                  onMouseEnter={() => setCtaHovered(true)}
-                  onMouseLeave={() => setCtaHovered(false)}
-                  onFocus={() => setCtaHovered(true)}
-                  onBlur={() => setCtaHovered(false)}
-                >
-                  {submitting ? "Memproses" : "Masuk"}
-                </button>
-              </form>
-
-              <div className="srikandi-divider" aria-hidden="true">
-                <span>atau</span>
-              </div>
+              <p className="login-sso-only">
+                Masuk langsung dengan nama pengguna dan kata sandi di website ini sudah dinonaktifkan.
+                Semua akun sekolah masuk lewat SSO Humanis, lalu diarahkan kembali ke SENTRA
+              </p>
 
               <a
-                className="srikandi-sso-btn"
+                className="srikandi-sso-btn srikandi-sso-primary"
                 href={loginHref}
+                aria-disabled={oidcConfigured ? undefined : true}
+                tabIndex={oidcConfigured ? undefined : -1}
                 aria-busy={redirectingSso}
-                onClick={() => setRedirectingSso(true)}
+                onClick={e => (oidcConfigured ? setRedirectingSso(true) : e.preventDefault())}
                 onMouseEnter={() => setCtaHovered(true)}
                 onMouseLeave={() => setCtaHovered(false)}
                 onFocus={() => setCtaHovered(true)}

@@ -36,7 +36,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <div className="header-inner">
               <Link className="brand" href="/" aria-label="SENTRA, kembali ke beranda">
                 <Image
-                  src="/branding/sentra-logo.png"
+                  src="/branding/sentra-logo.webp"
                   alt="SENTRA, Sistem Tata Usaha SMK Tiara Nusa One"
                   width={137}
                   height={45}
@@ -62,7 +62,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <strong>SENTRA</strong> · Tata Usaha SMK Tiara Nusa One
             </span>
             <span>
-              Data operasional tersimpan di aplikasi sekolah · Referensi robot 3D: Robotz oleh ThreeDee
+              Data operasional tersimpan di aplikasi sekolah
             </span>
           </footer>
         </SmoothScrollProvider>

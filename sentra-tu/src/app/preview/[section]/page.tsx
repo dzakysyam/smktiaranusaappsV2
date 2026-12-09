@@ -8,6 +8,8 @@ import {
   previewActor,
   previewFinance,
   previewLetters,
+  previewNow,
+  previewPayments,
   previewReports,
   previewRowMeta,
 } from "@/app/preview/preview-fixtures";
@@ -42,6 +44,8 @@ export default async function Preview({ params }: { params: Promise<{ section: s
           financeSummary={previewFinance}
           rowMeta={previewRowMeta}
           activity={previewActivity}
+          payments={previewPayments}
+          now={previewNow}
           basePath={{
             surat: "/preview/surat-keluar",
             laporan: "/preview/laporan",

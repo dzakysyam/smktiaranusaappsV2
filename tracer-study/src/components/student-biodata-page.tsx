@@ -10,6 +10,7 @@ import {
   type ActivityStatus,
   type AlumniRecord,
 } from '@/lib/tracer-domain';
+import { AccountMenu, useProfileShell } from './profile-menu';
 
 /**
  * Halaman Biodata & Formulir Tracer Study khusus role SISWA / Alumni.
@@ -27,6 +28,7 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
   const [consentGiven, setConsentGiven] = useState(initialRecord.consentGiven);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; message: string } | null>(null);
+  const { profile, setProfile, presence } = useProfileShell(false);
 
   const showWork =
     activityStatus === 'BEKERJA' ||
@@ -95,9 +97,15 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
           <span className="badge badge-blue">Role: Siswa / Alumni</span>
           <h1 style={{ marginTop: '0.4rem', fontSize: '1.5rem' }}>Biodata & Tracer Study Saya</h1>
         </div>
-        <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void handleLogout()}>
-          Keluar
-        </button>
+        <AccountMenu
+          name={record.fullName}
+          role="Siswa / Alumni"
+          preview={false}
+          profile={profile}
+          setProfile={setProfile}
+          presence={presence}
+          onLogout={busy ? undefined : () => void handleLogout()}
+        />
       </div>
 
       {/* Ringkasan Identitas & Status Verifikasi BK */}

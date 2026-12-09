@@ -14,6 +14,8 @@ export type EpointSession = {
   readonly nip?: string;
   readonly role: EpointRole;
   readonly exp: number;
+  /** "sso" ditulis oleh /api/auth/callback setelah alur OIDC Humanis selesai (satu-satunya jalan masuk). */
+  readonly auth?: "sso";
 };
 
 function resolveSessionSecret(): string {
@@ -75,6 +77,7 @@ export function parseSessionCookieValue(raw: string | undefined): EpointSession 
     nip: typeof parsed.nip === "string" ? parsed.nip : undefined,
     role: parsed.role as EpointRole,
     exp: parsed.exp,
+    ...(parsed.auth === "sso" ? { auth: "sso" as const } : {}),
   };
 }
 

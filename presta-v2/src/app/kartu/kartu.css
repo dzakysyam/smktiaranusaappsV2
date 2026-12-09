@@ -1,0 +1,23 @@
+.cetak { min-height: 100vh; padding: 20px; background: var(--bg); }
+.cetak-bar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; margin-bottom: 18px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--border); box-shadow: var(--shadow-1); font-size: 14px; }
+.cetak-bar span { color: var(--muted); }
+.lembar { display: grid; grid-template-columns: repeat(auto-fill, 85.6mm); gap: 6mm; justify-content: center; }
+.kartu { width: 85.6mm; height: 54mm; border-radius: 3.2mm; overflow: hidden; background: #fff; border: 0.3mm solid #cdd7e5; display: grid; grid-template-rows: auto 1fr; break-inside: avoid; box-shadow: var(--shadow-1); }
+.kartu header { display: flex; align-items: center; gap: 2.4mm; padding: 2.2mm 3mm; color: #fff; background: linear-gradient(120deg, #0f2547, #1d4ed8); }
+.kartu header img { width: 7mm; height: 7mm; border-radius: 50%; background: #fff; object-fit: cover; }
+.kartu header b { display: block; font-size: 3.1mm; letter-spacing: .02em; }
+.kartu header small { display: block; font-size: 2.3mm; opacity: .85; }
+.kartu-isi { display: grid; grid-template-columns: 30mm 1fr; gap: 3mm; padding: 2.6mm 3mm; align-items: center; }
+.kartu-qr svg { width: 30mm; height: 30mm; display: block; }
+.kartu-data { display: grid; gap: .8mm; min-width: 0; color: #0f1f3a; }
+.kartu-data strong { font-size: 3.6mm; line-height: 1.15; overflow-wrap: anywhere; }
+.kartu-data span { font-size: 2.8mm; color: #334155; }
+.kartu-data small { font-size: 2.2mm; color: #64748b; margin-top: 1mm; }
+@page { size: A4; margin: 10mm; }
+@media print {
+  body { background: #fff; }
+  .cetak { padding: 0; background: #fff; }
+  .cetak-bar { display: none; }
+  .lembar { grid-template-columns: repeat(2, 85.6mm); gap: 4mm 6mm; }
+  .kartu { box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

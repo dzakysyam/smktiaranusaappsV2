@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import { issueSessionToken, TRACER_SESSION_COOKIE } from '../src/lib/auth';
 import { computeTracerSummary } from '../src/lib/tracer-domain';
 import { TracerStore } from '../src/lib/tracer-store';
+import { createDemoSeeds } from './fixtures/tracer-seeds';
 import { GET as getAlumni, POST as postAlumni } from '../src/app/api/v1/alumni/route';
 import { PATCH as patchVerify } from '../src/app/api/v1/alumni/[alumniId]/verify/route';
 import { GET as getMeBiodata } from '../src/app/api/v1/me/biodata/route';
@@ -22,7 +23,7 @@ function cookieHeaderFor(
 
 describe('Tracer Study domain dan store', () => {
   it('memisahkan dua alumni dengan nama sama berdasarkan alumniId stabil', () => {
-    const store = new TracerStore(false);
+    const store = new TracerStore();
     const result = store.importGraduates(
       [
         { alumniId: 'ALU-2026-001', fullName: 'Budi Santoso', graduationYear: 2026, major: 'TJKT' },
@@ -43,7 +44,7 @@ describe('Tracer Study domain dan store', () => {
   });
 
   it('tidak mencampur alumni belum merespons (BELUM_DIKETAHUI) dengan BELUM_BEKERJA_KULIAH', () => {
-    const store = new TracerStore(false);
+    const store = new TracerStore();
     store.importGraduates(
       [
         { alumniId: 'ALU-1', fullName: 'Alumni A', graduationYear: 2025, major: 'TJKT' },
@@ -88,7 +89,7 @@ describe('Tracer Study domain dan store', () => {
   });
 
   it('menandai respons alumni sebagai BELUM_TERVERIFIKASI hingga diverifikasi BK dan menyimpan riwayat', () => {
-    const store = new TracerStore(false);
+    const store = new TracerStore();
     store.importGraduates(
       [{ alumniId: 'ALU-9', fullName: 'Demo Alumni', graduationYear: 2025, major: 'TJKT' }],
       'Demo BK',
@@ -116,6 +117,9 @@ describe('Tracer Study domain dan store', () => {
     assert.equal(verified?.history.length, 3);
   });
 });
+
+// Aplikasi mulai kosong; uji rute memakai rekaman sintetis dari fixture.
+(globalThis as typeof globalThis & { __tracerStore?: TracerStore }).__tracerStore = new TracerStore(createDemoSeeds());
 
 describe('RBAC 3 Role Tracer Study (BK, Kepala Sekolah baca saja, Siswa biodata sendiri)', () => {
   it('Kepala Sekolah dapat membaca daftar alumni tetapi ditolak saat memverifikasi atau mengimpor (403)', async () => {

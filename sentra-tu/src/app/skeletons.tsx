@@ -1,26 +1,28 @@
 export function DashboardSkeleton() {
+  // Mengikuti tata letak Beranda agar panel tidak melompat saat data selesai dimuat.
   return (
-    <div className="skeleton-stack" role="status" aria-busy="true" aria-label="Memuat ringkasan beranda">
+    <div className="dash" role="status" aria-busy="true" aria-label="Memuat ringkasan beranda">
       <div className="skeleton-head">
         <span className="skeleton-line skeleton-w-sm skeleton-tall" />
         <span className="skeleton-line skeleton-w-md" />
       </div>
-      <div className="skeleton-card">
-        <span className="skeleton-line skeleton-w-sm" />
-        <div className="skeleton-kpis">
-          {[0, 1, 2, 3].map(item => (
-            <span key={item} className="skeleton-block" />
-          ))}
-        </div>
+      <div className="kpi-row">
+        {[0, 1, 2, 3].map(item => (
+          <div key={item} className="kpi-card skeleton-kpi">
+            <span className="skeleton-line skeleton-w-md" />
+            <span className="skeleton-line skeleton-tall skeleton-w-sm" />
+            <span className="skeleton-line" />
+          </div>
+        ))}
       </div>
-      <div className="skeleton-card">
-        <div className="skeleton-kpis skeleton-kpis-3">
-          {[0, 1, 2].map(item => (
-            <div key={item} className="skeleton-col">
-              <span className="skeleton-line skeleton-w-sm" />
-              <span className="skeleton-line skeleton-w-md" />
-              <span className="skeleton-line" />
-            </div>
+      <div className="dash-main">
+        <div className="dash-surface trend-surface">
+          <span className="skeleton-line skeleton-w-sm" />
+          <span className="skeleton-chart" />
+        </div>
+        <div className="followup-panel skeleton-followup">
+          {[0, 1, 2, 3].map(row => (
+            <span key={row} className="skeleton-row" />
           ))}
         </div>
       </div>

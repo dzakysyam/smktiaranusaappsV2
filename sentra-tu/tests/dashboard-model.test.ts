@@ -5,7 +5,6 @@ import { join } from "node:path";
 import {
   actionItems,
   buildRows,
-  dailyUpdates,
   filterRows,
   letterSegments,
   paginate,
@@ -57,15 +56,6 @@ test("halaman tabel dibatasi dan tidak keluar rentang", () => {
   assert.equal(paginate([], 1, 8).start, 0);
 });
 
-test("tren harian hanya dihitung dari baris bertanggal", () => {
-  assert.equal(dailyUpdates(buildRows(previewLetters, previewReports)), null);
-  const daily = dailyUpdates(buildRows(previewLetters, previewReports, previewRowMeta));
-  assert.ok(daily);
-  assert.equal(daily.points.length, 7);
-  assert.equal(daily.points[6].value, 4);
-  assert.equal(daily.total, daily.points.reduce((sum, p) => sum + p.value, 0));
-});
-
 test("fixture pratinjau hanya diimpor rute pratinjau dan tes", () => {
   const walk = (dir: string): string[] =>
     readdirSync(dir).flatMap(name => {
@@ -81,4 +71,78 @@ test("fixture pratinjau hanya diimpor rute pratinjau dan tes", () => {
   for (const real of ["src/app/dashboard/page.tsx", "src/app/work-overview.tsx"]) {
     assert.doesNotMatch(readFileSync(real, "utf8"), /pratinjau|preview-fixtures/i);
   }
+});
+
+import {
+  bucketKey,
+  buildBuckets,
+  cashSeries,
+  comparePeriods,
+  followUps,
+  sortRows,
+  waitingLabel,
+  workSeries,
+} from "../src/lib/dashboard-model";
+import {
+  fixtureLetters,
+  fixtureNow,
+  fixturePayments,
+  fixtureReports,
+  fixtureRowMeta,
+} from "./fixtures/dashboard-fixture";
+
+test("fixture Beranda berisi 40 baris dengan kasus tepi", () => {
+  const rows = buildRows(fixtureLetters, fixtureReports, fixtureRowMeta);
+  assert.equal(rows.length, 40);
+  assert.equal(rows.filter(r => r.syncLabel === "Gagal terkirim").length, 2);
+  assert.equal(rows.filter(r => !r.updatedAt).length, 1);
+});
+
+test("periode memakai kalender WIB dan minggu mulai Senin", () => {
+  assert.equal(bucketKey("2026-12-06T17:30:00Z", "harian"), "2026-12-07");
+  assert.equal(bucketKey("2026-12-06T23:59:00+07:00", "mingguan"), "W:2026-11-30");
+  assert.equal(bucketKey("2026-12-07T00:01:00+07:00", "mingguan"), "W:2026-12-07");
+  assert.equal(buildBuckets(fixtureNow, "harian").length, 14);
+  assert.equal(buildBuckets(fixtureNow, "mingguan").at(-1)?.key, "W:2026-12-07");
+  assert.deepEqual(buildBuckets(fixtureNow, "bulanan").map(b => b.label), ["Jul", "Agu", "Sep", "Okt", "Nov", "Des"]);
+});
+
+test("uang masuk hanya menghitung pembayaran diterima menurut tanggal bayar", () => {
+  const harian = cashSeries(fixturePayments, fixtureNow, "harian");
+  assert.equal(harian.at(-1)?.value, 750_000);
+  const mingguan = comparePeriods(cashSeries(fixturePayments, fixtureNow, "mingguan"));
+  assert.deepEqual(mingguan, { current: 750_000, previous: 700_000, delta: 50_000 });
+  const kosong = comparePeriods(cashSeries([], fixtureNow, "harian"));
+  assert.equal(kosong.delta, null);
+});
+
+test("tren pekerjaan mengabaikan baris tanpa tanggal", () => {
+  const rows = buildRows(fixtureLetters, fixtureReports, fixtureRowMeta);
+  const total = workSeries(rows, fixtureNow, "bulanan").reduce((s, p) => s + p.value, 0);
+  assert.equal(total, 39);
+});
+
+test("antrean tindak lanjut mendahulukan gagal kirim lalu yang paling lama menunggu", () => {
+  const rows = buildRows(fixtureLetters, fixtureReports, fixtureRowMeta);
+  const queue = followUps(rows, fixturePayments, fixtureNow);
+  assert.equal(queue[0].detail, "Gagal terkirim");
+  assert.equal(queue[1].detail, "Gagal terkirim");
+  assert.equal(queue.filter(q => q.kind === "pembayaran").length, 1);
+  const surat = queue.filter(q => q.kind === "surat");
+  assert.equal(surat[0].waitingDays, 25);
+  assert.ok(surat.slice(0, 3).every(q => (q.waitingDays ?? 0) >= 19));
+  assert.equal(waitingLabel(null), "Tanggal belum tercatat");
+  assert.equal(waitingLabel(0), "Sejak hari ini");
+});
+
+test("urutan tabel bisa dibalik dan baris tanpa tanggal tetap di bawah", () => {
+  const rows = buildRows(fixtureLetters, fixtureReports, fixtureRowMeta);
+  const terbaru = sortRows(rows, "diperbarui", "desc");
+  assert.equal(terbaru.at(-1)?.updatedAt, null);
+  assert.ok((terbaru[0].updatedAt ?? "") >= (terbaru[1].updatedAt ?? ""));
+  const terlama = sortRows(rows, "diperbarui", "asc");
+  assert.equal(terlama.at(-1)?.updatedAt, null);
+  const az = sortRows(rows, "pekerjaan", "asc");
+  assert.ok(az[0].title.localeCompare(az[1].title, "id") <= 0);
+  assert.equal(sortRows(rows, "prioritas", "asc"), rows);
 });

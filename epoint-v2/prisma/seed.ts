@@ -9,26 +9,12 @@ import {
 
 const prisma = new PrismaClient();
 
+/**
+ * Seed produksi: hanya data acuan kategori pelanggaran dan prestasi (dari E-Point lama).
+ * Kelas, siswa, dan riwayat diisi sekolah lewat aplikasi; tidak ada data contoh di basis data produksi.
+ * Data sintetis untuk uji lokal hanya dibuat bila EPOINT_SEED_SYNTHETIC=1 dan bukan produksi.
+ */
 async function main() {
-  const classes = [
-    { namaKelas: "X MPLB 1", jurusan: Jurusan.MPLB, waliKelas: "Wali Kelas Sintetis 1" },
-    { namaKelas: "XI MPLB 1", jurusan: Jurusan.MPLB, waliKelas: "Wali Kelas Sintetis 2" },
-    { namaKelas: "XII MPLB 1", jurusan: Jurusan.MPLB, waliKelas: "Wali Kelas Sintetis 3" },
-    { namaKelas: "X TJKT 1", jurusan: Jurusan.TJKT, waliKelas: "Wali Kelas Sintetis 4" },
-    { namaKelas: "XI TJKT 1", jurusan: Jurusan.TJKT, waliKelas: "Wali Kelas Sintetis 5" },
-    { namaKelas: "XII TJKT 1", jurusan: Jurusan.TJKT, waliKelas: "Wali Kelas Sintetis 6" },
-  ];
-
-  const classMap = new Map<string, number>();
-  for (const item of classes) {
-    const saved = await prisma.kelas.upsert({
-      where: { namaKelas: item.namaKelas },
-      update: { jurusan: item.jurusan, waliKelas: item.waliKelas },
-      create: item,
-    });
-    classMap.set(item.namaKelas, saved.id);
-  }
-
   const violationCategories = [
     { kode: "KH01", kategori: "Kehadiran (KH)", namaPelanggaran: "Terlambat hadir ke sekolah", tingkat: TingkatPelanggaran.RINGAN, poin: 3 },
     { kode: "KH02", kategori: "Kehadiran (KH)", namaPelanggaran: "Tidak mengikuti pembelajaran tanpa keterangan", tingkat: TingkatPelanggaran.RINGAN, poin: 5 },
@@ -81,6 +67,39 @@ async function main() {
   }
 
   // Data siswa sintetis khusus development dan QA (bukan data asli sekolah)
+  if (process.env.EPOINT_SEED_SYNTHETIC === "1") {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("Seed sintetis ditolak pada produksi");
+    }
+    await seedSyntheticForLocalTesting(violationCatMap, achievementCatMap);
+  }
+
+  console.log("Seed kategori epoint selesai.");
+}
+
+async function seedSyntheticForLocalTesting(
+  violationCatMap: Map<string, number>,
+  achievementCatMap: Map<string, number>,
+) {
+  const classes = [
+    { namaKelas: "X MPLB 1", jurusan: Jurusan.MPLB, waliKelas: "Wali Kelas Sintetis 1" },
+    { namaKelas: "XI MPLB 1", jurusan: Jurusan.MPLB, waliKelas: "Wali Kelas Sintetis 2" },
+    { namaKelas: "XII MPLB 1", jurusan: Jurusan.MPLB, waliKelas: "Wali Kelas Sintetis 3" },
+    { namaKelas: "X TJKT 1", jurusan: Jurusan.TJKT, waliKelas: "Wali Kelas Sintetis 4" },
+    { namaKelas: "XI TJKT 1", jurusan: Jurusan.TJKT, waliKelas: "Wali Kelas Sintetis 5" },
+    { namaKelas: "XII TJKT 1", jurusan: Jurusan.TJKT, waliKelas: "Wali Kelas Sintetis 6" },
+  ];
+
+  const classMap = new Map<string, number>();
+  for (const item of classes) {
+    const saved = await prisma.kelas.upsert({
+      where: { namaKelas: item.namaKelas },
+      update: { jurusan: item.jurusan, waliKelas: item.waliKelas },
+      create: item,
+    });
+    classMap.set(item.namaKelas, saved.id);
+  }
+
   const syntheticStudents = [
     { nis: "DEMO-2026-001", nisn: "0099000101", nama: "Peserta Didik Uji 01", kelas: "X MPLB 1", jk: JenisKelamin.P },
     { nis: "DEMO-2026-002", nisn: "0099000102", nama: "Peserta Didik Uji 02", kelas: "X MPLB 1", jk: JenisKelamin.L },
@@ -209,7 +228,7 @@ async function main() {
     });
   }
 
-  console.log("Seed sintetis skema epoint selesai.");
+  console.log("Seed sintetis uji lokal selesai.");
 }
 
 main()

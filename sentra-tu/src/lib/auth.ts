@@ -37,14 +37,19 @@ export function safeReturn(value: string | null) {
     : "/surat";
 }
 
-export type Session = { actor: Actor; expires: number };
+/** auth "sso" ditulis oleh /api/auth/callback setelah alur OIDC Humanis selesai. */
+export type Session = { actor: Actor; expires: number; auth?: "sso" };
 
-export function parseSession(value: string | undefined): Actor | null {
+export function parseSessionDetail(value: string | undefined): { actor: Actor; sso: boolean } | null {
   if (!value) return null;
   const s = unseal<Session>(value);
   return s && s.expires > Date.now() && SENTRA_ROLES.includes(s.actor.role)
-    ? s.actor
+    ? { actor: s.actor, sso: s.auth === "sso" }
     : null;
+}
+
+export function parseSession(value: string | undefined): Actor | null {
+  return parseSessionDetail(value)?.actor ?? null;
 }
 
 let cachedIssuer: string | undefined;

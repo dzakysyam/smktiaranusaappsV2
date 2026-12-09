@@ -3,7 +3,7 @@
  * Berkas ini hanya boleh diimpor oleh rute /preview. Nilai di sini bukan data resmi sekolah.
  */
 import type { Actor, Letter, Report } from "@/lib/workflow";
-import type { ActivityEntry, RowMeta } from "@/lib/dashboard-model";
+import type { ActivityEntry, PaymentPoint, RowMeta } from "@/lib/dashboard-model";
 
 export const previewActor: Actor = { subject: "Staff TU (pratinjau)", role: "tu_staff" };
 
@@ -96,3 +96,18 @@ export const previewActivity: ActivityEntry[] = [
 ];
 
 export const previewFinance = { pendingCount: 4, verifiedCount: 19, totalCharges: 32 };
+
+/** Waktu acuan pratinjau agar periode berjalan berisi data fixture. */
+export const previewNow = at("28", "17:00");
+
+/** Pembayaran sintetis tanpa identitas murid untuk uang masuk dan antrean cek. */
+export const previewPayments: PaymentPoint[] = [
+  { id: "p1", amount: 350_000, status: "DITERIMA", paidAt: at("28", "09:10") },
+  { id: "p2", amount: 250_000, status: "DITERIMA", paidAt: at("27", "10:30") },
+  { id: "p3", amount: 1_000_000, status: "VERIFIED", paidAt: at("25", "13:45") },
+  { id: "p4", amount: 250_000, status: "PENDING", paidAt: at("24", "11:00") },
+  { id: "p5", amount: 500_000, status: "DITERIMA", paidAt: at("20", "08:40") },
+  { id: "p6", amount: 250_000, status: "DITERIMA", paidAt: at("18", "14:20") },
+  { id: "p7", amount: 750_000, status: "DITERIMA", paidAt: at("11", "09:00") },
+  { id: "p8", amount: 250_000, status: "DIBATALKAN", paidAt: at("10", "10:00") },
+];

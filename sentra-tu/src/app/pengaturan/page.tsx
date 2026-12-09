@@ -6,7 +6,6 @@ import { toClientActor } from "@/lib/public-dto";
 import { isTuHead } from "@/lib/roles";
 import { tariffStore } from "@/lib/prisma-tariff-store";
 import { listTariffRules } from "@/lib/tariffs";
-import { isDemoModeActive } from "@/lib/ui-labels";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +24,7 @@ export default async function PengaturanPage() {
   const clientActor = toClientActor(actor);
 
   return (
-    <AppShell title="Pengaturan tarif dan tagihan" actor={clientActor} isDemoMode={isDemoModeActive()}>
+    <AppShell title="Pengaturan tarif dan tagihan" actor={clientActor}>
       <PengaturanPanel actor={clientActor} initialTariffs={serialized} />
     </AppShell>
   );

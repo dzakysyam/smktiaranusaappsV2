@@ -4,7 +4,6 @@ import { requireWorkspaceActor } from "@/lib/page-guard";
 import { toClientActor, toPublicStudent } from "@/lib/public-dto";
 import { studentStore } from "@/lib/prisma-student-store";
 import { searchStudents } from "@/lib/students";
-import { isDemoModeActive } from "@/lib/ui-labels";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +22,7 @@ export default async function MuridPage() {
   const clientActor = toClientActor(actor);
 
   return (
-    <AppShell title="Data murid" actor={clientActor} isDemoMode={isDemoModeActive()}>
+    <AppShell title="Data murid" actor={clientActor}>
       <MuridPanel actor={clientActor} initialStudents={serialized} />
     </AppShell>
   );

@@ -147,7 +147,3 @@ export function formatActorName(actor: Pick<Actor, "role" | "displayName"> & { s
   }
   return ROLE_LABEL[actor.role];
 }
-
-export function isDemoModeActive(): boolean {
-  return process.env.NODE_ENV !== "production" || process.env.SEED_DEMO === "true";
-}

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { formatEpointRoleLabel, hasPermission } from "@/lib/rbac";
 import type { EpointSession } from "@/lib/session";
+import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
+import { ReminderBell } from "./report-reminder";
 
 export function EpointShell({
   session,
@@ -20,6 +22,8 @@ export function EpointShell({
   const pathname = usePathname();
   const [navOpen, setNavOpen] = useState(false);
   const canCreatePoints = hasPermission(session.role, "epoint.points.create");
+  const roleLabel = formatEpointRoleLabel(session.role);
+  const { profile, setProfile, presence } = useProfileShell(false);
 
   const navItems = [
     { href: "/", label: "Dashboard Utama", show: true },
@@ -49,6 +53,8 @@ export function EpointShell({
           </span>
         </Link>
 
+        <SidebarProfile name={session.name} role={roleLabel} profile={profile} presence={presence} />
+
         <nav className="sidebar-nav">
           <div className="sidebar-section">Operasional Poin</div>
           {navItems.map((item) => {
@@ -72,16 +78,6 @@ export function EpointShell({
           </a>
         </nav>
 
-        <div className="sidebar-foot">
-          <div className="card-sub">
-            Peran aktif: <strong>{formatEpointRoleLabel(session.role)}</strong>
-          </div>
-          <form action="/api/auth/logout" method="post">
-            <button type="submit" className="btn-secondary login-submit-full">
-              Keluar
-            </button>
-          </form>
-        </div>
       </aside>
 
       <div className="app-main">
@@ -102,11 +98,15 @@ export function EpointShell({
           </div>
 
           <div className="topbar-right">
-            <span className="demo-pill">Data Sintetis (Uji Lokal)</span>
-            <div className="actor-chip">
-              <span className="actor-name">{session.name}</span>
-              <span className="badge badge-info">{formatEpointRoleLabel(session.role)}</span>
-            </div>
+            <ReminderBell />
+            <AccountMenu
+              name={session.name}
+              role={roleLabel}
+              preview={false}
+              profile={profile}
+              setProfile={setProfile}
+              presence={presence}
+            />
           </div>
         </header>
 

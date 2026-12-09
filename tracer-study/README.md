@@ -2,7 +2,7 @@
 
 Aplikasi operasional pelacakan lulusan (Tracer Study) SMK Tiara Nusa One. Data individu alumni dikelola di aplikasi ini; Humanis Insight hanya menerima statistik agregat.
 
-## Fitur Utama (Tahap Awal / Mode Demo)
+## Fitur Utama
 
 - **Impor Lulusan Resmi Ber-ID Stabil:** Alumni diidentifikasi dengan `alumniId` unik (bukan nama), sehingga alumni dengan nama sama tidak pernah tertukar atau saling menimpa.
 - **Tautan Pembaruan Singkat Ramah HP (`/update/[token]`):** Alumni memperbarui status kegiatan (Bekerja, Kuliah, Berwirausaha, Kombinasi, Menyatakan belum bekerja & belum kuliah, atau Belum diketahui) disertai persetujuan penggunaan data.
@@ -19,6 +19,10 @@ npm run dev
 ```
 
 Buka `http://localhost:3200` di browser.
+
+Masuk hanya lewat SSO Humanis Insight (`OIDC_ISSUER`, `OIDC_CLIENT_ID`). Akses cepat per peran (Mode Demo) sudah dihapus dan `POST /api/v1/auth/session` menjawab `410`.
+
+**Penting sebelum produksi:** data alumni dan foto profil masih disimpan di memori proses (`tracer-store.ts`, `profile-photo.ts`) sehingga hilang saat server dimulai ulang. Aplikasi mulai kosong (tanpa data contoh); data masuk lewat Impor Lulusan Resmi. Pindahkan ke basis data sebelum dipakai sekolah.
 
 ## Pengujian
 

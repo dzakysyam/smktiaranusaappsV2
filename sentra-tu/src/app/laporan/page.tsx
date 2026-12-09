@@ -5,7 +5,6 @@ import { requireWorkspaceActor } from "@/lib/page-guard";
 import { loadPeriodFinanceReportFromDb, parseReportFilter } from "@/lib/prisma-report-loader";
 import { store } from "@/lib/prisma-store";
 import { toClientActor, toPublicLetter, toPublicReport } from "@/lib/public-dto";
-import { isDemoModeActive } from "@/lib/ui-labels";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +27,7 @@ export default async function LaporanPage({
   const clientActor = toClientActor(actor);
 
   return (
-    <AppShell title="Laporan pembiayaan" actor={clientActor} isDemoMode={isDemoModeActive()}>
+    <AppShell title="Laporan pembiayaan" actor={clientActor}>
       <div className="module-stack">
         <LaporanPembiayaanPanel actor={actor} initialReport={initialReport} />
         <Dashboard

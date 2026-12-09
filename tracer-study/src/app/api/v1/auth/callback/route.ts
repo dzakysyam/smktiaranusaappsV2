@@ -1,6 +1,20 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { TRACER_SESSION_COOKIE, issueSessionToken } from '@/lib/auth';
+
+const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** Halaman penolakan yang menjelaskan alasannya dan memberi jalan kembali ke Humanis (bukan teks polos). */
+function ditolak(judul: string, pesan: string, issuer: string): NextResponse {
+  const html = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Akses ditolak · Tracer Study</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f8f3e8;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#2b3446}
+main{max-width:460px;margin:24px;padding:28px;border-radius:20px;background:#fffdf8;border:1px solid #e5dfd4;text-align:left}
+.b{display:inline-block;padding:4px 10px;border-radius:999px;background:#fdecec;color:#991b1b;font-size:12px;font-weight:700}
+h1{font-size:21px;margin:14px 0 8px;color:#123568}p{line-height:1.55;margin:0 0 18px}
+a{display:inline-block;padding:10px 16px;border-radius:12px;background:#123568;color:#fff;text-decoration:none;font-weight:600}</style></head>
+<body><main><span class="b">403 · Akses ditolak</span><h1>${esc(judul)}</h1><p>${esc(pesan)}</p><a href="${esc(issuer)}/modul">Kembali ke Humanis Insight</a></main></body></html>`;
+  return new NextResponse(html, { status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+}
 import {
   mapOidcRolesToTracerRole,
   safeReturnPath,
@@ -91,15 +105,20 @@ export async function GET(request: NextRequest) {
 
     const role = mapOidcRolesToTracerRole(userinfo.roles);
     if (!role) {
-      return new NextResponse('Role tidak diizinkan mengakses Tracer Study', { status: 403 });
+      return ditolak('Peran akun belum diizinkan', 'Akun Humanis Anda dikenali, tetapi perannya belum termasuk pengguna Tracer Study. Minta Admin Sekolah memeriksa peran akun Anda.', issuer);
+    }
+
+    // Akun alumni wajib terhubung ke data lulusan resmi; tidak ada ID cadangan.
+    if (role === 'SISWA' && !userinfo.studentId) {
+      return ditolak('Akun belum terhubung data lulusan', 'Akun alumni belum terhubung dengan data lulusan Tracer Study. Hubungi Admin Sekolah untuk mengaitkan akun Anda.', issuer);
     }
 
     const sessionToken = issueSessionToken({
       id: userinfo.sub,
       displayName: userinfo.name || userinfo.sub,
       role,
-      alumniId: role === 'SISWA' ? (userinfo.studentId ?? 'ALU-2025-0002') : null,
-    });
+      alumniId: role === 'SISWA' ? (userinfo.studentId ?? null) : null,
+    }, 28_800, { sso: true });
 
     const res = NextResponse.redirect(new URL(safeReturnPath(flow.returnTo), appOrigin));
     res.cookies.set(TRACER_SESSION_COOKIE, sessionToken, {

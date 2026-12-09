@@ -1,6 +1,7 @@
 import { StudentBiodataPage } from '@/components/student-biodata-page';
 import { TracerDashboardView, TracerLoginGate } from '@/components/tracer-dashboard';
 import { TracerShell } from '@/components/tracer-shell';
+import { ReminderBanner } from '@/components/report-reminder';
 import { getCurrentActor } from '@/lib/auth';
 import { getTracerStore } from '@/lib/tracer-store';
 
@@ -12,14 +13,12 @@ export default async function HomePage() {
   const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || 'http://localhost:3000';
 
   const oidcConfigured = Boolean(process.env.OIDC_ISSUER?.trim());
-  const showDemoAccess = process.env.NODE_ENV !== 'production';
 
   if (!actor) {
     return (
       <TracerLoginGate
         humanisPortalUrl={humanisPortalUrl}
         oidcConfigured={oidcConfigured}
-        showDemoAccess={showDemoAccess}
       />
     );
   }
@@ -35,6 +34,7 @@ export default async function HomePage() {
 
   return (
     <TracerShell actor={actor} humanisPortalUrl={humanisPortalUrl}>
+      <ReminderBanner />
       <TracerDashboardView initialSummary={summary} actor={actor} />
     </TracerShell>
   );

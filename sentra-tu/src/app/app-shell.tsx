@@ -7,6 +7,8 @@ import type { Actor } from "@/lib/workflow";
 import type { ClientActor } from "@/lib/public-dto";
 import { ROLE_LABEL, isTuHead } from "@/lib/roles";
 import { formatActorName } from "@/lib/ui-labels";
+import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
+import { ReminderBell } from "./report-reminder";
 import {
   ChartBar,
   CreditCard,
@@ -14,7 +16,6 @@ import {
   FlowArrow,
   List,
   Receipt,
-  SignOut,
   SlidersHorizontal,
   Tray,
   Users,
@@ -95,13 +96,11 @@ export function AppShell({
   title,
   actor,
   preview = false,
-  isDemoMode = false,
   children,
 }: {
   title: string;
   actor: Actor | ClientActor;
   preview?: boolean;
-  isDemoMode?: boolean;
   children?: React.ReactNode;
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -131,7 +130,7 @@ export function AppShell({
   const displayName = formatActorName(actor);
   const displayRole = roleName[actor.role];
   const normalizedTitle = title.trim().toLowerCase();
-  const accountTooltip = `${displayName} (${displayRole})`;
+  const { profile, setProfile, presence } = useProfileShell(preview);
 
   return (
     <div className={`app-shell${collapsed ? " is-collapsed" : ""}`}>
@@ -148,7 +147,7 @@ export function AppShell({
           >
             {collapsed ? (
               <Image
-                src="/branding/sentra-icon.png"
+                src="/branding/sentra-icon.webp"
                 alt="SENTRA"
                 width={36}
                 height={34}
@@ -156,7 +155,7 @@ export function AppShell({
               />
             ) : (
               <Image
-                src="/branding/sentra-logo.png"
+                src="/branding/sentra-logo.webp"
                 alt="SENTRA, Sistem Tata Usaha SMK Tiara Nusa One"
                 width={162}
                 height={53}
@@ -173,6 +172,8 @@ export function AppShell({
             <X size={18} weight="regular" aria-hidden="true" />
           </button>
         </div>
+
+        <SidebarProfile name={displayName} role={displayRole} profile={profile} presence={presence} />
 
         <nav aria-label="Modul SENTRA">
           {items.map(page => {
@@ -238,31 +239,18 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="app-topbar-center">
-            {isDemoMode && !preview ? (
-              <span className="demo-ribbon" title="Lingkungan uji coba memakai data sintetis">
-                Data demo
-              </span>
-            ) : null}
-          </div>
+          <div className="app-topbar-center" />
 
           <div className="app-account">
-            <div className="app-account-meta" title={accountTooltip}>
-              <span className="app-account-name">{displayName}</span>
-              <span className="app-account-role">{displayRole}</span>
-            </div>
-            {preview ? (
-              <Link href="/masuk" className="app-logout-btn">
-                Halaman masuk
-              </Link>
-            ) : (
-              <form method="post" action="/api/auth/logout">
-                <button type="submit" className="app-logout-btn">
-                  <SignOut size={15} weight="regular" aria-hidden="true" />
-                  <span>Keluar</span>
-                </button>
-              </form>
-            )}
+            {preview ? null : <ReminderBell />}
+            <AccountMenu
+              name={displayName}
+              role={displayRole}
+              preview={preview}
+              profile={profile}
+              setProfile={setProfile}
+              presence={presence}
+            />
           </div>
         </header>
 

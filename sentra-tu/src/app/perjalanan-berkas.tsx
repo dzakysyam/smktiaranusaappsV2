@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { SentraRobot } from "@/components/robot/SentraRobot";
+import { RobotBackdrop } from "@/components/robot/RobotBackdrop";
 import type { RobotExpression, RobotStamp } from "@/components/robot/robot-types";
 import { TypewriterText, WordStaggerHeading } from "@/components/motion/TextMotion";
 import { EcosystemMarquee } from "@/components/landing/EcosystemMarquee";
+import { SchoolFooter } from "@/components/landing/SchoolFooter";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -18,7 +19,6 @@ export type DeskStep = {
   highlights: string[];
   stamp: RobotStamp;
   expression: RobotExpression;
-  robotNote: string;
   folderTag: string;
 };
 
@@ -31,7 +31,6 @@ export const DESK_STEPS: DeskStep[] = [
     highlights: ["Kelas 10 sampai 12", "Jurusan TJKT & MPLB", "Impor berkas Excel"],
     stamp: null,
     expression: "wave",
-    robotNote: "Menyapa dari meja data murid",
     folderTag: "Buku Induk Murid",
   },
   {
@@ -42,7 +41,6 @@ export const DESK_STEPS: DeskStep[] = [
     highlights: ["Biaya Pangkal kelas 10", "SPP per angkatan", "Kegiatan tahunan"],
     stamp: null,
     expression: "point",
-    robotNote: "Menunjuk daftar tarif per angkatan",
     folderTag: "Daftar Tarif",
   },
   {
@@ -53,7 +51,6 @@ export const DESK_STEPS: DeskStep[] = [
     highlights: ["SPP Juli sampai Juni", "Pratinjau nominal dulu", "Cegah tagihan ganda"],
     stamp: null,
     expression: "point",
-    robotNote: "Menyiapkan map tagihan tahun ajaran",
     folderTag: "Berkas Tagihan",
   },
   {
@@ -64,7 +61,6 @@ export const DESK_STEPS: DeskStep[] = [
     highlights: ["Kwitansi bernomor urut", "Tutup tunggakan terlama", "Kontrol pembatalan Kepala TU"],
     stamp: "Diterima",
     expression: "celebrate",
-    robotNote: "Merayakan kwitansi yang langsung tercatat",
     folderTag: "Loket & Kwitansi",
   },
   {
@@ -75,7 +71,6 @@ export const DESK_STEPS: DeskStep[] = [
     highlights: ["Tunggakan terbawa lintas kelas", "Grid SPP 12 bulan", "Urut dari sisa terbesar"],
     stamp: "Lunas",
     expression: "point",
-    robotNote: "Menunjuk rincian sisa tagihan murid",
     folderTag: "Buku Tunggakan",
   },
   {
@@ -86,7 +81,6 @@ export const DESK_STEPS: DeskStep[] = [
     highlights: ["Bulanan, semester, tahunan", "Persentase otomatis", "Ekspor Excel berumus SUM"],
     stamp: null,
     expression: "think",
-    robotNote: "Menghitung rekap dan persentase laporan",
     folderTag: "Rekap Pembiayaan",
   },
   {
@@ -97,15 +91,8 @@ export const DESK_STEPS: DeskStep[] = [
     highlights: ["Kirim ke Humanis Insight", "Tanggapan Kepala Sekolah", "Riwayat versi tercatat"],
     stamp: "Tepat waktu",
     expression: "celebrate",
-    robotNote: "Menampilkan cap tepat waktu ke Kepala Sekolah",
     folderTag: "Persetujuan Pimpinan",
   },
-];
-
-const QUEUE_BOARD_EXAMPLES = [
-  { ticket: "L-01", service: "Pembayaran SPP bulanan", stamp: "Diterima" as const },
-  { ticket: "L-02", service: "Pelunasan kegiatan tahunan", stamp: "Lunas" as const },
-  { ticket: "L-03", service: "Pengiriman laporan bulanan", stamp: "Tepat waktu" as const },
 ];
 
 const SUMMARY_POINTS = [
@@ -132,6 +119,41 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
   const [ctaHovered, setCtaHovered] = useState(false);
   const [step6Smiled, setStep6Smiled] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
+  // Saat pengguna memilih meja lewat tombol, pemicu scroll diabaikan sampai guliran selesai.
+  const jumpLockRef = useRef<number | null>(null);
+
+  // Bar tahap menempel tepat di bawah header situs (pin), lalu ikut tergulir pergi setelah kartu terakhir
+  // (hand off, karena induk sticky berakhir di daftar kartu). Saat menempel, celah di atasnya ditutup
+  // supaya kartu yang sudah lewat tidak terlihat lagi di atas bar.
+  useEffect(() => {
+    const shell = journeyRef.current?.closest<HTMLElement>(".landing-shell");
+    const bar = journeyRef.current?.querySelector<HTMLElement>(".journey-progress-bar");
+    if (!shell || !bar) return;
+    const header = document.querySelector<HTMLElement>(".site-header");
+    let raf = 0;
+    const sync = () => {
+      raf = 0;
+      const headerH = header && getComputedStyle(header).position === "sticky" ? header.getBoundingClientRect().height : 0;
+      shell.style.setProperty("--landing-header-h", `${Math.round(headerH)}px`);
+      const stickyTop = parseFloat(getComputedStyle(bar).top);
+      const stuck = getComputedStyle(bar).position === "sticky" && Number.isFinite(stickyTop) && bar.getBoundingClientRect().top <= stickyTop + 0.5;
+      bar.classList.toggle("is-stuck", stuck);
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const observer = typeof ResizeObserver !== "undefined" && header ? new ResizeObserver(schedule) : null;
+    if (observer && header) observer.observe(header);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      observer?.disconnect();
+    };
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -154,7 +176,7 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
     };
   }, [activeIndex, reducedMotion]);
 
-  // GSAP ScrollTrigger menyinkronkan robot dengan 7 meja saat scroll aktif;
+  // GSAP ScrollTrigger menyinkronkan robot dengan 7 tahap saat scroll aktif;
   // saat prefers-reduced-motion aktif, memakai IntersectionObserver statis tanpa gerak.
   useEffect(() => {
     const root = journeyRef.current;
@@ -162,6 +184,9 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
 
     const cards = Array.from(root.querySelectorAll<HTMLElement>("[data-desk-index]"));
     if (cards.length === 0) return;
+    const pickDesk = (idx: number) => {
+      if (jumpLockRef.current === null) setActiveIndex(idx);
+    };
 
     if (reducedMotion) {
       if (typeof IntersectionObserver === "undefined") return;
@@ -172,13 +197,48 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
             .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
           if (!visible) return;
           const idx = Number((visible.target as HTMLElement).dataset.deskIndex);
-          if (!Number.isNaN(idx)) setActiveIndex(idx);
+          if (!Number.isNaN(idx)) pickDesk(idx);
         },
         { rootMargin: "-35% 0px -35% 0px", threshold: [0.1, 0.4, 0.7] },
       );
       cards.forEach(card => observer.observe(card));
       return () => observer.disconnect();
     }
+
+    // Gerak scroll mengikuti pola gsap.com: scrub mengikat progres animasi ke scrollbar dan
+    // gsap.matchMedia memisahkan versi layar lebar dan ponsel. Opasitas awal tidak pernah 0,
+    // jadi isi kartu tetap terbaca bila skrip terlambat.
+    const mm = gsap.matchMedia();
+    const list = root.querySelector<HTMLElement>(".desk-ledger-list");
+    const fill = root.querySelector<HTMLElement>(".journey-progress-fill");
+    mm.add({ wide: "(min-width: 768px)", narrow: "(max-width: 767px)" }, context => {
+      const wide = Boolean(context.conditions?.wide);
+      if (list && fill) {
+        gsap.fromTo(
+          fill,
+          { scaleX: 0 },
+          { scaleX: 1, ease: "none", scrollTrigger: { trigger: list, start: "top 70%", end: "bottom 60%", scrub: 1 } },
+        );
+      }
+      cards.forEach(card => {
+        const body = card.querySelector<HTMLElement>(".desk-row-body");
+        const num = card.querySelector<HTMLElement>(".desk-big-num");
+        if (body) {
+          gsap.fromTo(
+            body,
+            { y: wide ? 48 : 24, autoAlpha: 0.3 },
+            { y: 0, autoAlpha: 1, ease: "power2.out", scrollTrigger: { trigger: card, start: "top 94%", end: "top 64%", scrub: 1 } },
+          );
+        }
+        if (num && wide) {
+          gsap.fromTo(
+            num,
+            { y: 18 },
+            { y: -18, ease: "none", scrollTrigger: { trigger: card, start: "top bottom", end: "bottom top", scrub: 1 } },
+          );
+        }
+      });
+    });
 
     const ctx = gsap.context(() => {
       cards.forEach((card, idx) => {
@@ -187,16 +247,19 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
           start: "top 62%",
           end: "bottom 38%",
           onToggle: self => {
-            if (self.isActive) setActiveIndex(idx);
+            if (self.isActive) pickDesk(idx);
           },
-          onEnter: () => setActiveIndex(idx),
-          onEnterBack: () => setActiveIndex(idx),
+          onEnter: () => pickDesk(idx),
+          onEnterBack: () => pickDesk(idx),
         });
       });
     }, root);
     ScrollTrigger.refresh();
 
-    return () => ctx.revert();
+    return () => {
+      ctx.revert();
+      mm.revert();
+    };
   }, [reducedMotion]);
 
   const currentDesk = DESK_STEPS[activeIndex] ?? DESK_STEPS[0];
@@ -206,7 +269,15 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
 
   function jumpToDesk(index: number) {
     setActiveIndex(index);
-    const el = document.getElementById(`meja-${DESK_STEPS[index].code}`);
+    jumpLockRef.current = index;
+    const release = () => {
+      jumpLockRef.current = null;
+      setActiveIndex(index);
+      window.removeEventListener("scrollend", release);
+    };
+    window.addEventListener("scrollend", release, { once: true });
+    window.setTimeout(release, 1400);
+    const el = document.getElementById(`tahap-${DESK_STEPS[index].code}`);
     if (el) {
       el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
     }
@@ -214,6 +285,18 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
 
   return (
     <div className="landing-shell sentra-landing">
+      <RobotBackdrop
+        expressions={{ hero: ctaHovered ? "point" : "wave", journey: journeyExpression, summary: "celebrate" }}
+        greetings={{
+          hero: "Geser pelan-pelan ke bawah, yuk kita intip tujuh tahap kerja Tata Usaha bareng",
+          journey:
+            activeIndex === DESK_STEPS.length - 1
+              ? `Ini tahap terakhir, ${currentDesk.name}. Habis ini kita lihat ringkasannya`
+              : `Sekarang kita di tahap ${currentDesk.code}, ${currentDesk.name}. Geser lagi untuk lanjut ke ${DESK_STEPS[activeIndex + 1].name}`,
+          summary: "Semua tahap sudah kita lewati. Kalau sudah siap, langsung masuk ke SENTRA ya",
+        }}
+        deskCode={currentDesk.code}
+      />
       {/* 1. Hero mobile-first pada kanvas Cream (#F8F3E8) dari Humanis Insight.fig */}
       <section id="beranda" className="sentra-hero" aria-labelledby="hero-title">
         <div className="home-container">
@@ -247,21 +330,6 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
               </div>
             </div>
 
-            <div className="sentra-hero-stage" aria-label="Pemandu berkas Tata Usaha">
-              <div className="sentra-hero-robot-plinth">
-                <SentraRobot
-                  expression="wave"
-                  size="lg"
-                  enable3D
-                  interactive
-                  pointAtCta={ctaHovered}
-                  greetingText="Halo, gulir ke bawah untuk melihat alur kerja Tata Usaha"
-                />
-              </div>
-              <p className="sentra-hero-robot-hint">
-                Ketuk pemandu untuk sapaan singkat, lalu gulir untuk menelusuri tujuh meja kerja
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -294,14 +362,17 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
           </div>
 
           <div className="journey-progress-bar" role="region" aria-label="Indikator tahap alur kerja">
+            <span className="journey-progress-track" aria-hidden="true">
+              <span className="journey-progress-fill" />
+            </span>
             <div className="journey-progress-status">
-              <strong className="num-col">Meja {currentDesk.code} / 07</strong>
+              <strong className="num-col">{currentDesk.code} / 07</strong>
               <span className="journey-progress-name">{currentDesk.name}</span>
               <span className="journey-progress-next">
                 {nextDesk ? `Berikutnya: ${nextDesk.name}` : "Tahap akhir sebelum masuk"}
               </span>
             </div>
-            <div className="journey-step-pills" role="tablist" aria-label="Pilih meja kerja">
+            <div className="journey-step-pills" role="tablist" aria-label="Pilih tahap kerja">
               {DESK_STEPS.map((desk, idx) => (
                 <button
                   key={desk.code}
@@ -309,6 +380,7 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
                   role="tab"
                   aria-selected={idx === activeIndex}
                   className={`journey-step-pill${idx === activeIndex ? " is-active" : ""}`}
+                  aria-label={`Tahap ${desk.code}, ${desk.name}`}
                   onClick={() => jumpToDesk(idx)}
                 >
                   {desk.code}
@@ -325,13 +397,12 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
                 return (
                   <li
                     key={desk.code}
-                    id={`meja-${desk.code}`}
+                    id={`tahap-${desk.code}`}
                     data-desk-index={idx}
                     className={`desk-row${isActive ? " is-active" : ""}`}
                   >
                     <div className="desk-row-index">
                       <span className="desk-big-num num-col">{desk.code}</span>
-                      <span className="desk-step-code num-col">Meja {desk.code} / 07</span>
                     </div>
 
                     <div className="desk-row-body">
@@ -359,15 +430,8 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
 
                       <div className="desk-card-foot">
                         <span className="muted">
-                          {nextStepName ? `Meja berikutnya: ${nextStepName}` : "Siap masuk ke ruang kerja"}
+                          {nextStepName ? `Berikutnya: ${nextStepName}` : "Siap masuk ke ruang kerja"}
                         </span>
-                        <button
-                          type="button"
-                          className="desk-focus-btn"
-                          onClick={() => setActiveIndex(idx)}
-                        >
-                          Lihat meja {desk.code}
-                        </button>
                       </div>
                     </div>
                   </li>
@@ -375,71 +439,8 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
               })}
             </ol>
 
-            <aside className="journey-stage-col" aria-label="Pemandu tahap aktif">
-              <div className="journey-stage-card">
-                <div className="journey-stage-head">
-                  <span className="desk-step-code num-col">Meja {currentDesk.code} / 07</span>
-                  <span className="desk-folder-tab">{currentDesk.folderTag}</span>
-                </div>
-
-                <div className="journey-stage-segments" aria-hidden="true">
-                  {DESK_STEPS.map((desk, idx) => (
-                    <span
-                      key={desk.code}
-                      className={`stage-segment${idx <= activeIndex ? " is-filled" : ""}${idx === activeIndex ? " is-current" : ""}`}
-                    />
-                  ))}
-                </div>
-
-                <SentraRobot
-                  expression={journeyExpression}
-                  stamp={currentDesk.stamp}
-                  size="lg"
-                  enable3D
-                  interactive
-                  greetingText={currentDesk.robotNote}
-                />
-
-                <div className="journey-stage-meta">
-                  <strong>{currentDesk.name}</strong>
-                  <p>{currentDesk.robotNote}</p>
-                  <span className="stage-next-line">
-                    {nextDesk ? `Berikutnya: ${nextDesk.name}` : "Langkah terakhir selesai"}
-                  </span>
-                </div>
-
-                <div className="journey-stage-foot">
-                  <Link href="/masuk" className="stage-login-link">
-                    Masuk ke SENTRA
-                  </Link>
-                </div>
-              </div>
-            </aside>
           </div>
 
-          {/* Contoh papan antrean loket dengan label Data contoh yang tegas */}
-          <aside className="queue-board-light" aria-label="Contoh papan antrean loket">
-            <div className="queue-board-head">
-              <div>
-                <strong>Contoh antrean loket</strong>
-                <p className="queue-board-note-light">
-                  Ilustrasi alur cap layanan TU, bukan data operasional sekolah.
-                </p>
-              </div>
-              <span className="demo-ribbon-light">Data contoh</span>
-            </div>
-            <ul className="queue-board-inline">
-              {QUEUE_BOARD_EXAMPLES.map(row => (
-                <li key={row.ticket} className="queue-board-row-light">
-                  <span className="queue-ticket-light num-col">{row.ticket}</span>
-                  <span className="queue-service-light">{row.service}</span>
-                  <span className={`tu-stamp is-stamp-${row.stamp.toLowerCase().replace(/\s+/g, "-")}`}>
-                    {row.stamp}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </aside>
         </div>
       </section>
 
@@ -480,7 +481,7 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
             <div className="module-preview sentra-dev-preview" aria-label="Pratinjau modul lokal">
               <div className="module-preview-heading">
                 <div>
-                  <span className="badge badge-warning">Pratinjau data demo</span>
+                  <span className="badge badge-warning">Pratinjau lokal</span>
                   <p>
                     Tampilan lokal memakai data contoh, bukan data sekolah, dengan semua aksi dinonaktifkan.
                   </p>
@@ -508,6 +509,8 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
           ) : null}
         </div>
       </section>
+
+      <SchoolFooter />
     </div>
   );
 }

@@ -144,3 +144,13 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_log")
 }
+
+// Foto profil milik website E-Point. Kunci = subjek SSO Humanis (klaim sub). Hanya sesi SSO yang boleh mengubah.
+model ProfilePhoto {
+  subject   String   @id
+  mime      String
+  bytes     Bytes
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("profile_photo")
+}

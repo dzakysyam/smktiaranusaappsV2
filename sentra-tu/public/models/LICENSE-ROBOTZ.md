@@ -1,5 +1,7 @@
 # Lisensi dan Status Aset Robot SENTRA-TU
 
+> **Status 7 Desember 2026:** robot yang tampil di SENTRA (latar landing, halaman Masuk, poster SVG di 404, footer, dan fallback) adalah ilustrasi SENTRA orisinal yang dibangun dari geometri Three.js dan SVG. Tidak ada model atau file Robotz yang dipakai, sehingga tidak ada kredit Robotz di antarmuka. Catatan di bawah hanya berlaku bila suatu saat model Robotz resmi dipasang.
+
 ## 1. Verifikasi Lisensi Resmi: Robotz oleh ThreeDee
 
 - **Nama paket**: Robotz (Free / Modular 3D Robot Pack)
@@ -14,7 +16,7 @@
   - Boleh dimodifikasi (material, warna, pose, dan animasi pada file sumber Blender).
   - Boleh disertakan dalam aplikasi terkompilasi selama file sumber mentah tidak dibagikan ulang sebagai aset berdiri sendiri.
 - **Kewajiban atribusi**:
-  - Secara hukum tidak diwajibkan untuk penggunaan normal, namun ThreeDee menganjurkan pencantuman kredit. Kredit tetap dicantumkan pada footer SENTRA bila model Robotz telah dipasang.
+  - Secara hukum tidak diwajibkan untuk penggunaan normal, namun ThreeDee menganjurkan pencantuman kredit. Pasang kredit di antarmuka bila model Robotz benar-benar dipakai.
 - **Batasan penting**:
   - Dilarang menjual ulang, menyewakan, melisensikan ulang, atau mendistribusikan file mentah (`.blend`, paket asli, atau turunan standalone) ke pihak lain.
   - Dilarang memasukkan aset ke perpustakaan aset publik, template jualan, atau alat generator yang memungkinkan pihak ketiga mengekstrak file 3D secara bebas.

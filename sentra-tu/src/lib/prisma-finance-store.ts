@@ -20,6 +20,8 @@ export class PrismaFinanceStore implements FinanceStore {
  async paymentsByStatus(status:PaymentStatus){const a=await this.db.studentPayment.findMany({where:{status},orderBy:{createdAt:"asc"},take:100});return a.map(toPayment);}
  async auditFinance(x:FinanceEvent){await this.db.financeAudit.create({data:x});}
  async history(targetId:string){return this.db.financeAudit.findMany({where:{targetId},orderBy:{createdAt:"asc"}});}
+ /** Titik pembayaran untuk tren Beranda: nominal, status, dan tanggal bayar tanpa identitas murid. */
+ async paymentTimeline():Promise<{id:string;amount:number;status:string;paidAt:string}[]>{const a=await this.db.studentPayment.findMany({select:{id:true,amount:true,status:true,tanggalBayar:true}});return a.map(p=>({id:p.id,amount:p.amount,status:p.status,paidAt:p.tanggalBayar.toISOString()}));}
  async chargesWithPayments():Promise<ChargeWithPayments[]>{const a=await this.db.studentCharge.findMany({include:{payments:true}});return a.map(c=>({charge:{id:c.id,studentRef:c.studentRef,kind:c.kind as ChargeKind,period:c.period,amount:c.amount,createdBy:c.createdBy},payments:c.payments.map(toPayment)}));}
 }
 export const financeStore=new PrismaFinanceStore();

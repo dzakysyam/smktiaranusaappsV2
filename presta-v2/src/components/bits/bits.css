@@ -1,0 +1,66 @@
+/* Komponen interaksi bergaya React Bits (implementasi lokal). Semua kelas berawalan bits- agar terisolasi. */
+
+/* Scroll Velocity */
+.bits-sv { overflow: hidden; padding: clamp(18px, 4vw, 40px) 0; --sv-ukuran: 80px; --sv-tebal: 700; }
+.bits-sv-parallax { overflow: hidden; white-space: nowrap; }
+.bits-sv-scroller { display: inline-flex; will-change: transform; }
+.bits-sv-teks, .bits-sv-statis {
+  font-family: var(--font-display, inherit); font-weight: var(--sv-tebal);
+  font-size: clamp(36px, calc(var(--sv-ukuran) * .4 + 3.75vw), var(--sv-ukuran));
+  line-height: 1.1; letter-spacing: -.02em; color: var(--ink, #18181b);
+}
+.bits-sv .bits-sv-parallax + .bits-sv-parallax .bits-sv-teks { color: transparent; -webkit-text-stroke: 1.2px var(--ink, #18181b); }
+.bits-sv-statis { margin: 0; text-align: center; white-space: normal; }
+
+/* Split Text */
+.bits-split-bagian { display: inline-block; opacity: 0; transform: translateY(.45em); }
+.bits-split.is-mulai .bits-split-bagian { animation-name: bits-split-masuk; animation-timing-function: cubic-bezier(.2, .8, .2, 1); animation-fill-mode: forwards; }
+@keyframes bits-split-masuk { to { opacity: 1; transform: none; } }
+
+/* Hold Button */
+.bits-hold {
+  position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; justify-content: center;
+  min-height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid #fecaca; background: #fff; color: #b91c1c;
+  font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; user-select: none; -webkit-user-select: none; touch-action: none;
+  transition: border-color .15s ease, color .15s ease;
+}
+.bits-hold-isi { position: absolute; inset: 0; z-index: -1; background: #fee2e2; transform-origin: left center; transform: scaleX(var(--progres, 0)); }
+.bits-hold.is-tahan { border-color: #f87171; }
+.bits-hold.is-proses { cursor: progress; opacity: .7; }
+.bits-hold:focus-visible { outline: 3px solid rgba(220, 38, 38, .3); outline-offset: 2px; }
+.bits-hold:disabled { cursor: not-allowed; }
+
+/* Bell Toggle */
+.bits-bell {
+  position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
+  border: 1px solid var(--border, #e4e4e7); background: #fff; color: #a1a1aa; cursor: pointer; transition: color .2s ease, background-color .2s ease, border-color .2s ease;
+}
+.bits-bell.is-on { color: #18181b; background: #f4f4f5; border-color: #d4d4d8; }
+.bits-bell.is-on .bits-bell-ikon { animation: bits-bell-dering .6s ease; transform-origin: 50% 15%; }
+.bits-bell-coret { transition: opacity .2s ease; }
+.bits-bell.is-on .bits-bell-coret { opacity: 0; }
+.bits-bell:focus-visible { outline: 3px solid rgba(24, 24, 27, .25); outline-offset: 2px; }
+.bits-bell:disabled { opacity: .5; cursor: not-allowed; }
+.bits-bell-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; }
+@keyframes bits-bell-dering { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+
+/* Glide Select */
+.bits-glide {
+  position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; border-radius: 10px;
+  background: #f4f4f5; border: 1px solid #e4e4e7; isolation: isolate; max-width: 100%;
+}
+.bits-glide-penanda {
+  position: absolute; z-index: -1; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n));
+  transform: translateX(calc(100% * var(--i))); border-radius: 8px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.04);
+  transition: transform .28s cubic-bezier(.3, .9, .3, 1);
+}
+.bits-glide button { min-width: 0; min-height: 32px; padding: 0 10px; border: 0; background: none; border-radius: 8px; font: inherit; font-size: 13px; font-weight: 600; color: #71717a; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bits-glide button[aria-checked="true"] { color: #18181b; }
+.bits-glide button:focus-visible { outline: 2px solid #18181b; outline-offset: -2px; }
+@media (max-width: 360px) { .bits-glide button { font-size: 12px; padding: 0 4px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bits-split-bagian { opacity: 1; transform: none; animation: none !important; }
+  .bits-bell.is-on .bits-bell-ikon { animation: none; }
+  .bits-glide-penanda, .bits-hold-isi { transition: none; }
+}

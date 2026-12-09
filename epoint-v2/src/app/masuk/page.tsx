@@ -1,3 +1,4 @@
+import { EkosistemMarquee } from "@/components/ekosistem-marquee";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { readOidcConfig, safeReturnPath } from "@/lib/oidc";
@@ -30,6 +31,7 @@ export default async function MasukPage({
     : null;
 
   return (
+    <>
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-heading">
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -83,5 +85,7 @@ export default async function MasukPage({
         </Link>
       </section>
     </main>
+    <EkosistemMarquee aktif="epoint" />
+    </>
   );
 }

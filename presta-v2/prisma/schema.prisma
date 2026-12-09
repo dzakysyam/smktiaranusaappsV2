@@ -1,0 +1,354 @@
+// PRESTA v2: presensi siswa dengan QR Code, SMK Tiara Nusa One.
+// Tanggal presensi disimpan sebagai teks "YYYY-MM-DD" (WIB) agar tidak bergeser karena zona waktu.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatusSiswa {
+  AKTIF
+  LULUS
+  KELUAR
+}
+
+enum StatusKehadiran {
+  HADIR
+  IZIN
+  SAKIT
+  TANPA_KETERANGAN
+}
+
+enum SumberCatatan {
+  QR
+  MANUAL
+  PENGAJUAN
+  FINALISASI
+  KOREKSI
+  IMPOR
+}
+
+enum JenisPengajuan {
+  IZIN
+  SAKIT
+  KOREKSI
+}
+
+enum StatusPengajuan {
+  DIAJUKAN
+  DIVERIFIKASI
+  DITOLAK
+}
+
+enum StatusOutbox {
+  MENUNGGU
+  TERKIRIM
+  GAGAL
+}
+
+model TahunAjaran {
+  id      String  @id @default(uuid()) @db.Uuid
+  nama    String  @db.VarChar(50)
+  mulai   String  @db.VarChar(10)
+  selesai String  @db.VarChar(10)
+  aktif   Boolean @default(false)
+  /// id tahun_ajaran di PRESTA lama (impor).
+  legacyId Int?   @unique @map("legacy_id")
+
+  @@map("tahun_ajaran")
+}
+
+model Kelas {
+  id           String  @id @default(uuid()) @db.Uuid
+  nama         String  @unique @db.VarChar(50)
+  /// Nama pengguna Humanis wali kelas.
+  waliUsername String? @map("wali_username") @db.VarChar(80)
+  aktif        Boolean @default(true)
+  legacyId     Int?    @unique @map("legacy_id")
+
+  siswa Siswa[]
+
+  @@index([waliUsername])
+  @@map("kelas")
+}
+
+model Siswa {
+  id           String      @id @default(uuid()) @db.Uuid
+  nis          String      @unique @db.VarChar(25)
+  nama         String      @db.VarChar(120)
+  jenisKelamin String?     @map("jenis_kelamin") @db.VarChar(1)
+  status       StatusSiswa @default(AKTIF)
+  kelasId      String?     @map("kelas_id") @db.Uuid
+  legacyId     Int?        @unique @map("legacy_id")
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  kelas    Kelas?     @relation(fields: [kelasId], references: [id], onDelete: SetNull)
+  kartu    KartuQr[]
+  presensi Presensi[]
+  kontak   KontakOrangTua[]
+  tautan   TautanKontak[]
+
+  @@index([kelasId, status])
+  @@index([nama])
+  @@map("siswa")
+}
+
+model KartuQr {
+  id          String    @id @default(uuid()) @db.Uuid
+  siswaId     String    @map("siswa_id") @db.Uuid
+  /// HMAC-SHA256 token dengan rahasia server. Isi QR tidak pernah disimpan polos.
+  tokenHash   String    @unique @map("token_hash") @db.Char(64)
+  /// Token terenkripsi AES-256-GCM untuk cetak ulang kartu.
+  tokenCipher String    @map("token_cipher") @db.VarChar(200)
+  dibuatOleh  String    @map("dibuat_oleh") @db.VarChar(80)
+  dibuatPada  DateTime  @default(now()) @map("dibuat_pada") @db.Timestamptz(6)
+  dicabutPada DateTime? @map("dicabut_pada") @db.Timestamptz(6)
+  alasanCabut String?   @map("alasan_cabut") @db.VarChar(200)
+
+  siswa Siswa @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+
+  @@index([siswaId, dicabutPada])
+  @@map("kartu_qr")
+}
+
+model JadwalPresensi {
+  /// 1 = Senin ... 7 = Minggu.
+  hari          Int     @id @db.SmallInt
+  aktif         Boolean @default(true)
+  masukMulai    String  @map("masuk_mulai") @db.VarChar(5)
+  batasMasuk    String  @map("batas_masuk") @db.VarChar(5)
+  pulangMulai   String  @map("pulang_mulai") @db.VarChar(5)
+  pulangSelesai String  @map("pulang_selesai") @db.VarChar(5)
+
+  @@map("jadwal_presensi")
+}
+
+model HariLibur {
+  tanggal    String @id @db.VarChar(10)
+  keterangan String @db.VarChar(100)
+
+  @@map("hari_libur")
+}
+
+model Presensi {
+  id             String          @id @default(uuid()) @db.Uuid
+  siswaId        String          @map("siswa_id") @db.Uuid
+  tanggal        String          @db.VarChar(10)
+  /// Kelas saat catatan dibuat (riwayat tetap benar walau siswa naik kelas).
+  kelasId        String?         @map("kelas_id") @db.Uuid
+  status         StatusKehadiran
+  terlambat      Boolean         @default(false)
+  menitTerlambat Int             @default(0) @map("menit_terlambat")
+  jamMasuk       DateTime?       @map("jam_masuk") @db.Timestamptz(6)
+  jamPulang      DateTime?       @map("jam_pulang") @db.Timestamptz(6)
+  sumberMasuk    SumberCatatan?  @map("sumber_masuk")
+  sumberPulang   SumberCatatan?  @map("sumber_pulang")
+  catatan        String?         @db.VarChar(600)
+  dicatatOleh    String          @map("dicatat_oleh") @db.VarChar(80)
+  diperbaruiPada DateTime        @updatedAt @map("diperbarui_pada") @db.Timestamptz(6)
+
+  siswa Siswa @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+
+  /// Kunci utama aturan "satu siswa, satu tanggal, satu catatan" (aman terhadap pindai bersamaan).
+  @@unique([siswaId, tanggal])
+  @@index([tanggal, kelasId])
+  @@map("presensi")
+}
+
+model FinalisasiKelas {
+  kelasId               String   @map("kelas_id") @db.Uuid
+  tanggal               String   @db.VarChar(10)
+  oleh                  String   @db.VarChar(80)
+  olehNama              String   @map("oleh_nama") @db.VarChar(120)
+  pada                  DateTime @default(now()) @db.Timestamptz(6)
+  jumlahTanpaKeterangan Int      @default(0) @map("jumlah_tanpa_keterangan")
+
+  @@id([kelasId, tanggal])
+  @@index([tanggal])
+  @@map("finalisasi_kelas")
+}
+
+model Pengajuan {
+  id                 String          @id @default(uuid()) @db.Uuid
+  siswaId            String          @map("siswa_id") @db.Uuid
+  kelasId            String?         @map("kelas_id") @db.Uuid
+  tanggal            String          @db.VarChar(10)
+  jenis              JenisPengajuan
+  statusDiminta      StatusKehadiran @map("status_diminta")
+  alasan             String          @db.VarChar(500)
+  diajukanOleh       String          @map("diajukan_oleh") @db.VarChar(80)
+  diajukanOlehNama   String          @map("diajukan_oleh_nama") @db.VarChar(120)
+  diajukanPada       DateTime        @default(now()) @map("diajukan_pada") @db.Timestamptz(6)
+  status             StatusPengajuan @default(DIAJUKAN)
+  diputuskanOleh     String?         @map("diputuskan_oleh") @db.VarChar(80)
+  diputuskanOlehNama String?         @map("diputuskan_oleh_nama") @db.VarChar(120)
+  diputuskanPada     DateTime?       @map("diputuskan_pada") @db.Timestamptz(6)
+  catatanPutusan     String?         @map("catatan_putusan") @db.VarChar(500)
+
+  @@index([kelasId, tanggal, status])
+  @@index([siswaId, tanggal])
+  @@map("pengajuan")
+}
+
+model JejakPresensi {
+  id            String   @id @default(uuid()) @db.Uuid
+  siswaId       String   @map("siswa_id") @db.Uuid
+  tanggal       String   @db.VarChar(10)
+  aksi          String   @db.VarChar(40)
+  statusSebelum String?  @map("status_sebelum") @db.VarChar(20)
+  statusSesudah String?  @map("status_sesudah") @db.VarChar(20)
+  alasan        String?  @db.VarChar(600)
+  oleh          String   @db.VarChar(80)
+  olehNama      String   @map("oleh_nama") @db.VarChar(120)
+  pada          DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([siswaId, pada])
+  @@index([tanggal])
+  @@map("jejak_presensi")
+}
+
+model LogPindai {
+  id        String   @id @default(uuid()) @db.Uuid
+  pada      DateTime @default(now()) @db.Timestamptz(6)
+  tanggal   String   @db.VarChar(10)
+  sesi      String   @db.VarChar(6)
+  hasil     String   @db.VarChar(30)
+  siswaId   String?  @map("siswa_id") @db.Uuid
+  terlambat Boolean  @default(false)
+  oleh      String   @db.VarChar(80)
+
+  @@index([tanggal, pada])
+  @@map("log_pindai")
+}
+
+model Petugas {
+  /// Nama pengguna Humanis (huruf kecil).
+  username          String  @id @db.VarChar(80)
+  nama              String  @db.VarChar(120)
+  admin             Boolean @default(false)
+  piket             Boolean @default(false)
+  sekretarisKelasId String? @map("sekretaris_kelas_id") @db.Uuid
+  aktif             Boolean @default(true)
+
+  @@map("petugas")
+}
+
+model OutboxLaporan {
+  id            String       @id @default(uuid()) @db.Uuid
+  periode       String       @unique @db.VarChar(7)
+  versi         Int
+  payload       Json
+  status        StatusOutbox @default(MENUNGGU)
+  percobaan     Int          @default(0)
+  berikutnya    DateTime     @default(now()) @db.Timestamptz(6)
+  galatTerakhir String?      @map("galat_terakhir") @db.VarChar(300)
+  terkirimPada  DateTime?    @map("terkirim_pada") @db.Timestamptz(6)
+
+  @@index([status, berikutnya])
+  @@map("outbox_laporan")
+}
+
+enum HubunganKontak {
+  AYAH
+  IBU
+  WALI
+}
+
+enum SumberKontak {
+  ORANG_TUA
+  PETUGAS
+}
+
+enum KanalNotifikasi {
+  WA
+  EMAIL
+}
+
+enum StatusNotifikasi {
+  MENUNGGU
+  TERKIRIM
+  GAGAL
+}
+
+/// Kontak orang tua untuk notifikasi kehadiran. Data pribadi: hanya admin dan wali kelas yang bisa melihat.
+model KontakOrangTua {
+  id              String         @id @default(uuid()) @db.Uuid
+  siswaId         String         @map("siswa_id") @db.Uuid
+  nama            String         @db.VarChar(80)
+  hubungan        HubunganKontak
+  noWa            String?        @map("no_wa") @db.VarChar(16)
+  email           String?        @db.VarChar(160)
+  kirimWa         Boolean        @default(true) @map("kirim_wa")
+  kirimEmail      Boolean        @default(false) @map("kirim_email")
+  sumber          SumberKontak
+  persetujuanPada DateTime?      @map("persetujuan_pada") @db.Timestamptz(6)
+  dibuatPada      DateTime       @default(now()) @map("dibuat_pada") @db.Timestamptz(6)
+  diperbaruiPada  DateTime       @updatedAt @map("diperbarui_pada") @db.Timestamptz(6)
+  diperbaruiOleh  String         @map("diperbarui_oleh") @db.VarChar(120)
+
+  siswa Siswa @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+
+  @@index([siswaId])
+  @@map("kontak_orang_tua")
+}
+
+/// Tautan rahasia sekali bagi untuk orang tua mengisi nomor sendiri. Hanya hash kode yang disimpan.
+model TautanKontak {
+  id              String    @id @default(uuid()) @db.Uuid
+  siswaId         String    @map("siswa_id") @db.Uuid
+  kodeHash        String    @unique @map("kode_hash") @db.VarChar(64)
+  dibuatOleh      String    @map("dibuat_oleh") @db.VarChar(120)
+  dibuatPada      DateTime  @default(now()) @map("dibuat_pada") @db.Timestamptz(6)
+  kedaluwarsaPada DateTime  @map("kedaluwarsa_pada") @db.Timestamptz(6)
+  dicabutPada     DateTime? @map("dicabut_pada") @db.Timestamptz(6)
+  jumlahPakai     Int       @default(0) @map("jumlah_pakai")
+
+  siswa Siswa @relation(fields: [siswaId], references: [id], onDelete: Cascade)
+
+  @@index([siswaId])
+  @@map("tautan_kontak")
+}
+
+/// Antrean pesan ke orang tua. Kunci unik mencegah pesan yang sama terkirim dua kali.
+model NotifikasiKeluar {
+  id            String           @id @default(uuid()) @db.Uuid
+  kunci         String           @unique @db.VarChar(200)
+  kanal         KanalNotifikasi
+  tujuan        String           @db.VarChar(160)
+  subjek        String           @db.VarChar(200)
+  isi           String           @db.Text
+  siswaId       String?          @map("siswa_id") @db.Uuid
+  jenis         String           @db.VarChar(30)
+  status        StatusNotifikasi @default(MENUNGGU)
+  percobaan     Int              @default(0)
+  berikutnya    DateTime         @default(now()) @db.Timestamptz(6)
+  galatTerakhir String?          @map("galat_terakhir") @db.VarChar(300)
+  dibuatPada    DateTime         @default(now()) @map("dibuat_pada") @db.Timestamptz(6)
+  terkirimPada  DateTime?        @map("terkirim_pada") @db.Timestamptz(6)
+
+  @@index([status, berikutnya])
+  @@index([dibuatPada])
+  @@map("notifikasi_keluar")
+}
+
+model Pengaturan {
+  kunci          String   @id @db.VarChar(60)
+  nilai          Json
+  diperbaruiPada DateTime @updatedAt @map("diperbarui_pada") @db.Timestamptz(6)
+
+  @@map("pengaturan")
+}
+
+model ProfilePhoto {
+  subject   String   @id
+  mime      String
+  bytes     Bytes
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("profile_photo")
+}

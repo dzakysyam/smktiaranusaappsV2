@@ -198,3 +198,11 @@ model TariffRule {
   @@unique([jenis, angkatan, tingkat, tahunAjaran, jurusanKey])
   @@index([tahunAjaran, angkatan, tingkat])
 }
+
+// Foto profil milik website SENTRA. Kunci = subjek SSO Humanis (klaim sub). Hanya sesi SSO yang boleh mengubah.
+model ProfilePhoto {
+  subject String @id
+  mime String
+  bytes Bytes
+  updatedAt DateTime @updatedAt
+}

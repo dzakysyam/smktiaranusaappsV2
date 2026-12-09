@@ -1,0 +1,76 @@
+import { createPrivateKey, createSign, randomUUID } from "node:crypto";
+
+type PhotoSyncConfig = {
+  url: string;
+  privateKeyPem: string;
+  issuer: string;
+  audience: string;
+  subject: string;
+};
+
+function readPhotoSyncConfig(env: Record<string, string | undefined> = process.env): PhotoSyncConfig | null {
+  const issuer = env.OIDC_ISSUER?.trim().replace(/\/$/, "");
+  const privateKeyPem = env.SERVICE_PRIVATE_KEY_PEM?.trim();
+  if (!issuer || !privateKeyPem) return null;
+  const url = `${issuer}/api/v1/integrations/profile-photo`;
+  const parsed = new URL(url);
+  const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
+  if (parsed.protocol !== "https:" && !(local && env.NODE_ENV !== "production")) return null;
+  return {
+    url,
+    privateKeyPem,
+    issuer,
+    audience: env.OIDC_SERVICE_AUDIENCE?.trim() || "smk-tiara-nusa-services",
+    subject: "epoint-v2",
+  };
+}
+
+function signServiceToken(config: PhotoSyncConfig): string {
+  const b64 = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const iat = Math.floor(Date.now() / 1000);
+  const head = b64({ alg: "RS256", typ: "service+jwt" });
+  const body = b64({
+    iss: config.issuer,
+    sub: config.subject,
+    aud: config.audience,
+    scope: "profile:sync",
+    jti: randomUUID(),
+    iat,
+    exp: iat + 120,
+  });
+  const signer = createSign("RSA-SHA256");
+  signer.update(`${head}.${body}`);
+  const sig = signer.sign(createPrivateKey(config.privateKeyPem.replace(/\\n/g, "\n"))).toString("base64url");
+  return `${head}.${body}.${sig}`;
+}
+
+export async function syncPhotoToHumanis(params: {
+  method: "PUT" | "DELETE";
+  subject: string;
+  username?: string;
+  bytes?: Uint8Array;
+  mime?: string;
+}): Promise<void> {
+  const config = readPhotoSyncConfig();
+  if (!config || !params.subject) return;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3_000);
+  try {
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${signServiceToken(config)}`,
+      "x-profile-subject": params.subject,
+    };
+    if (params.username) headers["x-profile-username"] = params.username;
+    if (params.method === "PUT" && params.mime) headers["content-type"] = params.mime;
+    await fetch(config.url, {
+      method: params.method,
+      headers,
+      body: params.method === "PUT" && params.bytes ? Buffer.from(params.bytes) : undefined,
+      signal: controller.signal,
+    });
+  } catch {
+    // Sinkronisasi ke Humanis bersifat best-effort agar simpan foto lokal tidak terblokir.
+  } finally {
+    clearTimeout(timer);
+  }
+}

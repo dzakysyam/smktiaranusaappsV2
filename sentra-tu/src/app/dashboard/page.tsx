@@ -3,20 +3,30 @@ import { store } from "@/lib/prisma-store";
 import { financeStore } from "@/lib/prisma-finance-store";
 import { buildFinanceOverview } from "@/lib/dashboard-model";
 import { toClientActor } from "@/lib/public-dto";
-import { isDemoModeActive } from "@/lib/ui-labels";
 import { AppShell } from "@/app/app-shell";
 import { WorkOverview } from "@/app/work-overview";
+import { ReminderBanner } from "@/app/report-reminder";
 
 export const dynamic = "force-dynamic";
 
+function settled<T>(result: PromiseSettledResult<T>): T | null {
+  return result.status === "fulfilled" ? result.value : null;
+}
+
 export default async function DashboardPage() {
   const actor = await requireWorkspaceActor("/dashboard");
-  const [letters, reports, chargeRows] = await Promise.all([
+  // Setiap sumber dibaca terpisah agar satu kegagalan tidak menyembunyikan panel lain.
+  const [letters, reports, dates, chargeRows, payments] = await Promise.allSettled([
     store.listLetters(),
     store.listReports(),
+    store.activityDates(),
     financeStore.chargesWithPayments(),
+    financeStore.paymentTimeline(),
   ]);
-  const financeSummary = buildFinanceOverview(chargeRows);
+  const workOk = letters.status === "fulfilled" && reports.status === "fulfilled";
+  const financeOk = chargeRows.status === "fulfilled" && payments.status === "fulfilled";
+  const charges = settled(chargeRows);
+  const now = new Date();
   const updatedAt = `${new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
     month: "short",
@@ -25,15 +35,24 @@ export default async function DashboardPage() {
     minute: "2-digit",
     hour12: false,
     timeZone: "Asia/Jakarta",
-  }).format(new Date())} WIB`;
+  }).format(now)} WIB`;
   return (
-    <AppShell title="Beranda" actor={toClientActor(actor)} isDemoMode={isDemoModeActive()}>
+    <AppShell title="Beranda" actor={toClientActor(actor)}>
+      <ReminderBanner />
       <WorkOverview
-        letters={letters}
-        reports={reports}
+        letters={settled(letters) ?? []}
+        reports={settled(reports) ?? []}
+        rowMeta={settled(dates) ?? {}}
+        payments={settled(payments) ?? []}
+        now={now.toISOString()}
         updatedAt={updatedAt}
-        financeSummary={financeSummary}
+        financeSummary={charges ? buildFinanceOverview(charges) : null}
         actorRole={actor.role}
+        sources={{
+          work: workOk ? "ok" : "error",
+          dates: dates.status === "fulfilled" ? "ok" : "error",
+          finance: financeOk ? "ok" : "error",
+        }}
       />
     </AppShell>
   );

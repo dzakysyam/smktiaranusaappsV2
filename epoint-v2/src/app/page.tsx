@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { EpointShell } from "@/components/epoint-shell";
+import { ReminderBanner } from "@/components/report-reminder";
 import { requirePageSession } from "@/lib/auth-guard";
 import { hasPermission } from "@/lib/rbac";
 import { getDashboardData } from "@/lib/repository";
@@ -29,6 +30,7 @@ export default async function DashboardPage({
       title="Dashboard Utama"
       breadcrumb="E-Point V2 / Ikhtisar"
     >
+      <ReminderBanner />
       {params.denied === "1" && (
         <div className="notice-banner is-danger" role="alert">
           Akses ditolak: peran Anda hanya memiliki kewenangan pemantauan pada halaman tersebut.

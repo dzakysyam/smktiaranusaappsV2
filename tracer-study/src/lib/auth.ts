@@ -16,6 +16,8 @@ type SessionPayload = {
   readonly role: TracerRole;
   readonly alumniId: string | null;
   readonly exp: number;
+  /** "sso" hanya ditulis oleh /api/v1/auth/callback setelah alur OIDC Humanis selesai. */
+  readonly auth?: 'sso';
 };
 
 const globalSecret = globalThis as typeof globalThis & { __tracerEphemeralSecret?: string };
@@ -38,19 +40,30 @@ function sign(body: string, secret: string): string {
   return createHmac('sha256', secret).update(body).digest('base64url');
 }
 
-export function issueSessionToken(actor: TracerActor, ttlSeconds = 28_800): string {
+export function issueSessionToken(
+  actor: TracerActor,
+  ttlSeconds = 28_800,
+  options: { sso?: boolean } = {},
+): string {
   const payload: SessionPayload = {
     sub: actor.id,
     name: actor.displayName,
     role: actor.role,
     alumniId: actor.alumniId,
     exp: Math.floor(Date.now() / 1000) + ttlSeconds,
+    ...(options.sso ? { auth: 'sso' as const } : {}),
   };
   const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   return `${body}.${sign(body, getSecret())}`;
 }
 
 export function verifySessionToken(token: string | undefined): TracerActor | null {
+  return verifySessionDetail(token)?.actor ?? null;
+}
+
+export function verifySessionDetail(
+  token: string | undefined,
+): { actor: TracerActor; sso: boolean } | null {
   if (!token) return null;
   const idx = token.lastIndexOf('.');
   if (idx <= 0) return null;
@@ -76,10 +89,13 @@ export function verifySessionToken(token: string | undefined): TracerActor | nul
       return null;
     }
     return {
-      id: parsed.sub,
-      displayName: parsed.name,
-      role: parsed.role,
-      alumniId: parsed.alumniId,
+      actor: {
+        id: parsed.sub,
+        displayName: parsed.name,
+        role: parsed.role,
+        alumniId: parsed.alumniId,
+      },
+      sso: parsed.auth === 'sso',
     };
   } catch {
     return null;

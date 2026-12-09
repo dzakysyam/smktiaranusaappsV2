@@ -303,24 +303,6 @@ function jakartaDayKey(iso: string): string {
   return new Date(new Date(iso).getTime() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
 
-/** Jumlah pembaruan per hari untuk tujuh hari berakhir pada tanggal pembaruan terbaru. Hanya dihitung dari baris yang bertanggal. */
-export function dailyUpdates(rows: WorkRow[], days = 7) {
-  const dated = rows.filter(r => r.updatedAt).map(r => jakartaDayKey(r.updatedAt as string));
-  if (!dated.length) return null;
-  const latest = dated.reduce((a, b) => (a > b ? a : b));
-  const end = new Date(`${latest}T00:00:00Z`).getTime();
-  const points = Array.from({ length: days }, (_, index) => {
-    const dayStart = end - (days - 1 - index) * DAY_MS;
-    const key = new Date(dayStart).toISOString().slice(0, 10);
-    return {
-      key,
-      label: monthDay.format(new Date(`${key}T12:00:00+07:00`)),
-      value: dated.filter(d => d === key).length,
-    };
-  });
-  return { points, endLabel: points[points.length - 1].label, total: points.reduce((s, p) => s + p.value, 0) };
-}
-
 /** Ringkasan pembayaran untuk Beranda: menghitung pembayaran loket DITERIMA dan VERIFIED lama. */
 export function buildFinanceOverview(
   chargeRows: { payments: { status: string }[] }[],
@@ -342,4 +324,239 @@ export function buildFinanceOverview(
     verifiedCount,
     pendingCount,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Periode, tren, tindak lanjut, dan urutan tabel untuk Beranda        */
+/* ------------------------------------------------------------------ */
+
+export type Granularity = "harian" | "mingguan" | "bulanan";
+export type TrendMetric = "pekerjaan" | "uang";
+export type SortKey = "prioritas" | "pekerjaan" | "status" | "diperbarui";
+export type SortDir = "asc" | "desc";
+export type TimeScope = "semua" | "periode";
+
+/** Titik pembayaran yang dibaca Beranda: tanpa identitas murid. */
+export type PaymentPoint = { id: string; amount: number; status: string; paidAt: string };
+
+/** Status sumber data: berhasil dibaca, gagal dibaca, atau memang tidak dibaca untuk peran ini. */
+export type SourceStatus = "ok" | "error" | "none";
+
+export type Bucket = { key: string; label: string; longLabel: string };
+
+export const granularityLabel: Record<Granularity, string> = {
+  harian: "Harian",
+  mingguan: "Mingguan",
+  bulanan: "Bulanan",
+};
+
+export const periodNames: Record<Granularity, { current: string; previous: string }> = {
+  harian: { current: "Hari ini", previous: "kemarin" },
+  mingguan: { current: "Minggu ini", previous: "minggu lalu" },
+  bulanan: { current: "Bulan ini", previous: "bulan lalu" },
+};
+
+const BUCKET_COUNT: Record<Granularity, number> = { harian: 14, mingguan: 8, bulanan: 6 };
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const BULAN_PANJANG = [
+  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
+];
+
+/** Kunci hari kalender WIB (YYYY-MM-DD). */
+export function wibDay(iso: string): string {
+  return jakartaDayKey(iso);
+}
+
+function dayToUtc(day: string): number {
+  return Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)));
+}
+
+function utcToDay(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+/** Kunci periode WIB: hari (YYYY-MM-DD), minggu mulai Senin (W:YYYY-MM-DD), atau bulan (YYYY-MM). */
+export function bucketKey(iso: string, g: Granularity): string {
+  const day = wibDay(iso);
+  if (g === "harian") return day;
+  if (g === "bulanan") return day.slice(0, 7);
+  const ms = dayToUtc(day);
+  const weekday = (new Date(ms).getUTCDay() + 6) % 7; // Senin = 0
+  return `W:${utcToDay(ms - weekday * DAY_MS)}`;
+}
+
+function shortDay(day: string): string {
+  return `${Number(day.slice(8, 10))} ${BULAN[Number(day.slice(5, 7)) - 1]}`;
+}
+
+/** Daftar periode berurutan dari yang terlama sampai periode berjalan. */
+export function buildBuckets(nowIso: string, g: Granularity): Bucket[] {
+  const count = BUCKET_COUNT[g];
+  const current = bucketKey(nowIso, g);
+  const out: Bucket[] = [];
+  for (let i = count - 1; i >= 0; i -= 1) {
+    if (g === "bulanan") {
+      const y = Number(current.slice(0, 4));
+      const m = Number(current.slice(5, 7)) - 1 - i;
+      const date = new Date(Date.UTC(y, m, 1));
+      const key = date.toISOString().slice(0, 7);
+      const mi = date.getUTCMonth();
+      out.push({ key, label: BULAN[mi], longLabel: `${BULAN_PANJANG[mi]} ${date.getUTCFullYear()}` });
+    } else {
+      const base = g === "harian" ? current : current.slice(2);
+      const step = g === "harian" ? DAY_MS : 7 * DAY_MS;
+      const day = utcToDay(dayToUtc(base) - i * step);
+      out.push(
+        g === "harian"
+          ? { key: day, label: shortDay(day), longLabel: shortDay(day) }
+          : { key: `W:${day}`, label: shortDay(day), longLabel: `Minggu mulai ${shortDay(day)}` },
+      );
+    }
+  }
+  return out;
+}
+
+export type TrendPoint = Bucket & { value: number };
+
+/** Hitung jumlah (atau total nilai) per periode. Hanya tanggal yang tercatat yang dihitung. */
+export function trendSeries(
+  items: { at: string; value?: number }[],
+  nowIso: string,
+  g: Granularity,
+): TrendPoint[] {
+  const buckets = buildBuckets(nowIso, g);
+  const sums = new Map<string, number>(buckets.map(b => [b.key, 0]));
+  for (const item of items) {
+    const key = bucketKey(item.at, g);
+    if (sums.has(key)) sums.set(key, (sums.get(key) ?? 0) + (item.value ?? 1));
+  }
+  return buckets.map(b => ({ ...b, value: sums.get(b.key) ?? 0 }));
+}
+
+export type PeriodCompare = {
+  current: number;
+  previous: number;
+  /** Selisih hanya diisi bila kedua periode punya data. */
+  delta: number | null;
+};
+
+export function comparePeriods(series: TrendPoint[]): PeriodCompare {
+  const current = series.at(-1)?.value ?? 0;
+  const previous = series.at(-2)?.value ?? 0;
+  return { current, previous, delta: current > 0 && previous > 0 ? current - previous : null };
+}
+
+export function isReceived(status: string): boolean {
+  return status === "DITERIMA" || status === "VERIFIED";
+}
+
+/** Uang masuk per periode menurut tanggal bayar, hanya pembayaran diterima. */
+export function cashSeries(payments: PaymentPoint[], nowIso: string, g: Granularity): TrendPoint[] {
+  return trendSeries(
+    payments.filter(p => isReceived(p.status)).map(p => ({ at: p.paidAt, value: p.amount })),
+    nowIso,
+    g,
+  );
+}
+
+/** Pekerjaan (surat dan laporan) per periode menurut perubahan terakhir. */
+export function workSeries(rows: WorkRow[], nowIso: string, g: Granularity): TrendPoint[] {
+  return trendSeries(
+    rows.filter(r => r.updatedAt).map(r => ({ at: r.updatedAt as string })),
+    nowIso,
+    g,
+  );
+}
+
+export function inCurrentPeriod(iso: string | null, nowIso: string, g: Granularity): boolean {
+  return Boolean(iso) && bucketKey(iso as string, g) === bucketKey(nowIso, g);
+}
+
+export type FollowUp = {
+  key: string;
+  kind: RowKind | "pembayaran";
+  title: string;
+  detail: string;
+  statusLabel: string;
+  tone: Tone;
+  since: string | null;
+  waitingDays: number | null;
+  action: string;
+  rank: number;
+};
+
+/** Selisih hari kalender WIB antara tanggal dan hari ini. */
+export function daysSince(iso: string, nowIso: string): number {
+  return Math.max(0, Math.round((dayToUtc(wibDay(nowIso)) - dayToUtc(wibDay(iso))) / DAY_MS));
+}
+
+/**
+ * Antrean tindak lanjut: baris yang statusnya memang perlu diproses (lihat buildRows)
+ * ditambah pembayaran berstatus PENDING. Urut dari prioritas lalu yang paling lama menunggu.
+ * Kontrak bisnis belum menetapkan tenggat, jadi lama menunggu ditampilkan apa adanya tanpa label terlambat.
+ */
+export function followUps(rows: WorkRow[], payments: PaymentPoint[], nowIso: string): FollowUp[] {
+  const fromRows: FollowUp[] = rows
+    .filter(r => r.group === "attention")
+    .map(r => ({
+      key: r.key,
+      kind: r.kind,
+      title: r.title,
+      detail: r.syncLabel && r.syncTone === "danger" ? r.syncLabel : r.statusLabel,
+      statusLabel: r.statusLabel,
+      tone: r.syncTone === "danger" ? "danger" : r.tone,
+      since: r.updatedAt,
+      waitingDays: r.updatedAt ? daysSince(r.updatedAt, nowIso) : null,
+      action: r.action,
+      rank: r.rank,
+    }));
+  const fromPayments: FollowUp[] = payments
+    .filter(p => p.status === "PENDING")
+    .map(p => ({
+      key: `pembayaran-${p.id}`,
+      kind: "pembayaran" as const,
+      title: "Pembayaran menunggu cek",
+      detail: `Nominal Rp${new Intl.NumberFormat("id-ID").format(p.amount)}`,
+      statusLabel: "Menunggu cek",
+      tone: "warning" as const,
+      since: p.paidAt,
+      waitingDays: daysSince(p.paidAt, nowIso),
+      action: "Cek pembayaran",
+      rank: 2,
+    }));
+  return [...fromRows, ...fromPayments].sort((a, b) => {
+    if (a.rank !== b.rank) return a.rank - b.rank;
+    if (a.since !== b.since) {
+      if (!a.since) return 1;
+      if (!b.since) return -1;
+      return a.since < b.since ? -1 : 1;
+    }
+    return a.title.localeCompare(b.title, "id");
+  });
+}
+
+export function waitingLabel(days: number | null): string {
+  if (days === null) return "Tanggal belum tercatat";
+  if (days === 0) return "Sejak hari ini";
+  if (days === 1) return "Menunggu 1 hari";
+  return `Menunggu ${days} hari`;
+}
+
+/** Urutan tabel. Prioritas memakai urutan bawaan buildRows. Baris tanpa tanggal selalu di bawah. */
+export function sortRows(rows: WorkRow[], key: SortKey, dir: SortDir): WorkRow[] {
+  if (key === "prioritas") return rows;
+  const factor = dir === "asc" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    if (key === "diperbarui") {
+      if (a.updatedAt === b.updatedAt) return a.rank - b.rank;
+      if (!a.updatedAt) return 1;
+      if (!b.updatedAt) return -1;
+      return (a.updatedAt < b.updatedAt ? -1 : 1) * factor;
+    }
+    if (key === "status") {
+      return (a.rank - b.rank || a.title.localeCompare(b.title, "id")) * factor;
+    }
+    return a.title.localeCompare(b.title, "id") * factor;
+  });
 }

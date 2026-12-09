@@ -221,13 +221,12 @@ test("Beranda menghitung pembayaran DITERIMA dan VERIFIED bersama dan memisahkan
   assert.match(html, /Tagihan tercatat: 3/);
 });
 
-test("AppShell menampilkan judul halaman aktif, pita Data demo, dan nama akun tanpa membocorkan ID mentah di teks", () => {
+test("AppShell menampilkan judul halaman aktif tanpa pita demo, dan nama akun tanpa membocorkan ID mentah di teks", () => {
   const html = renderToStaticMarkup(
     createElement(
       AppShell,
       {
         title: "Laporan pembiayaan",
-        isDemoMode: true,
         actor: {
           subject: "humanis:nip:9000000000000006",
           role: "tu_head",
@@ -238,7 +237,7 @@ test("AppShell menampilkan judul halaman aktif, pita Data demo, dan nama akun ta
     ),
   );
   assert.match(html, /<strong class="app-topbar-heading">Laporan pembiayaan<\/strong>/);
-  assert.match(html, /Data demo/);
+  assert.doesNotMatch(html, /Data demo|demo-ribbon/);
   assert.match(html, /<span class="app-account-name">Ibu Sari<\/span>/);
   assert.doesNotMatch(html, /<span class="app-account-name">humanis:nip:/);
   assert.doesNotMatch(html, /Dashboard SENTRA/);

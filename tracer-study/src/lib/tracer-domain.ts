@@ -282,6 +282,6 @@ export function computeTracerSummary(
     availableYears,
     availableMajors,
     generatedAt: new Date().toISOString(),
-    isDemo: true,
+    isDemo: scoped.some((record) => record.isDemo),
   };
 }

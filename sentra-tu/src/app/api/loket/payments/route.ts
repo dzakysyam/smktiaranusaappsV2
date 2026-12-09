@@ -30,6 +30,13 @@ const ALLOWED_MIME: Readonly<Record<string, string>> = {
   "application/pdf": "pdf",
 };
 
+function sniffProof(b: Uint8Array): "jpg" | "png" | "pdf" | null {
+  if (b.length >= 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "jpg";
+  if (b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (b.length >= 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d) return "pdf";
+  return null;
+}
+
 export async function GET(req: NextRequest) {
   return guard(req, async () => {
     const user = actor(req);
@@ -71,13 +78,15 @@ export async function POST(req: NextRequest) {
         if (file.size > 5 * 1024 * 1024) {
           throw new DomainError(400, "Ukuran bukti transfer maksimal 5 MB");
         }
-        const ext = ALLOWED_MIME[file.type];
-        if (!ext) {
+        // Jenis berkas dibaca dari byte awal, bukan dari header yang dikirim browser.
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const ext = sniffProof(bytes);
+        if (!ext || ALLOWED_MIME[file.type] === undefined) {
           throw new DomainError(400, "Format bukti harus JPG, PNG, atau PDF");
         }
         await mkdir(UPLOAD_DIR, { recursive: true });
         const filename = `${randomUUID()}.${ext}`;
-        await writeFile(join(UPLOAD_DIR, filename), Buffer.from(await file.arrayBuffer()));
+        await writeFile(join(UPLOAD_DIR, filename), Buffer.from(bytes));
         buktiPath = filename;
       }
 

@@ -1,0 +1,327 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import type { Jadwal } from "@/domain/presensi";
+import { NAMA_HARI, formatTanggalPanjang } from "@/domain/waktu";
+import type { HariLibur, Petugas, TahunAjaran } from "@/lib/store/types";
+import { api, Dialog, useToast } from "./ui";
+import { PanelNotifikasi } from "./panel-notifikasi";
+import { HoldButton } from "./bits/hold-button";
+
+type KelasP = { id: string; nama: string; waliUsername: string | null; aktif: boolean; jumlahSiswa: number };
+type Data = { jadwal: Jadwal[]; libur: HariLibur[]; petugas: Petugas[]; kelas: KelasP[]; tahunAjaran: TahunAjaran[] };
+type Tab = "jadwal" | "libur" | "petugas" | "kelas" | "tahun" | "notifikasi";
+const TAB: { v: Tab; l: string }[] = [
+  { v: "jadwal", l: "Jadwal" },
+  { v: "libur", l: "Hari libur" },
+  { v: "petugas", l: "Petugas" },
+  { v: "kelas", l: "Kelas & wali" },
+  { v: "tahun", l: "Tahun pelajaran" },
+  { v: "notifikasi", l: "Notifikasi" },
+];
+
+export function Pengaturan({ awal }: { awal: Data }) {
+  const toast = useToast();
+  const [tab, setTab] = useState<Tab>("jadwal");
+  const [d, setD] = useState(awal);
+  const muat = useCallback(async () => setD(await api<Data>("/api/v1/pengaturan")), []);
+  const kirim = useCallback(
+    async (json: Record<string, unknown>, pesan: string) => {
+      await api("/api/v1/pengaturan", { method: "POST", json });
+      toast(pesan, "ok");
+      await muat();
+    },
+    [muat, toast],
+  );
+  const idx = TAB.findIndex((t) => t.v === tab);
+  return (
+    <>
+      <div className="segmented seg-wrap reveal" role="tablist" aria-label="Bagian pengaturan" style={{ ["--seg-i" as string]: idx, ["--seg-n" as string]: TAB.length, justifySelf: "start" }}>
+        <span className="seg-thumb" aria-hidden="true" />
+        {TAB.map((t) => (
+          <button key={t.v} type="button" role="tab" aria-selected={tab === t.v} aria-pressed={tab === t.v} onClick={() => setTab(t.v)}>
+            {t.l}
+          </button>
+        ))}
+      </div>
+      <div key={tab} className="tab-panel">
+        {tab === "jadwal" ? <JadwalPanel jadwal={d.jadwal} kirim={kirim} /> : null}
+        {tab === "libur" ? <LiburPanel libur={d.libur} kirim={kirim} /> : null}
+        {tab === "petugas" ? <PetugasPanel petugas={d.petugas} kelas={d.kelas} kirim={kirim} /> : null}
+        {tab === "kelas" ? <KelasPanel kelas={d.kelas} kirim={kirim} /> : null}
+        {tab === "tahun" ? <TahunPanel tahun={d.tahunAjaran} kirim={kirim} /> : null}
+        {tab === "notifikasi" ? <PanelNotifikasi /> : null}
+      </div>
+    </>
+  );
+}
+
+type Kirim = (json: Record<string, unknown>, pesan: string) => Promise<void>;
+
+function useAksi() {
+  const toast = useToast();
+  const [sibuk, setSibuk] = useState(false);
+  const jalan = async (f: () => Promise<void>) => {
+    setSibuk(true);
+    try {
+      await f();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Gagal menyimpan.", "error");
+    } finally {
+      setSibuk(false);
+    }
+  };
+  return { sibuk, jalan };
+}
+
+function JadwalPanel({ jadwal, kirim }: { jadwal: Jadwal[]; kirim: Kirim }) {
+  const [j, setJ] = useState(jadwal);
+  const { sibuk, jalan } = useAksi();
+  const ubah = (hari: number, k: keyof Jadwal, v: string | boolean) => setJ((x) => x.map((r) => (r.hari === hari ? { ...r, [k]: v } : r)));
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2 className="card-title">Jadwal presensi per hari</h2>
+          <p className="card-sub">Pindai masuk diterima sejak jam mulai. Lewat batas masuk, siswa tetap Hadir dengan tanda Terlambat. Sesi masuk ditutup saat sesi pulang dibuka.</p>
+        </div>
+      </div>
+      <div className="jadwal-grid">
+        {j.map((r) => (
+          <div key={r.hari} className={`jadwal-hari${r.aktif ? "" : " is-off"}`}>
+            <label className="jadwal-switch">
+              <input type="checkbox" checked={r.aktif} onChange={(e) => ubah(r.hari, "aktif", e.target.checked)} />
+              <b>{NAMA_HARI[r.hari]}</b>
+              <span>{r.aktif ? "Sekolah" : "Libur"}</span>
+            </label>
+            {(["masukMulai", "batasMasuk", "pulangMulai", "pulangSelesai"] as const).map((k) => (
+              <label key={k} className="field">
+                <span>{{ masukMulai: "Mulai masuk", batasMasuk: "Batas terlambat", pulangMulai: "Mulai pulang", pulangSelesai: "Tutup pulang" }[k]}</span>
+                <input type="time" className="input" value={r[k]} disabled={!r.aktif} onChange={(e) => ubah(r.hari, k, e.target.value)} />
+              </label>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="dialog-foot" style={{ marginTop: 16 }}>
+        <button type="button" className="btn btn-primary" disabled={sibuk} onClick={() => void jalan(() => kirim({ aksi: "jadwal", jadwal: j }, "Jadwal presensi tersimpan."))}>
+          {sibuk ? "Menyimpan…" : "Simpan jadwal"}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function LiburPanel({ libur, kirim }: { libur: HariLibur[]; kirim: Kirim }) {
+  const [tanggal, setTanggal] = useState("");
+  const [ket, setKet] = useState("");
+  const { sibuk, jalan } = useAksi();
+  return (
+    <div className="bento">
+      <section className="card span-4">
+        <h2 className="card-title">Tambah hari libur</h2>
+        <form
+          className="dialog-form"
+          style={{ marginTop: 12 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void jalan(async () => {
+              await kirim({ aksi: "libur", tanggal, keterangan: ket }, "Hari libur tersimpan.");
+              setTanggal("");
+              setKet("");
+            });
+          }}
+        >
+          <label className="field"><span>Tanggal</span><input type="date" className="input" value={tanggal} onChange={(e) => setTanggal(e.target.value)} required /></label>
+          <label className="field"><span>Keterangan</span><input className="input" value={ket} onChange={(e) => setKet(e.target.value)} required minLength={3} maxLength={100} placeholder="Contoh: Libur semester ganjil" /></label>
+          <button type="submit" className="btn btn-primary" disabled={sibuk}>Simpan</button>
+        </form>
+      </section>
+      <section className="card span-8">
+        <h2 className="card-title">Daftar hari libur</h2>
+        <ul className="list-rapi">
+          {libur.map((l) => (
+            <li key={l.tanggal}>
+              <span><b>{formatTanggalPanjang(l.tanggal)}</b><span className="hint">{l.keterangan}</span></span>
+              <HoldButton keterangan={`Tahan 2 detik untuk menghapus hari libur ${formatTanggalPanjang(l.tanggal)}`} onConfirm={() => jalan(() => kirim({ aksi: "hapus-libur", tanggal: l.tanggal }, "Hari libur dihapus."))}>Tahan untuk hapus</HoldButton>
+            </li>
+          ))}
+        </ul>
+        {!libur.length ? <p className="empty"><b>Belum ada hari libur</b>Hari libur nasional dan sekolah tidak dihitung dalam laporan.</p> : null}
+      </section>
+    </div>
+  );
+}
+
+function PetugasPanel({ petugas, kelas, kirim }: { petugas: Petugas[]; kelas: KelasP[]; kirim: Kirim }) {
+  const [edit, setEdit] = useState<Petugas | null>(null);
+  const { sibuk, jalan } = useAksi();
+  const namaKelas = new Map(kelas.map((k) => [k.id, k.nama]));
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2 className="card-title">Petugas Presta</h2>
+          <p className="card-sub">Tugas yang tidak ada di Humanis: Admin Presta, Guru Piket, dan Sekretaris Kelas. Isi dengan nama pengguna Humanis. Wali kelas diatur di tab Kelas & wali.</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => setEdit({ username: "", nama: "", admin: false, piket: true, sekretarisKelasId: null, aktif: true })}>Tambah petugas</button>
+      </div>
+      <div className="table-wrap">
+        <table className="table table-plain">
+          <thead><tr><th>Nama pengguna</th><th>Nama</th><th>Tugas</th><th>Status</th><th aria-label="Aksi" /></tr></thead>
+          <tbody>
+            {petugas.map((p) => (
+              <tr key={p.username}>
+                <td className="tabular">{p.username}</td>
+                <td>{p.nama}</td>
+                <td>
+                  {p.admin ? <span className="chip">Admin</span> : null} {p.piket ? <span className="chip">Guru piket</span> : null}{" "}
+                  {p.sekretarisKelasId ? <span className="chip">Sekretaris {namaKelas.get(p.sekretarisKelasId) ?? ""}</span> : null}
+                </td>
+                <td>{p.aktif ? <span className="st st-HADIR">Aktif</span> : <span className="st st-BELUM_PRESENSI">Nonaktif</span>}</td>
+                <td className="aksi"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setEdit(p)}>Ubah</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!petugas.length ? <p className="empty"><b>Belum ada petugas</b>Tambahkan guru piket dan sekretaris kelas.</p> : null}
+      </div>
+      <Dialog buka={edit !== null} onTutup={() => setEdit(null)} judul={edit?.username ? "Ubah petugas" : "Tambah petugas"}>
+        {edit ? (
+          <form
+            className="dialog-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void jalan(async () => {
+                await kirim({ aksi: "petugas", ...edit }, "Petugas tersimpan.");
+                setEdit(null);
+              });
+            }}
+          >
+            <div className="grid-2">
+              <label className="field"><span>Nama pengguna Humanis</span><input className="input" value={edit.username} onChange={(e) => setEdit({ ...edit, username: e.target.value })} required /></label>
+              <label className="field"><span>Nama</span><input className="input" value={edit.nama} onChange={(e) => setEdit({ ...edit, nama: e.target.value })} required /></label>
+            </div>
+            <label className="cek"><input type="checkbox" checked={edit.piket} onChange={(e) => setEdit({ ...edit, piket: e.target.checked })} /> Guru piket (memindai QR, catat manual, finalisasi)</label>
+            <label className="cek"><input type="checkbox" checked={edit.admin} onChange={(e) => setEdit({ ...edit, admin: e.target.checked })} /> Admin Presta (data siswa, kartu QR, pengaturan)</label>
+            <label className="field">
+              <span>Sekretaris kelas (khusus akun siswa)</span>
+              <select className="select" value={edit.sekretarisKelasId ?? ""} onChange={(e) => setEdit({ ...edit, sekretarisKelasId: e.target.value || null })}>
+                <option value="">Bukan sekretaris</option>
+                {kelas.map((k) => <option key={k.id} value={k.id}>{k.nama}</option>)}
+              </select>
+            </label>
+            <label className="cek"><input type="checkbox" checked={edit.aktif} onChange={(e) => setEdit({ ...edit, aktif: e.target.checked })} /> Aktif</label>
+            <div className="dialog-foot">
+              <button type="button" className="btn btn-secondary" onClick={() => setEdit(null)}>Batal</button>
+              <button type="submit" className="btn btn-primary" disabled={sibuk}>Simpan</button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
+    </section>
+  );
+}
+
+function KelasPanel({ kelas, kirim }: { kelas: KelasP[]; kirim: Kirim }) {
+  const [edit, setEdit] = useState<Partial<KelasP> | null>(null);
+  const { sibuk, jalan } = useAksi();
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2 className="card-title">Kelas dan wali kelas</h2>
+          <p className="card-sub">Wali kelas diisi nama pengguna Humanis. Wali kelas melihat dan memverifikasi kelas binaannya.</p>
+        </div>
+        <button type="button" className="btn btn-primary" onClick={() => setEdit({ nama: "", waliUsername: null, aktif: true })}>Tambah kelas</button>
+      </div>
+      <div className="table-wrap">
+        <table className="table table-plain">
+          <thead><tr><th>Kelas</th><th>Wali kelas</th><th className="num">Siswa aktif</th><th>Status</th><th aria-label="Aksi" /></tr></thead>
+          <tbody>
+            {kelas.map((k) => (
+              <tr key={k.id}>
+                <td><b>{k.nama}</b></td>
+                <td>{k.waliUsername ?? <span className="hint">Belum diatur</span>}</td>
+                <td className="num">{k.jumlahSiswa}</td>
+                <td>{k.aktif ? <span className="st st-HADIR">Aktif</span> : <span className="st st-BELUM_PRESENSI">Nonaktif</span>}</td>
+                <td className="aksi"><button type="button" className="btn btn-ghost btn-sm" onClick={() => setEdit(k)}>Ubah</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Dialog buka={edit !== null} onTutup={() => setEdit(null)} judul={edit?.id ? "Ubah kelas" : "Tambah kelas"}>
+        {edit ? (
+          <form
+            className="dialog-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void jalan(async () => {
+                await kirim({ aksi: "kelas", ...(edit.id ? { id: edit.id } : {}), nama: edit.nama ?? "", waliUsername: edit.waliUsername || null, aktif: edit.aktif ?? true }, "Kelas tersimpan.");
+                setEdit(null);
+              });
+            }}
+          >
+            <label className="field"><span>Nama kelas</span><input className="input" value={edit.nama ?? ""} onChange={(e) => setEdit({ ...edit, nama: e.target.value })} required placeholder="Contoh: X TJKT 1" /></label>
+            <label className="field"><span>Nama pengguna Humanis wali kelas</span><input className="input" value={edit.waliUsername ?? ""} onChange={(e) => setEdit({ ...edit, waliUsername: e.target.value })} /></label>
+            <label className="cek"><input type="checkbox" checked={edit.aktif ?? true} onChange={(e) => setEdit({ ...edit, aktif: e.target.checked })} /> Kelas aktif</label>
+            <div className="dialog-foot">
+              <button type="button" className="btn btn-secondary" onClick={() => setEdit(null)}>Batal</button>
+              <button type="submit" className="btn btn-primary" disabled={sibuk}>Simpan</button>
+            </div>
+          </form>
+        ) : null}
+      </Dialog>
+    </section>
+  );
+}
+
+function TahunPanel({ tahun, kirim }: { tahun: TahunAjaran[]; kirim: Kirim }) {
+  const [f, setF] = useState({ nama: "", mulai: "", selesai: "", aktif: true });
+  const { sibuk, jalan } = useAksi();
+  return (
+    <div className="bento">
+      <section className="card span-4">
+        <h2 className="card-title">Tambah tahun pelajaran</h2>
+        <form
+          className="dialog-form"
+          style={{ marginTop: 12 }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void jalan(async () => {
+              await kirim({ aksi: "tahun-ajaran", ...f }, "Tahun pelajaran tersimpan.");
+              setF({ nama: "", mulai: "", selesai: "", aktif: true });
+            });
+          }}
+        >
+          <label className="field"><span>Nama</span><input className="input" value={f.nama} onChange={(e) => setF({ ...f, nama: e.target.value })} required placeholder="2026/2027" /></label>
+          <div className="grid-2">
+            <label className="field"><span>Mulai</span><input type="date" className="input" value={f.mulai} onChange={(e) => setF({ ...f, mulai: e.target.value })} required /></label>
+            <label className="field"><span>Selesai</span><input type="date" className="input" value={f.selesai} onChange={(e) => setF({ ...f, selesai: e.target.value })} required /></label>
+          </div>
+          <label className="cek"><input type="checkbox" checked={f.aktif} onChange={(e) => setF({ ...f, aktif: e.target.checked })} /> Jadikan tahun aktif</label>
+          <button type="submit" className="btn btn-primary" disabled={sibuk}>Simpan</button>
+        </form>
+      </section>
+      <section className="card span-8">
+        <h2 className="card-title">Daftar tahun pelajaran</h2>
+        <ul className="list-rapi">
+          {tahun.map((t) => (
+            <li key={t.id}>
+              <span><b>{t.nama}</b><span className="hint">{t.mulai} s.d. {t.selesai}</span></span>
+              {t.aktif ? (
+                <span className="st st-HADIR">Aktif</span>
+              ) : (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void jalan(() => kirim({ aksi: "tahun-ajaran", id: t.id, nama: t.nama, mulai: t.mulai, selesai: t.selesai, aktif: true }, `${t.nama} diaktifkan.`))}>
+                  Aktifkan
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {!tahun.length ? <p className="empty"><b>Belum ada tahun pelajaran</b>Tambahkan, atau impor dari Presta lama.</p> : null}
+      </section>
+    </div>
+  );
+}

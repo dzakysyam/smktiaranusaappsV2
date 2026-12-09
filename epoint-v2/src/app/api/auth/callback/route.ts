@@ -183,6 +183,7 @@ export async function GET(request: NextRequest) {
     name: displayName,
     nip: nipClaim,
     role: mappedRole,
+    auth: "sso",
   });
 
   const redirectTo = safeReturnPath(flow.returnTo);

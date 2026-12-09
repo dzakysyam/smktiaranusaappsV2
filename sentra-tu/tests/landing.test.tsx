@@ -23,7 +23,10 @@ test("beranda publik mengenalkan SENTRA dan menyediakan jalan masuk terpusat", (
   assert.match(html, /Masuk ke SENTRA/);
   assert.match(html, /Lihat alur kerja/);
   assert.match(html, /Alur kerja Tata Usaha/);
-  assert.match(html, /Data contoh/);
+  assert.doesNotMatch(html, /Data contoh|Contoh antrean loket|L-01/);
+  assert.doesNotMatch(html, /Hai, aku Sentra!/);
+  assert.match(html, /robot-backdrop/);
+  assert.doesNotMatch(html, /Robotz|ThreeDee/);
   assert.match(html, /href="\/masuk"/);
   assert.match(html, /href="#perjalanan"/);
   assert.doesNotMatch(html, /00 \//);
@@ -42,7 +45,7 @@ test("beranda menampilkan preview modul dan manfaat tanpa data sekolah", () => {
     else Object.assign(process.env, { NODE_ENV: previous });
   }
   for (const label of [
-    "Pratinjau data demo",
+    "Pratinjau lokal",
     "Surat keluar",
     "Laporan",
     "Keuangan siswa",
@@ -74,8 +77,8 @@ test("beranda produksi tidak mengiklankan preview lokal", () => {
 test("identitas resmi menggantikan placeholder di navbar dan halaman masuk", async () => {
   const shell = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
   const login = renderToStaticMarkup(await Masuk({ searchParams: Promise.resolve({}) }));
-  assert.match(shell, /branding\/sentra-logo\.png/);
-  assert.match(login, /%2Fbranding%2Fsentra-logo\.png/);
+  assert.match(shell, /branding\/sentra-logo\.webp/);
+  assert.match(login, /%2Fbranding%2Fsentra-logo\.webp/);
   assert.doesNotMatch(shell, /className="brand-mark"/);
   assert.doesNotMatch(login, /class="login-card-mark"/);
 });
@@ -99,7 +102,7 @@ test("ruang kerja memiliki navigasi nyata, identitas akun, dan logout", () => {
       createElement("p", null, "Daftar surat"),
     ),
   );
-  assert.match(html, /%2Fbranding%2Fsentra-logo\.png/);
+  assert.match(html, /%2Fbranding%2Fsentra-logo\.webp/);
   assert.match(html, /href="\/surat"/);
   assert.match(html, /href="\/dashboard"/);
   assert.match(html, /href="\/laporan"/);
@@ -148,22 +151,35 @@ test("keuangan belum memuat data sampai petugas mencari siswa", () => {
   assert.doesNotMatch(html, /Rp 0|contoh SISWA-0001/);
 });
 
-test("halaman masuk memakai tata letak SRIKANDI dengan input aktif dan opsi SSO Humanis", async () => {
-  const html = renderToStaticMarkup(
-    await Masuk({ searchParams: Promise.resolve({ returnTo: "/laporan" }) }),
-  );
-  assert.match(html, /Masuk ke akun/);
-  assert.match(html, /<form[^>]*class="srikandi-form"/);
-  assert.match(html, /name="identifier"/);
-  assert.match(html, /name="password"/);
-  assert.match(html, /Lihat Kata Sandi/);
-  assert.match(html, /Ketik kode verifikasi/);
-  assert.match(html, />Masuk</);
-  assert.match(html, /href="\/api\/auth\/login\?returnTo=%2Flaporan"/);
-  assert.doesNotMatch(html, /name="identifier"[^>]*disabled/);
-  assert.doesNotMatch(html, /name="password"[^>]*disabled/);
-  assert.doesNotMatch(html, /humanis_session/);
-  assert.doesNotMatch(html, /[—–]/);
+test("halaman masuk website bidang hanya menyediakan SSO Humanis, tanpa form kata sandi", async () => {
+  const saved = { issuer: process.env.OIDC_ISSUER, client: process.env.OIDC_CLIENT_ID, key: process.env.SESSION_KEY };
+  try {
+    process.env.OIDC_ISSUER = "http://localhost:3000";
+    process.env.OIDC_CLIENT_ID = "sentra-tu";
+    process.env.SESSION_KEY = "a".repeat(64);
+    const html = renderToStaticMarkup(
+      await Masuk({ searchParams: Promise.resolve({ returnTo: "/laporan" }) }),
+    );
+    assert.match(html, /Masuk ke akun/);
+    assert.doesNotMatch(html, /<form/);
+    assert.doesNotMatch(html, /name="identifier"|name="password"|type="password"/);
+    assert.doesNotMatch(html, /kode verifikasi/i);
+    assert.match(html, /sudah dinonaktifkan/);
+    assert.match(html, /href="\/api\/auth\/login\?returnTo=%2Flaporan"/);
+    assert.match(html, /Masuk lewat Humanis SSO/);
+    assert.doesNotMatch(html, /humanis_session/);
+    assert.doesNotMatch(html, /[—–]/);
+
+    delete process.env.OIDC_ISSUER;
+    const pending = renderToStaticMarkup(await Masuk({ searchParams: Promise.resolve({}) }));
+    assert.match(pending, /aria-disabled="true"/);
+    assert.match(pending, /tabindex="-1"/i);
+  } finally {
+    for (const [k, v] of [["OIDC_ISSUER", saved.issuer], ["OIDC_CLIENT_ID", saved.client], ["SESSION_KEY", saved.key]] as const) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });
 
 test("halaman masuk menawarkan preview lokal hanya saat development", async () => {
@@ -207,7 +223,8 @@ test("login tanpa penyedia OIDC yang lengkap gagal tertutup, bukan 500", async (
         body: JSON.stringify({ identifier: "9000000000000005", password: "secret" }),
       }),
     );
-    assert.equal(credResponse.status, 503);
+    assert.equal(credResponse.status, 410);
+    assert.match(String((await credResponse.json()).error), /SSO Humanis/);
   } finally {
     if (issuer === undefined) delete process.env.OIDC_ISSUER;
     else process.env.OIDC_ISSUER = issuer;
@@ -216,11 +233,11 @@ test("login tanpa penyedia OIDC yang lengkap gagal tertutup, bukan 500", async (
   }
 });
 
-test("beranda menampilkan 7 meja alur kerja TU, marquee ekosistem, cap TU, papan Data contoh, dan fallback robot statis", () => {
+test("beranda menampilkan 7 tahap alur kerja TU tanpa kata meja, marquee ekosistem, cap TU, latar robot, dan poster robot statis di footer", () => {
   const html = renderToStaticMarkup(createElement(Home));
   for (const expected of [
-    "Meja 01 / 07",
-    "Meja 07 / 07",
+    "01 / 07",
+    'id="tahap-07"',
     "Data murid",
     "Tarif",
     "Tagihan",
@@ -231,7 +248,6 @@ test("beranda menampilkan 7 meja alur kerja TU, marquee ekosistem, cap TU, papan
     "Diterima",
     "Lunas",
     "Tepat waktu",
-    "Data contoh",
     "Lihat alur kerja",
     "Masuk ke SENTRA",
     "Humanis Insight",
@@ -241,9 +257,12 @@ test("beranda menampilkan 7 meja alur kerja TU, marquee ekosistem, cap TU, papan
     "Tracer Study",
     "Presta",
     "sentra-robot-poster",
+    "robot-backdrop",
   ]) {
     assert.ok(html.includes(expected), `Teks atau elemen ${expected} tidak ditemukan`);
   }
+  assert.doesNotMatch(html, />[^<]*\bMeja\b|Lihat meja/i);
+
   assert.doesNotMatch(html, /\/media\/sentra-hero\.mp4/);
   assert.doesNotMatch(html, /[—–]/);
 });
@@ -341,4 +360,43 @@ test("teks UI publik dan operasional bebas em dash serta label operasional tidak
       assert.doesNotMatch(chunk, /[A-Za-z0-9)]\.\s*$/, `Teks UI diakhiri titik: "${chunk}"`);
     }
   }
+});
+
+test("footer landing memuat kontak resmi sekolah dan tombol daya berstatus", () => {
+  const html = renderToStaticMarkup(createElement(Home));
+  assert.ok(html.indexOf('id="ringkasan-akhir"') < html.indexOf("school-footer"));
+  for (const href of [
+    "tel:+622187916919",
+    "https://wa.me/6285182565755",
+    "mailto:info@smktiaranusa.sch.id",
+    "https://www.smktiaranusa.sch.id/",
+    "https://www.instagram.com/smktinus/",
+    "https://www.threads.com/@smktinus",
+    "https://www.tiktok.com/@smktinus",
+    "https://www.youtube.com/@smktiaranusa",
+  ]) {
+    assert.ok(html.includes(`href="${href}"`), `Tautan ${href} tidak ditemukan`);
+  }
+  assert.match(html, /SMK Tiara Nusa<\/span>/);
+  assert.match(html, /role="switch"[^>]*aria-checked="false"[^>]*aria-label="Mode malam"/);
+  assert.match(html, /theme-switch-thumb/);
+  // Ponsel: kontak dan media sosial punya ikon, nama tetap ada sebagai teks untuk pembaca layar
+  assert.equal((html.match(/class="school-footer-icon"/g) ?? []).length, 9);
+  assert.match(html, /school-footer-item is-static" title="Facebook: SMK Tiara Nusa"/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.doesNotMatch(html, /facebook\.com/);
+});
+
+test("dashboard membedakan sumber gagal dimuat dan menyediakan tombol coba lagi", () => {
+  const html = renderToStaticMarkup(
+    createElement(WorkOverview, {
+      letters: [],
+      reports: [],
+      sources: { work: "error", dates: "error", finance: "error" },
+    }),
+  );
+  assert.match(html, /Gagal dimuat/);
+  assert.match(html, /Coba lagi/);
+  assert.match(html, /Daftar pekerjaan gagal dimuat/);
+  assert.doesNotMatch(html, /Belum ada pekerjaan tercatat/);
 });

@@ -126,6 +126,17 @@ export class PrismaStore implements Store {
     });
   }
 
+  /** Tanggal perubahan terakhir surat dan laporan untuk Beranda (filter periode dan tren). */
+  async activityDates(): Promise<Record<string, { updatedAt: string }>> {
+    const [letters, reports] = await Promise.all([
+      this.db.outgoingLetter.findMany({ select: { id: true, updatedAt: true } }),
+      this.db.tuReport.findMany({ select: { id: true, updatedAt: true } }),
+    ]);
+    const out: Record<string, { updatedAt: string }> = {};
+    for (const row of [...letters, ...reports]) out[row.id] = { updatedAt: row.updatedAt.toISOString() };
+    return out;
+  }
+
   async saveVersion(x: Report) {
     await this.db.reportVersion.upsert({
       where: { reportId_number: { reportId: x.id, number: x.version } },

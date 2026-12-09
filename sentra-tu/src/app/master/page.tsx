@@ -4,7 +4,6 @@ import { listStaffAssignments } from "@/lib/assignments";
 import { requireMasterDataActor } from "@/lib/page-guard";
 import { toClientActor } from "@/lib/public-dto";
 import { isTuHead } from "@/lib/roles";
-import { isDemoModeActive } from "@/lib/ui-labels";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +38,7 @@ export default async function MasterPage() {
   }));
 
   return (
-    <AppShell title="Data master" actor={toClientActor(actor)} isDemoMode={isDemoModeActive()}>
+    <AppShell title="Data master" actor={toClientActor(actor)}>
       <div className="module-stack">
         <div className="page-head">
           <div>

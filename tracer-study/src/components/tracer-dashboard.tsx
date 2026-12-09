@@ -1,8 +1,8 @@
 'use client';
 
+import { EkosistemMarquee } from "@/components/ekosistem-marquee";
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import {
   ACTIVITY_STATUSES,
@@ -12,7 +12,6 @@ import {
   type MetricRatio,
   type TracerActor,
   type TracerAggregateSummary,
-  type TracerRole,
 } from '@/lib/tracer-domain';
 
 function formatPercent(ratio: MetricRatio): string {
@@ -25,37 +24,14 @@ function formatPercent(ratio: MetricRatio): string {
 export function TracerLoginGate({
   humanisPortalUrl,
   oidcConfigured = true,
-  showDemoAccess = false,
 }: {
   humanisPortalUrl: string;
   oidcConfigured?: boolean;
-  showDemoAccess?: boolean;
 }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState(false);
   const [redirecting, setRedirecting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function loginAs(role: TracerRole) {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/v1/auth/session', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ role }),
-      });
-      if (!res.ok) {
-        setError('Gagal membuat sesi lokal.');
-        return;
-      }
-      router.refresh();
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
+    <>
     <main className="tracer-login-shell">
       <div className="tracer-login-wrap">
         <section className="tracer-login-card" aria-labelledby="tracer-login-title">
@@ -81,12 +57,6 @@ export function TracerLoginGate({
             </p>
           </header>
 
-          {error ? (
-            <div role="alert" className="alert-error">
-              {error}
-            </div>
-          ) : null}
-
           {oidcConfigured ? (
             <a
               href="/api/v1/auth/login"
@@ -106,39 +76,10 @@ export function TracerLoginGate({
             </div>
           )}
 
-          {showDemoAccess ? (
-            <div className="tracer-demo-section">
-              <div className="tracer-demo-divider">
-                <span>Akses cepat Mode Demo</span>
-              </div>
-              <div className="tracer-demo-grid">
-                <button
-                  type="button"
-                  className="tracer-demo-pill"
-                  disabled={busy}
-                  onClick={() => void loginAs('BK')}
-                >
-                  BK
-                </button>
-                <button
-                  type="button"
-                  className="tracer-demo-pill"
-                  disabled={busy}
-                  onClick={() => void loginAs('KEPALA_SEKOLAH')}
-                >
-                  Kepala Sekolah
-                </button>
-                <button
-                  type="button"
-                  className="tracer-demo-pill"
-                  disabled={busy}
-                  onClick={() => void loginAs('SISWA')}
-                >
-                  Siswa / Alumni
-                </button>
-              </div>
-            </div>
-          ) : null}
+          <p className="tracer-sso-only">
+            Masuk langsung di website ini sudah dinonaktifkan. Semua akun sekolah masuk lewat SSO
+            Humanis Insight, lalu diarahkan kembali ke Tracer Study
+          </p>
 
           <footer className="tracer-login-foot">
             <a href={`${humanisPortalUrl}/modul`} className="tracer-portal-link">
@@ -149,6 +90,8 @@ export function TracerLoginGate({
         </section>
       </div>
     </main>
+    <EkosistemMarquee aktif="alumni" />
+    </>
   );
 }
 

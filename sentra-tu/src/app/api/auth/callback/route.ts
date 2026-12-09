@@ -39,7 +39,7 @@ function forbiddenHtmlPage(): string {
 <body>
   <main>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px">
-      <img src="/branding/sentra-logo.png" alt="SENTRA Tata Usaha" style="margin:0" />
+      <img src="/branding/sentra-logo.webp" alt="SENTRA Tata Usaha" style="margin:0" />
       <img src="/models/sentra-robot-poster.svg" alt="" width="64" height="70" aria-hidden="true" style="height:70px;width:auto;margin:0" />
     </div>
     <div><span class="tag">HTTP 403 · Akses Ditolak</span></div>
@@ -103,6 +103,7 @@ export async function GET(req: NextRequest) {
       seal({
         actor: { subject: claims.sub, role, ...(displayName ? { displayName } : {}) },
         expires: Date.now() + 3_600_000,
+        auth: "sso",
       }),
       {
         httpOnly: true,
