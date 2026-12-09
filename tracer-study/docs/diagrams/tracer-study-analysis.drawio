@@ -1,0 +1,986 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mxfile host="app.diagrams.net" agent="5.0" pageGroups="1" pages="12">
+  <diagram id="ts-act-sso" name="Activity Diagram Landing Page &amp; Login SSO Humanis" group="Activity Diagram">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-act-sso-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=0;fontColor=#000000;" value="Activity Diagram Landing Page &amp; Login SSO&#xa;(Redirect Tracer Study &lt;-&gt; Humanis Insight)" vertex="1">
+          <mxGeometry height="45" width="340" x="120" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-frame" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=0;horizontalStack=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="820" width="860" x="120" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-lane-u" parent="ts-act-sso-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="User&#xa;(BK / Kepala Sekolah / Siswa)" vertex="1">
+          <mxGeometry height="820" width="280" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-lane-t" parent="ts-act-sso-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Sistem Tracer Study" vertex="1">
+          <mxGeometry height="820" width="290" x="280" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-lane-h" parent="ts-act-sso-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Humanis Insight (IdP SSO)" vertex="1">
+          <mxGeometry height="820" width="290" x="570" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-st" parent="ts-act-sso-lane-u" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="122" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-u1" parent="ts-act-sso-lane-u" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Membuka Landing Page&#xa;Tracer Study (/)" vertex="1">
+          <mxGeometry height="60" width="180" x="50" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-u2" parent="ts-act-sso-lane-u" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Klik Masuk via SSO&#xa;Humanis Insight" vertex="1">
+          <mxGeometry height="60" width="180" x="50" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-u3" parent="ts-act-sso-lane-u" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Login NIP/NISN di Humanis&#xa;(Jika Belum Ada Sesi)" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-u4" parent="ts-act-sso-lane-u" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Masuk Otomatis Sesuai Role&#xa;(Siswa: Biodata, BK/KS: Dashboard)" vertex="1">
+          <mxGeometry height="65" width="210" x="35" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-en" parent="ts-act-sso-lane-u" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#ff0000;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="122" y="745" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-t1" parent="ts-act-sso-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Tampilkan Landing Page &amp;&#xa;Ringkasan Agregat (Tanpa PII)" vertex="1">
+          <mxGeometry height="60" width="190" x="50" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-t2" parent="ts-act-sso-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Redirect ke&#xa;/api/v1/sso/tracer-study" vertex="1">
+          <mxGeometry height="60" width="180" x="55" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-t3" parent="ts-act-sso-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Verifikasi Token Handoff&#xa;(HMAC-SHA256 &amp; Exp 60 dtk)" vertex="1">
+          <mxGeometry height="65" width="190" x="50" y="525" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-t4" parent="ts-act-sso-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Terbitkan Cookie HttpOnly&#xa;tracer_session &amp; Redirect /" vertex="1">
+          <mxGeometry height="65" width="190" x="50" y="640" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-h1" parent="ts-act-sso-lane-h" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Cek Sesi Aktif&#xa;(Redirect /masuk?next=... jika kosong)" vertex="1">
+          <mxGeometry height="65" width="210" x="40" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-h2" parent="ts-act-sso-lane-h" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Validasi Kredensial, Mapping Role&#xa;&amp; Terbitkan Token Handoff SSO" vertex="1">
+          <mxGeometry height="65" width="210" x="40" y="420" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-e1" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-st" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-sso-u1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-e2" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-u1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-sso-t1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-e3" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-t1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-act-sso-u2" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="425" y="202" />
+              <mxPoint x="140" y="202" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-sso-e4" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-u2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-sso-t2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-e5" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-t2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-sso-h1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-e6" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-h1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="ts-act-sso-u3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="715" y="365" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-sso-e7" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-u3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" target="ts-act-sso-h2" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="140" y="452" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-sso-e8" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-h2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="ts-act-sso-t3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="715" y="557" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-sso-e9" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-t3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-sso-t4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-e10" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-t4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="ts-act-sso-u4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sso-e11" edge="1" parent="ts-act-sso-frame" source="ts-act-sso-u4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-sso-en" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-act-siswa" name="Activity Diagram Siswa (Biodata &amp; Formulir Tracer Study)" group="Activity Diagram">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-act-siswa-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=0;fontColor=#000000;" value="Activity Diagram Siswa / Alumni&#xa;(Pembaruan Biodata &amp; Status Karier Sendiri)" vertex="1">
+          <mxGeometry height="45" width="340" x="120" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-frame" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=0;horizontalStack=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="740" width="820" x="120" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-lane-s" parent="ts-act-siswa-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Siswa / Alumni" vertex="1">
+          <mxGeometry height="740" width="270" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-lane-t" parent="ts-act-siswa-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Sistem Tracer Study" vertex="1">
+          <mxGeometry height="740" width="280" x="270" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-lane-d" parent="ts-act-siswa-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Store / Database" vertex="1">
+          <mxGeometry height="740" width="270" x="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-st" parent="ts-act-siswa-lane-s" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-s1" parent="ts-act-siswa-lane-s" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Masuk sebagai Siswa (SSO)&#xa;atau Buka Tautan /update/[token]" vertex="1">
+          <mxGeometry height="60" width="190" x="40" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-s2" parent="ts-act-siswa-lane-s" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Mengisi Status Aktivitas,&#xa;Perusahaan/Kampus, Keselarasan&#xa;Jurusan &amp; Persetujuan (Consent)" vertex="1">
+          <mxGeometry height="75" width="200" x="35" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-s3" parent="ts-act-siswa-lane-s" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Melihat Konfirmasi&#xa;Menunggu Verifikasi BK" vertex="1">
+          <mxGeometry height="60" width="180" x="45" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-en" parent="ts-act-siswa-lane-s" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#ff0000;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="665" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-t1" parent="ts-act-siswa-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Batasi Akses Hanya ke&#xa;Biodata Milik Sendiri (RBAC)" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-t2" parent="ts-act-siswa-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Validasi Input Formulir&#xa;&amp; Cek Persetujuan Alumni" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="232" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-t3" parent="ts-act-siswa-lane-t" style="rhombus;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Valid?" vertex="1">
+          <mxGeometry height="70" width="90" x="95" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-t4" parent="ts-act-siswa-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Tandai Status:&#xa;BELUM_TERVERIFIKASI" vertex="1">
+          <mxGeometry height="60" width="180" x="50" y="560" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-d1" parent="ts-act-siswa-lane-d" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Simpan Pembaruan Biodata &amp;&#xa;Tambah Riwayat (FORM_ALUMNI)" vertex="1">
+          <mxGeometry height="65" width="200" x="35" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-e1" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-st" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-siswa-s1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-e2" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-s1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-siswa-t1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-e3" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-t1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-act-siswa-s2" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="202" />
+              <mxPoint x="135" y="202" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-siswa-e4" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-s2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-siswa-t2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-e5" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-t2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-siswa-t3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-e6" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-t3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=0.5;entryY=1;" target="ts-act-siswa-s2" value="Tidak">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="135" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-siswa-e7" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-t3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0.5;entryY=0;" target="ts-act-siswa-d1" value="Ya">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="370" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-siswa-e8" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="ts-act-siswa-t4" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="590" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-siswa-e9" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-t4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="ts-act-siswa-s3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-siswa-e10" edge="1" parent="ts-act-siswa-frame" source="ts-act-siswa-s3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-siswa-en" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-act-bk-verify" name="Activity Diagram BK (Sistem Verifikasi Alumni)" group="Activity Diagram">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-act-bk-verify-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=0;fontColor=#000000;" value="Activity Diagram BK&#xa;(Sistem Verifikasi &amp; Pemutakhiran Data Alumni)" vertex="1">
+          <mxGeometry height="45" width="340" x="120" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-frame" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=0;horizontalStack=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="750" width="820" x="120" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-lane-b" parent="ts-act-bk-verify-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Bimbingan Konseling (BK)" vertex="1">
+          <mxGeometry height="750" width="270" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-lane-t" parent="ts-act-bk-verify-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Sistem Tracer Study" vertex="1">
+          <mxGeometry height="750" width="280" x="270" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-lane-d" parent="ts-act-bk-verify-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Store / Database" vertex="1">
+          <mxGeometry height="750" width="270" x="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-st" parent="ts-act-bk-verify-lane-b" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-b1" parent="ts-act-bk-verify-lane-b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Membuka Halaman Sistem&#xa;Verifikasi BK (/verifikasi)" vertex="1">
+          <mxGeometry height="60" width="180" x="45" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-b2" parent="ts-act-bk-verify-lane-b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Filter Angkatan, Jurusan,&#xa;Status Verifikasi / Pencarian" vertex="1">
+          <mxGeometry height="60" width="190" x="40" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-b3" parent="ts-act-bk-verify-lane-b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Meninjau Isian Alumni &amp;&#xa;Klik Verifikasi / Ubah Kandidat" vertex="1">
+          <mxGeometry height="60" width="200" x="35" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-b4" parent="ts-act-bk-verify-lane-b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Melihat Status Berubah&#xa;Menjadi TERVERIFIKASI" vertex="1">
+          <mxGeometry height="60" width="180" x="45" y="575" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-en" parent="ts-act-bk-verify-lane-b" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#ff0000;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="675" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-t1" parent="ts-act-bk-verify-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Validasi Role BK di Server&#xa;(Tolak 403 untuk KS/Siswa)" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-t2" parent="ts-act-bk-verify-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Menampilkan Antrean Verifikasi&#xa;&amp; Riwayat Perubahan Alumni" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-t3" parent="ts-act-bk-verify-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Memproses Aksi Verifikasi&#xa;(PATCH /api/v1/alumni/[id]/verify)" vertex="1">
+          <mxGeometry height="60" width="200" x="40" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-t4" parent="ts-act-bk-verify-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Perbarui Statistik Agregat&#xa;untuk Dashboard &amp; Humanis" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="575" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-d1" parent="ts-act-bk-verify-lane-d" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Simpan Status TERVERIFIKASI,&#xa;verifiedBy, verifiedAt &amp;&#xa;Event VERIFIKASI_PETUGAS" vertex="1">
+          <mxGeometry height="70" width="200" x="35" y="450" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e1" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-st" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-bk-verify-b1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e2" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-b1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-bk-verify-t1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e3" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-t1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-act-bk-verify-b2" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="202" />
+              <mxPoint x="135" y="202" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e4" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-b2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-bk-verify-t2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e5" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-t2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-act-bk-verify-b3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="310" />
+              <mxPoint x="135" y="310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e6" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-b3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-bk-verify-t3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e7" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-t3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" target="ts-act-bk-verify-d1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="485" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e8" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="ts-act-bk-verify-t4" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="605" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e9" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-t4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="ts-act-bk-verify-b4" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-bk-verify-e10" edge="1" parent="ts-act-bk-verify-frame" source="ts-act-bk-verify-b4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-bk-verify-en" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-act-import" name="Activity Diagram BK (Impor Lulusan Resmi)" group="Activity Diagram">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-act-import-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=0;fontColor=#000000;" value="Activity Diagram BK&#xa;(Impor Daftar Lulusan Resmi &amp; Generate Token Unik)" vertex="1">
+          <mxGeometry height="45" width="340" x="120" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-frame" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=0;horizontalStack=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="730" width="820" x="120" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-lane-b" parent="ts-act-import-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Bimbingan Konseling (BK)" vertex="1">
+          <mxGeometry height="730" width="270" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-lane-t" parent="ts-act-import-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Sistem Tracer Study" vertex="1">
+          <mxGeometry height="730" width="280" x="270" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-lane-d" parent="ts-act-import-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Store / Database" vertex="1">
+          <mxGeometry height="730" width="270" x="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-st" parent="ts-act-import-lane-b" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-b1" parent="ts-act-import-lane-b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Membuka Halaman Impor&#xa;Lulusan Resmi (/impor)" vertex="1">
+          <mxGeometry height="60" width="180" x="45" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-b2" parent="ts-act-import-lane-b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Memasukkan Daftar Lulusan&#xa;(Nama, Angkatan, Jurusan)" vertex="1">
+          <mxGeometry height="60" width="190" x="40" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-b3" parent="ts-act-import-lane-b" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Menerima Ringkasan Impor &amp;&#xa;Tautan Unik per Alumni" vertex="1">
+          <mxGeometry height="60" width="190" x="40" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-en" parent="ts-act-import-lane-b" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#ff0000;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="655" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-t1" parent="ts-act-import-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Verifikasi Role BK di Server&#xa;(POST /api/v1/alumni/import)" vertex="1">
+          <mxGeometry height="60" width="200" x="40" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-t2" parent="ts-act-import-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Validasi Format Baris &amp;&#xa;Generate alumniId + updateToken" vertex="1">
+          <mxGeometry height="60" width="210" x="35" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-t3" parent="ts-act-import-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Inisialisasi Status:&#xa;BELUM_DIKETAHUI / BELUM_MERESPONS" vertex="1">
+          <mxGeometry height="65" width="220" x="30" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-t4" parent="ts-act-import-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Menampilkan Jumlah Lulusan&#xa;Berhasil Ditambahkan" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="555" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-d1" parent="ts-act-import-lane-d" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Simpan Record Alumni Baru&#xa;&amp; Riwayat IMPOR_SEKOLAH" vertex="1">
+          <mxGeometry height="60" width="190" x="40" y="445" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-e1" edge="1" parent="ts-act-import-frame" source="ts-act-import-st" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-import-b1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-e2" edge="1" parent="ts-act-import-frame" source="ts-act-import-b1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-import-t1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-e3" edge="1" parent="ts-act-import-frame" source="ts-act-import-t1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-act-import-b2" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="202" />
+              <mxPoint x="135" y="202" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-import-e4" edge="1" parent="ts-act-import-frame" source="ts-act-import-b2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-import-t2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-e5" edge="1" parent="ts-act-import-frame" source="ts-act-import-t2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-import-t3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-e6" edge="1" parent="ts-act-import-frame" source="ts-act-import-t3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" target="ts-act-import-d1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="475" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-import-e7" edge="1" parent="ts-act-import-frame" source="ts-act-import-d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="ts-act-import-t4" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="585" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-import-e8" edge="1" parent="ts-act-import-frame" source="ts-act-import-t4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="ts-act-import-b3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-import-e9" edge="1" parent="ts-act-import-frame" source="ts-act-import-b3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-import-en" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-act-ks" name="Activity Diagram Kepala Sekolah (Pantauan Baca Saja)" group="Activity Diagram">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-act-ks-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=0;fontColor=#000000;" value="Activity Diagram Kepala Sekolah&#xa;(Dashboard &amp; Pantau Verifikasi Mode Baca Saja)" vertex="1">
+          <mxGeometry height="45" width="340" x="120" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-frame" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=0;horizontalStack=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="660" width="820" x="120" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-lane-k" parent="ts-act-ks-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Kepala Sekolah" vertex="1">
+          <mxGeometry height="660" width="270" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-lane-t" parent="ts-act-ks-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Sistem Tracer Study" vertex="1">
+          <mxGeometry height="660" width="280" x="270" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-lane-d" parent="ts-act-ks-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Store / Database" vertex="1">
+          <mxGeometry height="660" width="270" x="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-st" parent="ts-act-ks-lane-k" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-k1" parent="ts-act-ks-lane-k" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Membuka Dashboard Tracer Study&#xa;(/) atau Pantau Verifikasi (/verifikasi)" vertex="1">
+          <mxGeometry height="65" width="200" x="35" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-k2" parent="ts-act-ks-lane-k" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Memilih Filter Angkatan&#xa;dan Program Keahlian" vertex="1">
+          <mxGeometry height="60" width="180" x="45" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-k3" parent="ts-act-ks-lane-k" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Melihat 4 Kartu KPI, Distribusi&#xa;Aktivitas &amp; Status Verifikasi&#xa;(Tanpa Tombol Ubah/Verifikasi)" vertex="1">
+          <mxGeometry height="75" width="200" x="35" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-en" parent="ts-act-ks-lane-k" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#ff0000;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="585" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-t1" parent="ts-act-ks-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Verifikasi Role KEPALA_SEKOLAH&#xa;(Mode Baca Saja / Read-Only)" vertex="1">
+          <mxGeometry height="65" width="200" x="40" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-t2" parent="ts-act-ks-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Menghitung Rasio (Pembilang /&#xa;Pembagi Eksplisit, Tanpa NaN)" vertex="1">
+          <mxGeometry height="60" width="200" x="40" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-t3" parent="ts-act-ks-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Menampilkan Statistik &amp; Daftar&#xa;Alumni (Tolak 403 Jika Mutasi)" vertex="1">
+          <mxGeometry height="65" width="200" x="40" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-d1" parent="ts-act-ks-lane-d" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Mengambil Data Alumni &amp;&#xa;Ringkasan Agregat Terfilter" vertex="1">
+          <mxGeometry height="60" width="190" x="40" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-e1" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-st" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-ks-k1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-e2" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-k1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-ks-t1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-e3" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-t1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-act-ks-k2" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="208" />
+              <mxPoint x="135" y="208" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-ks-e4" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-k2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-ks-t2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-e5" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-t2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" target="ts-act-ks-d1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="380" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-ks-e6" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="ts-act-ks-t3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="502" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-ks-e7" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-t3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="ts-act-ks-k3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-ks-e8" edge="1" parent="ts-act-ks-frame" source="ts-act-ks-k3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-ks-en" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-act-sync" name="Activity Diagram Integrasi Real-Time ke Humanis Insight" group="Activity Diagram">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-act-sync-title" parent="1" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=15;fontStyle=0;fontColor=#000000;" value="Activity Diagram Integrasi Real-Time&#xa;(Tracer Study -&gt; Dashboard Humanis Insight)" vertex="1">
+          <mxGeometry height="45" width="340" x="120" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-frame" parent="1" style="swimlane;childLayout=stackLayout;resizeParent=1;resizeParentMax=0;horizontal=1;startSize=0;horizontalStack=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;strokeWidth=1;" value="" vertex="1">
+          <mxGeometry height="650" width="820" x="120" y="85" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-lane-u" parent="ts-act-sync-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="BK / Kepala Sekolah&#xa;(di Humanis Insight)" vertex="1">
+          <mxGeometry height="650" width="270" x="0" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-lane-h" parent="ts-act-sync-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="Sistem Humanis Insight" vertex="1">
+          <mxGeometry height="650" width="280" x="270" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-lane-t" parent="ts-act-sync-frame" style="swimlane;html=1;startSize=40;whiteSpace=wrap;fillColor=none;strokeColor=#000000;fontStyle=1;fontSize=12;fontColor=#000000;" value="API Tracer Study&#xa;(/api/v1/summary)" vertex="1">
+          <mxGeometry height="650" width="270" x="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-st" parent="ts-act-sync-lane-u" style="ellipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-u1" parent="ts-act-sync-lane-u" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Membuka Dashboard Tracer&#xa;Study di Humanis (/modul/alumni)" vertex="1">
+          <mxGeometry height="65" width="200" x="35" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-u2" parent="ts-act-sync-lane-u" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Melihat Statistik Real-Time &amp;&#xa;Klik Buka Aplikasi Tracer Study" vertex="1">
+          <mxGeometry height="65" width="200" x="35" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-en" parent="ts-act-sync-lane-u" style="ellipse;shape=doubleEllipse;whiteSpace=wrap;html=1;aspect=fixed;fillColor=#000000;strokeColor=#ff0000;strokeWidth=1.5;" value="" vertex="1">
+          <mxGeometry height="36" width="36" x="117" y="575" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-h1" parent="ts-act-sync-lane-h" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Cek RBAC Server&#xa;(Hanya Kepsek, BK, Admin)" vertex="1">
+          <mxGeometry height="65" width="190" x="45" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-h2" parent="ts-act-sync-lane-h" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Proxy Request ke&#xa;TRACER_STUDY_API_URL" vertex="1">
+          <mxGeometry height="60" width="190" x="45" y="235" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-h3" parent="ts-act-sync-lane-h" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Render Grafik Keterserapan,&#xa;Keselarasan &amp; Status Verifikasi" vertex="1">
+          <mxGeometry height="65" width="200" x="40" y="465" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-t1" parent="ts-act-sync-lane-t" style="rounded=1;whiteSpace=wrap;html=1;arcSize=18;fillColor=#ffffff;strokeColor=#000000;fontSize=11;fontColor=#000000;" value="Hitung &amp; Kirim JSON Agregat&#xa;(Tanpa PII, Pembilang/Pembagi)" vertex="1">
+          <mxGeometry height="65" width="200" x="35" y="350" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-e1" edge="1" parent="ts-act-sync-frame" source="ts-act-sync-st" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-sync-u1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-e2" edge="1" parent="ts-act-sync-frame" source="ts-act-sync-u1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="ts-act-sync-h1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-e3" edge="1" parent="ts-act-sync-frame" source="ts-act-sync-h1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-sync-h2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-e4" edge="1" parent="ts-act-sync-frame" source="ts-act-sync-h2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" target="ts-act-sync-t1" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="410" y="382" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-sync-e5" edge="1" parent="ts-act-sync-frame" source="ts-act-sync-t1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=1;entryY=0.5;" target="ts-act-sync-h3" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="685" y="497" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ts-act-sync-e6" edge="1" parent="ts-act-sync-frame" source="ts-act-sync-h3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="ts-act-sync-u2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-act-sync-e7" edge="1" parent="ts-act-sync-frame" source="ts-act-sync-u2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=11;endArrow=classic;endFill=1;" target="ts-act-sync-en" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-nav-bk" name="Struktur Navigasi BK (Verifikator)" group="Struktur Navigasi">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-nav-bk-lp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Landing Page&#xa;Tracer Study (/)" vertex="1">
+          <mxGeometry height="60" width="140" x="420" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-sso" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Login via SSO&#xa;Humanis Insight" vertex="1">
+          <mxGeometry height="60" width="140" x="420" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-dash" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Dashboard Tracer&#xa;Study (/)" vertex="1">
+          <mxGeometry height="60" width="140" x="420" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-v" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Sistem Verifikasi&#xa;BK (/verifikasi)" vertex="1">
+          <mxGeometry height="60" width="140" x="140" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-i" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Impor Lulusan&#xa;Resmi (/impor)" vertex="1">
+          <mxGeometry height="60" width="140" x="330" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-h" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Buka di Humanis&#xa;Insight (/modul/alumni)" vertex="1">
+          <mxGeometry height="60" width="160" x="520" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-o" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Logout" vertex="1">
+          <mxGeometry height="60" width="140" x="720" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-e1" edge="1" parent="1" source="ts-nav-bk-lp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-bk-sso" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-e2" edge="1" parent="1" source="ts-nav-bk-sso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-bk-dash" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-e3" edge="1" parent="1" source="ts-nav-bk-dash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-bk-v" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-e4" edge="1" parent="1" source="ts-nav-bk-dash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-bk-i" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-e5" edge="1" parent="1" source="ts-nav-bk-dash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-bk-h" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-bk-e6" edge="1" parent="1" source="ts-nav-bk-dash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-bk-o" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-nav-ks" name="Struktur Navigasi Kepala Sekolah (Baca Saja)" group="Struktur Navigasi">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-nav-ks-lp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Landing Page&#xa;Tracer Study (/)" vertex="1">
+          <mxGeometry height="60" width="140" x="360" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-sso" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Login via SSO&#xa;Humanis Insight" vertex="1">
+          <mxGeometry height="60" width="140" x="360" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-dash" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Dashboard Tracer&#xa;Study (/)" vertex="1">
+          <mxGeometry height="60" width="140" x="360" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-v" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Pantau Verifikasi&#xa;(/verifikasi - Baca Saja)" vertex="1">
+          <mxGeometry height="60" width="165" x="150" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-h" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Buka di Humanis&#xa;Insight (/modul/alumni)" vertex="1">
+          <mxGeometry height="60" width="165" x="355" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-o" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Logout" vertex="1">
+          <mxGeometry height="60" width="140" x="560" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-e1" edge="1" parent="1" source="ts-nav-ks-lp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-ks-sso" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-e2" edge="1" parent="1" source="ts-nav-ks-sso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-ks-dash" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-e3" edge="1" parent="1" source="ts-nav-ks-dash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-ks-v" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-e4" edge="1" parent="1" source="ts-nav-ks-dash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-ks-h" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-ks-e5" edge="1" parent="1" source="ts-nav-ks-dash" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-ks-o" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-nav-siswa" name="Struktur Navigasi Siswa / Alumni" group="Struktur Navigasi">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-nav-siswa-lp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Landing Page&#xa;Tracer Study (/)" vertex="1">
+          <mxGeometry height="60" width="140" x="280" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-sso" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Login SSO Humanis&#xa;(NISN)" vertex="1">
+          <mxGeometry height="60" width="140" x="180" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-tok" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Tautan Unik&#xa;/update/[token]" vertex="1">
+          <mxGeometry height="60" width="140" x="390" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-bio" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Halaman Biodata &amp;&#xa;Formulir Tracer Study" vertex="1">
+          <mxGeometry height="60" width="170" x="270" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-o" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Logout" vertex="1">
+          <mxGeometry height="60" width="140" x="285" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-e1" edge="1" parent="1" source="ts-nav-siswa-lp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-siswa-sso" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-e2" edge="1" parent="1" source="ts-nav-siswa-lp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-siswa-tok" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-e3" edge="1" parent="1" source="ts-nav-siswa-sso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-siswa-bio" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-e4" edge="1" parent="1" source="ts-nav-siswa-tok" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-siswa-bio" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-siswa-e5" edge="1" parent="1" source="ts-nav-siswa-bio" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-siswa-o" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-nav-all" name="Struktur Navigasi Semua Role (Tracer Study)" group="Struktur Navigasi">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-nav-all-lp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Landing Page (/) &amp;&#xa;Halaman Masuk (/masuk)" vertex="1">
+          <mxGeometry height="60" width="180" x="380" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-sso" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Autentikasi SSO&#xa;Humanis Insight" vertex="1">
+          <mxGeometry height="60" width="140" x="400" y="130" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-r1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="BK (Verifikator)" vertex="1">
+          <mxGeometry height="60" width="140" x="110" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-r2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Kepala Sekolah&#xa;(Baca Saja)" vertex="1">
+          <mxGeometry height="60" width="140" x="400" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-r3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Siswa / Alumni" vertex="1">
+          <mxGeometry height="60" width="140" x="690" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-d1" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Dashboard,&#xa;Sistem Verifikasi BK,&#xa;Impor Lulusan Resmi,&#xa;Link Humanis" vertex="1">
+          <mxGeometry height="85" width="190" x="85" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-d2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Dashboard,&#xa;Pantau Verifikasi&#xa;(Read-Only),&#xa;Link Humanis" vertex="1">
+          <mxGeometry height="85" width="190" x="375" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-d3" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Biodata Sendiri &amp;&#xa;Formulir Tracer Study&#xa;(Tanpa Akses Daftar Alumni)" vertex="1">
+          <mxGeometry height="85" width="195" x="665" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-o" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=11;" value="Logout (Hapus Cookie tracer_session)" vertex="1">
+          <mxGeometry height="60" width="240" x="350" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e1" edge="1" parent="1" source="ts-nav-all-lp" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-sso" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e2" edge="1" parent="1" source="ts-nav-all-sso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-r1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e3" edge="1" parent="1" source="ts-nav-all-sso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-r2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e4" edge="1" parent="1" source="ts-nav-all-sso" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-r3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e5" edge="1" parent="1" source="ts-nav-all-r1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-d1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e6" edge="1" parent="1" source="ts-nav-all-r2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-d2" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e7" edge="1" parent="1" source="ts-nav-all-r3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-d3" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e8" edge="1" parent="1" source="ts-nav-all-d1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-o" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e9" edge="1" parent="1" source="ts-nav-all-d2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-o" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-nav-all-e10" edge="1" parent="1" source="ts-nav-all-d3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;endArrow=classic;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-nav-all-o" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-cls" name="Class Diagram">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-cls-actor" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="TracerActor" vertex="1">
+          <mxGeometry height="176" width="250" x="60" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-actor-a" parent="ts-cls-actor" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ id : String [PK]&#xa;+ displayName : String&#xa;+ role : TracerRole (BK|KS|SISWA)&#xa;+ alumniId : String?" vertex="1">
+          <mxGeometry height="88" width="250" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-actor-sep" parent="ts-cls-actor" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="8" width="250" y="118" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-actor-m" parent="ts-cls-actor" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ issueSessionToken()&#xa;+ verifySessionToken()" vertex="1">
+          <mxGeometry height="50" width="250" y="126" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-handoff" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="SsoHandoffToken" vertex="1">
+          <mxGeometry height="180" width="250" x="60" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-handoff-a" parent="ts-cls-handoff" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ sub : String&#xa;+ name : String&#xa;+ role : TracerRole&#xa;+ studentId : String?&#xa;+ exp : Number (60s)" vertex="1">
+          <mxGeometry height="106" width="250" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-handoff-sep" parent="ts-cls-handoff" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="8" width="250" y="136" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-handoff-m" parent="ts-cls-handoff" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ verifyHandoffToken()" vertex="1">
+          <mxGeometry height="36" width="250" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-alumni" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="AlumniRecord" vertex="1">
+          <mxGeometry height="356" width="280" x="430" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-alumni-a" parent="ts-cls-alumni" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ alumniId : String [PK]&#xa;+ fullName : String&#xa;+ graduationYear : Number&#xa;+ major : String&#xa;+ updateToken : String [UNIQUE]&#xa;+ activityStatus : ActivityStatus&#xa;+ verificationStatus : VerificationStatus&#xa;+ company / position : String?&#xa;+ campus / studyProgram : String?&#xa;+ majorRelevance : MajorRelevance&#xa;+ relevanceReason : String?&#xa;+ consentGiven / consentAt&#xa;+ verifiedBy / verifiedAt" vertex="1">
+          <mxGeometry height="250" width="280" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-alumni-sep" parent="ts-cls-alumni" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="8" width="280" y="280" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-alumni-m" parent="ts-cls-alumni" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ importGraduates()&#xa;+ submitOwnUpdate()&#xa;+ verifyByBk()" vertex="1">
+          <mxGeometry height="68" width="280" y="288" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-hist" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="AlumniChangeEvent" vertex="1">
+          <mxGeometry height="162" width="280" x="430" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-hist-a" parent="ts-cls-hist" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ at : DateTime&#xa;+ actor : String&#xa;+ source : Enum&#xa;+ summary : String" vertex="1">
+          <mxGeometry height="88" width="280" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-hist-sep" parent="ts-cls-hist" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="8" width="280" y="118" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-hist-m" parent="ts-cls-hist" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ appendHistory()" vertex="1">
+          <mxGeometry height="36" width="280" y="126" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-sum" parent="1" style="swimlane;fontStyle=1;align=center;verticalAlign=top;childLayout=stackLayout;horizontal=1;startSize=30;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=1;marginBottom=0;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;fontSize=12;" value="TracerAggregateSummary" vertex="1">
+          <mxGeometry height="284" width="270" x="830" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-sum-a" parent="ts-cls-sum" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ graduationYear : Number|ALL&#xa;+ major : String|ALL&#xa;+ totalGraduates : Number&#xa;+ respondedCount : Number&#xa;+ verifiedCount / unverifiedCount&#xa;+ unknownCount : Number&#xa;+ responseRate : MetricRatio&#xa;+ verificationRate : MetricRatio&#xa;+ activityDistribution : Record&#xa;+ relevanceDistribution : Record" vertex="1">
+          <mxGeometry height="196" width="270" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-sum-sep" parent="ts-cls-sum" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;spacingTop=-1;spacingLeft=3;spacingRight=3;rotatable=0;labelPosition=right;points=[];portConstraint=eastwest;strokeColor=#000000;" value="" vertex="1">
+          <mxGeometry height="8" width="270" y="226" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-sum-m" parent="ts-cls-sum" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontColor=#000000;fontSize=11;" value="+ computeSummary()&#xa;+ exportForHumanisApi()" vertex="1">
+          <mxGeometry height="50" width="270" y="234" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-r1" edge="1" parent="1" source="ts-cls-handoff" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;endArrow=open;endFill=0;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="ts-cls-actor" value="1..1 menerbitkan 1..1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-r2" edge="1" parent="1" source="ts-cls-actor" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;endArrow=open;endFill=0;exitX=1;exitY=0.5;entryX=0;entryY=0.25;" target="ts-cls-alumni" value="1..1 (BK/Siswa) mengelola/mengisi 0..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-r3" edge="1" parent="1" source="ts-cls-alumni" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;endArrow=open;endFill=0;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="ts-cls-hist" value="1..1 mencatat 1..*">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-cls-r4" edge="1" parent="1" source="ts-cls-alumni" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;fontColor=#000000;fontSize=10;endArrow=open;endFill=0;exitX=1;exitY=0.45;entryX=0;entryY=0.5;" target="ts-cls-sum" value="0..* diagregasi menjadi 1..1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ts-erd" name="ERD">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1169" pageHeight="827" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ts-erd-user" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="TracerUser (SSO)" vertex="1">
+          <mxGeometry height="60" width="160" x="160" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-alumni" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="AlumniRecord" vertex="1">
+          <mxGeometry height="60" width="150" x="680" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-hist" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="AlumniChangeEvent" vertex="1">
+          <mxGeometry height="60" width="180" x="665" y="700" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-sum" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=13;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="RingkasanAgregat&#xa;(API Humanis)" vertex="1">
+          <mxGeometry height="60" width="170" x="1200" y="320" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-r_ver" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="Memverifikasi /&#xa;Mengisi" vertex="1">
+          <mxGeometry height="64" width="120" x="440" y="318" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-r_his" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="Memiliki Riwayat" vertex="1">
+          <mxGeometry height="64" width="120" x="695" y="510" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-r_agg" parent="1" style="rhombus;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="Diagregasi ke" vertex="1">
+          <mxGeometry height="64" width="120" x="960" y="318" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_uid" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;u&gt;id&lt;/u&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="60" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_unm" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="display_name" vertex="1">
+          <mxGeometry height="40" width="110" x="185" y="175" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_url" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="role" vertex="1">
+          <mxGeometry height="40" width="110" x="310" y="195" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_aid" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;u&gt;alumni_id&lt;/u&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="510" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_anm" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="full_name" vertex="1">
+          <mxGeometry height="40" width="110" x="620" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_ayr" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="graduation_year" vertex="1">
+          <mxGeometry height="40" width="120" x="740" y="145" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_amj" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="major" vertex="1">
+          <mxGeometry height="40" width="110" x="865" y="180" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_ast" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="activity_status" vertex="1">
+          <mxGeometry height="40" width="120" x="500" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_avr" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="verification_status" vertex="1">
+          <mxGeometry height="40" width="130" x="865" y="435" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_atk" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="update_token" vertex="1">
+          <mxGeometry height="40" width="110" x="880" y="245" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_hat" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="&lt;u&gt;at&lt;/u&gt;" vertex="1">
+          <mxGeometry height="40" width="110" x="520" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_hac" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="actor / source" vertex="1">
+          <mxGeometry height="40" width="120" x="695" y="835" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_hsm" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="summary" vertex="1">
+          <mxGeometry height="40" width="110" x="870" y="820" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_stg" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="total_graduates" vertex="1">
+          <mxGeometry height="40" width="125" x="1230" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_srr" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="response_rate" vertex="1">
+          <mxGeometry height="40" width="120" x="1410" y="290" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-a_svr" parent="1" style="ellipse;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;fontColor=#000000;" value="verification_rate" vertex="1">
+          <mxGeometry height="40" width="125" x="1410" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l1" edge="1" parent="1" source="ts-erd-a_uid" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-user">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l2" edge="1" parent="1" source="ts-erd-a_unm" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-user">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l3" edge="1" parent="1" source="ts-erd-a_url" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-user">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l4" edge="1" parent="1" source="ts-erd-a_aid" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l5" edge="1" parent="1" source="ts-erd-a_anm" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l6" edge="1" parent="1" source="ts-erd-a_ayr" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l7" edge="1" parent="1" source="ts-erd-a_amj" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l8" edge="1" parent="1" source="ts-erd-a_ast" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l9" edge="1" parent="1" source="ts-erd-a_avr" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l10" edge="1" parent="1" source="ts-erd-a_atk" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l11" edge="1" parent="1" source="ts-erd-a_hat" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-hist">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l12" edge="1" parent="1" source="ts-erd-a_hac" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-hist">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l13" edge="1" parent="1" source="ts-erd-a_hsm" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-hist">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l14" edge="1" parent="1" source="ts-erd-a_stg" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l15" edge="1" parent="1" source="ts-erd-a_srr" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l16" edge="1" parent="1" source="ts-erd-a_svr" style="endArrow=none;html=1;strokeWidth=1.5;strokeColor=#000000;" target="ts-erd-sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l17" edge="1" parent="1" source="ts-erd-user" style="html=1;strokeWidth=1.5;strokeColor=#000000;startArrow=ERmandOne;startFill=0;endArrow=none;" target="ts-erd-r_ver">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l18" edge="1" parent="1" source="ts-erd-r_ver" style="html=1;strokeWidth=1.5;strokeColor=#000000;startArrow=none;endArrow=ERzeroToMany;endFill=0;" target="ts-erd-alumni">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l19" edge="1" parent="1" source="ts-erd-alumni" style="html=1;strokeWidth=1.5;strokeColor=#000000;startArrow=ERmandOne;startFill=0;endArrow=none;" target="ts-erd-r_his">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l20" edge="1" parent="1" source="ts-erd-r_his" style="html=1;strokeWidth=1.5;strokeColor=#000000;startArrow=none;endArrow=ERoneToMany;endFill=0;" target="ts-erd-hist">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l21" edge="1" parent="1" source="ts-erd-alumni" style="html=1;strokeWidth=1.5;strokeColor=#000000;startArrow=ERzeroToMany;startFill=0;endArrow=none;" target="ts-erd-r_agg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ts-erd-l22" edge="1" parent="1" source="ts-erd-r_agg" style="html=1;strokeWidth=1.5;strokeColor=#000000;startArrow=none;endArrow=ERmandOne;endFill=0;" target="ts-erd-sum">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

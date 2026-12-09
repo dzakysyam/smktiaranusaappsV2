@@ -37,6 +37,7 @@ export function VerificationView({
   const [editRelevance, setEditRelevance] = useState<MajorRelevance>('BELUM_DAPAT_DINILAI');
   const [editReason, setEditReason] = useState('');
   const [editCompany, setEditCompany] = useState('');
+  const [editPosition, setEditPosition] = useState('');
   const [editCampus, setEditCampus] = useState('');
 
   const isBk = actor.role === 'BK';
@@ -60,6 +61,7 @@ export function VerificationView({
         body: JSON.stringify({
           activityStatus: editActivity,
           company: editCompany || null,
+          position: editPosition || null,
           campus: editCampus || null,
           majorRelevance: editRelevance,
           relevanceReason: editReason,
@@ -166,8 +168,17 @@ export function VerificationView({
                   </td>
                   <td>
                     <div>{ACTIVITY_STATUS_LABELS[rec.activityStatus]}</div>
-                    {rec.company ? <div className="muted">{rec.company}</div> : null}
-                    {rec.campus ? <div className="muted">{rec.campus}</div> : null}
+                    {rec.activityStatus === 'WIRAUSAHA' ? (
+                      <>
+                        {rec.position ? <div className="muted">Usaha: {rec.position}</div> : null}
+                        {rec.company ? <div className="muted">Lokasi: {rec.company}</div> : null}
+                      </>
+                    ) : (
+                      <>
+                        {rec.company ? <div className="muted">{rec.company}</div> : null}
+                        {rec.campus ? <div className="muted">{rec.campus}</div> : null}
+                      </>
+                    )}
                   </td>
                   <td>
                     <span
@@ -214,6 +225,7 @@ export function VerificationView({
                         setEditRelevance(rec.majorRelevance);
                         setEditReason(rec.relevanceReason ?? '');
                         setEditCompany(rec.company ?? '');
+                        setEditPosition(rec.position ?? '');
                         setEditCampus(rec.campus ?? '');
                       }}
                     >
@@ -275,12 +287,26 @@ export function VerificationView({
                 </div>
 
                 <div className="field">
-                  <label htmlFor="v-comp">Perusahaan / Usaha</label>
+                  <label htmlFor="v-comp">
+                    {editActivity === 'WIRAUSAHA' ? 'Lokasi Usaha' : 'Tempat Kerja / Perusahaan'}
+                  </label>
                   <input
                     id="v-comp"
                     className="input"
                     value={editCompany}
                     onChange={(e) => setEditCompany(e.target.value)}
+                  />
+                </div>
+
+                <div className="field">
+                  <label htmlFor="v-pos">
+                    {editActivity === 'WIRAUSAHA' ? 'Jenis Usaha / Dagang' : 'Posisi / Jabatan'}
+                  </label>
+                  <input
+                    id="v-pos"
+                    className="input"
+                    value={editPosition}
+                    onChange={(e) => setEditPosition(e.target.value)}
                   />
                 </div>
 
@@ -340,8 +366,18 @@ export function VerificationView({
                 </div>
               </div>
               <div>
-                <div className="muted">Perusahaan / Kampus</div>
-                <div>{selected.company ?? selected.campus ?? 'Belum tersedia'}</div>
+                <div className="muted">
+                  {selected.activityStatus === 'WIRAUSAHA'
+                    ? 'Usaha & Lokasi'
+                    : 'Tempat Kerja / Kampus'}
+                </div>
+                <div>
+                  {selected.activityStatus === 'WIRAUSAHA'
+                    ? [selected.position, selected.company].filter(Boolean).join(' · ') ||
+                      'Belum tersedia'
+                    : [selected.company, selected.campus].filter(Boolean).join(' · ') ||
+                      'Belum tersedia'}
+                </div>
               </div>
               <div>
                 <div className="muted">Alasan Penilaian BK</div>

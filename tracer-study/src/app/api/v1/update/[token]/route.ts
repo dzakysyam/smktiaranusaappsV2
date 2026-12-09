@@ -1,16 +1,23 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { ACTIVITY_STATUSES } from '@/lib/tracer-domain';
+import { ACTIVITY_STATUSES, MAJOR_RELEVANCE_VALUES } from '@/lib/tracer-domain';
 import { getTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
 const AlumniUpdateSchema = z.object({
+  graduationYear: z.coerce
+    .number()
+    .int('Tahun lulus harus berupa angka tahun.')
+    .min(2005, 'Tahun lulus minimal 2005.')
+    .max(2035, 'Tahun lulus maksimal 2035.')
+    .optional(),
   activityStatus: z.enum(ACTIVITY_STATUSES),
   company: z.string().trim().max(140).optional().or(z.literal('')),
   position: z.string().trim().max(120).optional().or(z.literal('')),
   campus: z.string().trim().max(140).optional().or(z.literal('')),
   studyProgram: z.string().trim().max(120).optional().or(z.literal('')),
+  majorRelevance: z.enum(MAJOR_RELEVANCE_VALUES).optional(),
   profileUrl: z
     .string()
     .trim()
@@ -52,6 +59,7 @@ export async function GET(
       position: record.position,
       campus: record.campus,
       studyProgram: record.studyProgram,
+      majorRelevance: record.majorRelevance,
       profileUrl: record.profileUrl,
       consentGiven: record.consentGiven,
       updatedAt: record.updatedAt,
@@ -85,11 +93,13 @@ export async function POST(
   }
 
   const updated = getTracerStore().submitAlumniUpdate(token, {
+    graduationYear: parsed.data.graduationYear,
     activityStatus: parsed.data.activityStatus,
     company: parsed.data.company || null,
     position: parsed.data.position || null,
     campus: parsed.data.campus || null,
     studyProgram: parsed.data.studyProgram || null,
+    majorRelevance: parsed.data.majorRelevance,
     profileUrl: parsed.data.profileUrl || null,
     consentGiven: parsed.data.consentGiven,
   });
