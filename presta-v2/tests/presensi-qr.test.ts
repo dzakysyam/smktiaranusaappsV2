@@ -4,6 +4,7 @@ import { putuskanPindai, JADWAL_BAWAAN } from "../src/domain/presensi";
 import { bacaIsiQr, buatToken, dekripsiToken, enkripsiToken, hashToken, isiQr } from "../src/domain/token-qr";
 import { waktuSekolah } from "../src/domain/waktu";
 import {
+  aktivitasPindaiHariIni,
   buatPengajuan,
   cabutKartu,
   catatManual,
@@ -158,6 +159,71 @@ describe("kriteria penerimaan 1-3: pindai QR", () => {
     for (const a of [guru, sekretarisA, kepsek]) {
       await ditolak(pindai(store, a, { isi: qr.get(siswa[0]!.id)!, sesi: "MASUK" }, wib("06:40")), 403);
     }
+  });
+
+  it("menolak pindai pulang bila presensi masuk belum tercatat", async () => {
+    const { store, siswa, qr, piket } = await siapkan();
+    const res = await pindai(store, piket, { isi: qr.get(siswa[0]!.id)!, sesi: "PULANG" }, wib("14:15"));
+    assert.equal(res.ok, false);
+    assert.equal(!res.ok && res.kode, "BELUM_PRESENSI_MASUK");
+    assert.match(res.pesan, /Presensi masuk belum tercatat/);
+  });
+
+  it("pindai cadangan lewat NIS dan idempotencyKey bertahan saat diulang", async () => {
+    const { store, siswa, piket } = await siapkan();
+    const target = siswa[0]!;
+    const kunci = "kunci-coba-lagi-01";
+    const pertama = await pindai(store, piket, { nis: target.nis, sesi: "MASUK", idempotencyKey: kunci }, wib("06:45"));
+    const ulangKunci = await pindai(store, piket, { nis: target.nis, sesi: "MASUK", idempotencyKey: kunci }, wib("06:45"));
+    assert.deepEqual(ulangKunci, pertama);
+    assert.ok(pertama.ok && pertama.jenis === "TERCATAT" && pertama.metode === "NIS");
+
+    const gakAda = await pindai(store, piket, { nis: "999999999", sesi: "MASUK" }, wib("06:46"));
+    assert.equal(!gakAda.ok && gakAda.kode, "QR_TIDAK_DIKENAL");
+  });
+
+  it("pindai 20 siswa berurutan cepat tanpa salah catat atau tertukar dan ringkasan akurat", async () => {
+    const { store, admin, piket, kelasA } = await siapkan();
+    const tambahanQr: string[] = [];
+    for (let i = 1; i <= 20; i++) {
+      const nis = `202699${String(i).padStart(2, "0")}`;
+      const s = await simpanSiswa(store, admin, {
+        nis,
+        nama: `Siswa Antrean ${i}`,
+        jenisKelamin: i % 2 ? "L" : "P",
+        kelasId: kelasA.id,
+        status: "AKTIF",
+      });
+      await terbitkanKartu(store, admin, { siswaId: s.id, alasan: null }, wib("05:45"));
+      const cetak = await kartuUntukCetak(store, admin, { siswaId: s.id });
+      tambahanQr.push(cetak[0]!.isi!);
+    }
+
+    const hasilSemua = await Promise.all(
+      tambahanQr.map((isi, idx) =>
+        pindai(
+          store,
+          piket,
+          { isi, sesi: "MASUK", idempotencyKey: `antrean-masuk-${idx}` },
+          wib(idx >= 15 ? "07:08" : "06:42"),
+        ),
+      ),
+    );
+
+    assert.equal(hasilSemua.filter((h) => h.ok && h.jenis === "TERCATAT").length, 20);
+    const unikSiswa = new Set(hasilSemua.map((h) => h.siswa?.id));
+    assert.equal(unikSiswa.size, 20);
+
+    for (let idx = 0; idx < 5; idx++) {
+      const pulang = await pindai(store, piket, { isi: tambahanQr[idx]!, sesi: "PULANG" }, wib("14:10"));
+      assert.ok(pulang.ok && pulang.jenis === "TERCATAT" && pulang.sesi === "PULANG");
+    }
+
+    const aktivitas = await aktivitasPindaiHariIni(store, piket, wib("14:12"));
+    assert.equal(aktivitas.ringkas.hadir, 20);
+    assert.equal(aktivitas.ringkas.terlambat, 5);
+    assert.equal(aktivitas.ringkas.pulang, 5);
+    assert.ok(aktivitas.aktivitas.length <= 20 && aktivitas.aktivitas.length > 0);
   });
 });
 

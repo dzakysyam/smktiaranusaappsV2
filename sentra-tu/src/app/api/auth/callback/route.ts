@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as oidc from "openid-client";
-import { oidcConfig, roleFromClaims, safeReturn, seal, unseal } from "@/lib/auth";
+import { oidcConfig, roleFromClaims, safeReturn, seal, unseal, appOrigin, shouldUseSecureCookie } from "@/lib/auth";
 import { hasActiveVerifierAssignment } from "@/lib/assignments";
 
 type Flow = {
@@ -108,7 +108,7 @@ export async function GET(req: NextRequest) {
       {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: shouldUseSecureCookie(appOrigin()),
         maxAge: 3600,
         path: "/",
       },

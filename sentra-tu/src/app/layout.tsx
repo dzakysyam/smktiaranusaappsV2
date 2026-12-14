@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SmoothScrollProvider } from "./motion-system";
+import { NavbarLogoSticker } from "@/components/sticker-peel";
 import "./style.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -34,14 +34,24 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           </a>
           <header className="site-header">
             <div className="header-inner">
-              <Link className="brand" href="/" aria-label="SENTRA, kembali ke beranda">
-                <Image
-                  src="/branding/sentra-logo.webp"
-                  alt="SENTRA, Sistem Tata Usaha SMK Tiara Nusa One"
-                  width={137}
-                  height={45}
-                  priority
-                />
+              <Link
+                className="brand"
+                href="/"
+                aria-label="SENTRA, kembali ke beranda"
+                style={{ display: "inline-flex", alignItems: "center", gap: "10px", textDecoration: "none" }}
+              >
+                <NavbarLogoSticker size={42} />
+                <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
+                  <span style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
+                    SENTRA
+                  </span>
+                  <span style={{ fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#434b59" }}>
+                    Sistem Tata Usaha
+                  </span>
+                  <span style={{ fontSize: "0.62rem", fontWeight: 600, color: "#8c6d46" }}>
+                    SMK Tiara Nusa One
+                  </span>
+                </span>
               </Link>
               <nav className="header-nav" aria-label="Navigasi utama">
                 <Link href="/#perjalanan" className="header-nav-link">

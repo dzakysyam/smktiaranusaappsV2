@@ -28,7 +28,7 @@ export default async function DashboardPage({
     <EpointShell
       session={session}
       title="Dashboard Utama"
-      breadcrumb="E-Point V2 / Ikhtisar"
+      breadcrumb="E-Point / Ikhtisar"
     >
       <ReminderBanner />
       {params.denied === "1" && (

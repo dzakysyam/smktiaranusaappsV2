@@ -7,6 +7,7 @@ import { formatEpointRoleLabel, hasPermission } from "@/lib/rbac";
 import type { EpointSession } from "@/lib/session";
 import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
 import { ReminderBell } from "./report-reminder";
+import { NavbarLogoSticker } from "./sticker-peel";
 
 export function EpointShell({
   session,
@@ -45,10 +46,9 @@ export function EpointShell({
 
       <aside className={`app-sidebar${navOpen ? " is-open" : ""}`} aria-label="Menu utama E-Point">
         <Link href="/" className="sidebar-brand" onClick={() => setNavOpen(false)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-tiara-nusa.jpg" alt="Logo SMK Tiara Nusa One" width={38} height={38} />
+          <NavbarLogoSticker size={40} />
           <span>
-            <span className="sidebar-brand-title">E-Point V2</span>
+            <span className="sidebar-brand-title">E-Point</span>
             <span className="sidebar-brand-sub">SMK Tiara Nusa One</span>
           </span>
         </Link>

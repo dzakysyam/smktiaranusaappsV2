@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { TRACER_ROLE_LABELS, type TracerActor } from '@/lib/tracer-domain';
 import { AccountMenu, SidebarProfile, useProfileShell } from './profile-menu';
 import { ReminderBell } from './report-reminder';
+import { NavbarLogoSticker } from './sticker-peel';
 
 export function TracerShell({
   actor,
@@ -49,7 +50,7 @@ export function TracerShell({
 
       <aside className={`sidebar ${open ? 'sidebar-open' : ''}`} aria-label="Navigasi Tracer Study">
         <Link href="/" className="sidebar-brand" onClick={() => setOpen(false)}>
-          <span className="brand-mark">TS</span>
+          <NavbarLogoSticker size={40} />
           <div>
             <p className="brand-title">Tracer Study</p>
             <p className="brand-sub">SMK Tiara Nusa One</p>

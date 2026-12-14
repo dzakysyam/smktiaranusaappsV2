@@ -1,10 +1,8 @@
 /* Beranda publik PRESTA: struktur Presta lama (hero, fitur, alur, pengguna), dirapikan. */
 .beranda { min-height: 100vh; background: radial-gradient(90% 60% at 85% -10%, #dbeafe 0%, transparent 60%), radial-gradient(60% 40% at 0% 20%, #e0f2fe 0%, transparent 70%), var(--bg); overflow-x: clip; }
-.b-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px clamp(16px, 5vw, 64px); background: color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter: blur(14px) saturate(1.5); -webkit-backdrop-filter: blur(14px) saturate(1.5); border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
-.b-links { display: flex; gap: 26px; }
-.b-links a { text-decoration: none; font-weight: 600; color: var(--ink-soft); font-size: 14.5px; }
-.b-links a:hover { color: var(--blue); }
-@media (max-width: 720px) { .b-links { display: none; } }
+.b-nav { position: sticky; top: 0; z-index: 40; padding: 14px clamp(16px, 4vw, 48px) 8px; pointer-events: none; }
+.b-nav-inner { max-width: 1320px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+.b-nav-inner > * { pointer-events: auto; }
 
 .b-hero { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(28px, 6vw, 80px) clamp(16px, 5vw, 64px) clamp(36px, 6vw, 72px); max-width: 1320px; margin: 0 auto; }
 .b-eyebrow { margin: 0 0 10px; font-size: 12.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--blue-500); }
@@ -87,7 +85,7 @@
 @media (prefers-reduced-motion: reduce) { .b-phone, .b-float, .b-laser, .b-result { animation: none !important; } }
 
 /* Modul: bento grid dengan kartu kaca tipis di atas latar bercahaya lembut */
-.b-modul-wrap { position: relative; }
+.b-modul-wrap { position: relative; overflow-x: clip; }
 .b-modul-wrap::before {
   content: ""; position: absolute; inset: 40px -10vw 0; z-index: -1; pointer-events: none;
   background: radial-gradient(40% 50% at 15% 30%, rgba(59, 130, 246, .16), transparent 70%), radial-gradient(35% 45% at 85% 70%, rgba(14, 165, 233, .14), transparent 70%);

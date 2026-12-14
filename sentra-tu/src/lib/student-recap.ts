@@ -172,6 +172,8 @@ export type ArrearSummaryRow = {
   sppMonthsDue: number;
   sppArrears: number;
   kegiatanArrears: number;
+  totalBilled?: number;
+  totalPaid?: number;
   totalArrears: number;
 };
 
@@ -201,10 +203,14 @@ export function buildAllStudentsArrears(
     let sppArrears = 0;
     let sppMonthsDue = 0;
     let kegiatanArrears = 0;
+    let totalBilled = 0;
+    let totalPaid = 0;
 
     for (const c of entry.charges) {
       if (filter?.jenis && c.jenis !== filter.jenis) continue;
       if (filter?.tahunAjaran && c.tahunAjaran && c.tahunAjaran !== filter.tahunAjaran) continue;
+      totalBilled += c.amount;
+      totalPaid += c.paid;
       const rem = Math.max(0, c.amount - c.paid);
       if (rem <= 0) continue;
       if (c.jenis === "PANGKAL") pangkalArrears += rem;
@@ -232,6 +238,8 @@ export function buildAllStudentsArrears(
       sppMonthsDue,
       sppArrears,
       kegiatanArrears,
+      totalBilled,
+      totalPaid,
       totalArrears,
     });
   }
@@ -244,9 +252,11 @@ export function buildAllStudentsArrears(
       sppMonthsDue: acc.sppMonthsDue + r.sppMonthsDue,
       sppArrears: acc.sppArrears + r.sppArrears,
       kegiatanArrears: acc.kegiatanArrears + r.kegiatanArrears,
+      totalBilled: acc.totalBilled + (r.totalBilled ?? 0),
+      totalPaid: acc.totalPaid + (r.totalPaid ?? 0),
       totalArrears: acc.totalArrears + r.totalArrears,
     }),
-    { pangkalArrears: 0, sppMonthsDue: 0, sppArrears: 0, kegiatanArrears: 0, totalArrears: 0 },
+    { pangkalArrears: 0, sppMonthsDue: 0, sppArrears: 0, kegiatanArrears: 0, totalBilled: 0, totalPaid: 0, totalArrears: 0 },
   );
 
   return { rows, totals };

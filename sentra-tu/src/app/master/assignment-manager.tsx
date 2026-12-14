@@ -150,7 +150,7 @@ export function AssignmentManager({
                       {item.active && !item.revokedAt ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
-                  <td>{item.assignedBy === "seed-demo" ? "Data demo" : item.assignedBy}</td>
+                  <td>{item.assignedBy === "seed-demo" ? "Sistem" : item.assignedBy}</td>
                   <td>{item.note || "-"}</td>
                   <td className="num-col">{formatDateShort(item.createdAt)}</td>
                   {canEdit ? (

@@ -20,6 +20,7 @@ import {
   safeReturnPath,
   verifyRs256TokenWithJwks,
   type OidcFlowCookie,
+  shouldUseSecureCookie,
 } from '@/lib/oidc';
 
 export const dynamic = 'force-dynamic';
@@ -124,7 +125,7 @@ export async function GET(request: NextRequest) {
     res.cookies.set(TRACER_SESSION_COOKIE, sessionToken, {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: shouldUseSecureCookie(appOrigin),
       path: '/',
       maxAge: 28_800,
     });

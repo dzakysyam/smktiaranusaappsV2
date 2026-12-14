@@ -1,6 +1,6 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
-import { createPkcePair, safeReturnPath, type OidcFlowCookie } from '@/lib/oidc';
+import { createPkcePair, safeReturnPath, type OidcFlowCookie, shouldUseSecureCookie } from '@/lib/oidc';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     {
       httpOnly: true,
       sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
+      secure: shouldUseSecureCookie(appOrigin),
       maxAge: 300,
       path: '/api/v1/auth',
     },

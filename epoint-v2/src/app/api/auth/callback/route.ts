@@ -6,6 +6,7 @@ import {
   safeReturnPath,
   verifyRs256TokenWithJwks,
   type OidcFlowCookie,
+  shouldUseSecureCookie,
 } from "@/lib/oidc";
 import { mapOidcRolesToEpointRole } from "@/lib/rbac";
 import {
@@ -192,7 +193,7 @@ export async function GET(request: NextRequest) {
   response.cookies.set(SESSION_COOKIE_NAME, sessionCookie, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(oidc.origin),
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });

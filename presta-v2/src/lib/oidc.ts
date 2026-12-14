@@ -94,3 +94,23 @@ export function verifyRs256TokenWithJwks(
     return null;
   }
 }
+
+/**
+ * Flag `secure` cookie sesi/alur OIDC.
+ * Selalu aktif bila origin HTTPS. Di production hanya boleh nonaktif untuk origin
+ * loopback HTTP (menjalankan `next start` di mesin lokal); origin lain fail-closed.
+ */
+export function shouldUseSecureCookie(origin: string): boolean {
+  if (origin.startsWith("https://")) return true;
+  if (process.env.NODE_ENV !== "production") return false;
+  return !isLoopbackHttpOrigin(origin);
+}
+
+export function isLoopbackHttpOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+  } catch {
+    return false;
+  }
+}

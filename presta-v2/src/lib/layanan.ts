@@ -104,6 +104,7 @@ export type HasilPindai =
       ok: true;
       jenis: "TERCATAT" | "SUDAH_TERCATAT";
       sesi: Sesi;
+      metode: "QR" | "NIS";
       siswa: SiswaRingkas;
       jam: string;
       terlambat: boolean;
@@ -111,38 +112,122 @@ export type HasilPindai =
       pesan: string;
       catatan: string | null;
     }
-  | { ok: false; kode: KodeTolak; pesan: string; siswa: SiswaRingkas | null };
+  | { ok: false; kode: KodeTolak; metode: "QR" | "NIS"; pesan: string; siswa: SiswaRingkas | null };
+
+export type AktivitasPindaiItem = {
+  id: string;
+  pada: string;
+  jam: string;
+  nama: string;
+  nis: string | null;
+  kelas: string | null;
+  sesi: Sesi;
+  hasil: string;
+  terlambat: boolean;
+};
+
+export type AktivitasPindaiHariIni = {
+  tanggal: string;
+  labelTanggal: string;
+  jamServer: string;
+  hariEfektif: boolean;
+  keterangan: string | null;
+  jadwal: { masukMulai: string; batasMasuk: string; pulangMulai: string; pulangSelesai: string } | null;
+  totalSiswa: number;
+  ringkas: { hadir: number; terlambat: number; pulang: number };
+  aktivitas: AktivitasPindaiItem[];
+};
+
+const CACHE_IDEMPOTENSI = new WeakMap<PrestaStore, Map<string, { padaMs: number; janji: Promise<HasilPindai> }>>();
+
+function cacheIdempotensiStore(store: PrestaStore) {
+  let peta = CACHE_IDEMPOTENSI.get(store);
+  if (!peta) {
+    peta = new Map();
+    CACHE_IDEMPOTENSI.set(store, peta);
+  }
+  return peta;
+}
 
 async function ringkasSiswa(store: PrestaStore, s: Siswa): Promise<SiswaRingkas> {
   const k = s.kelasId ? await store.ambilKelas(s.kelasId) : null;
   return { id: s.id, nama: s.nama, nis: s.nis, kelas: k?.nama ?? null };
 }
 
-export async function pindai(store: PrestaStore, aktor: Aktor, input: { isi: string; sesi: Sesi }, now = new Date()): Promise<HasilPindai> {
+export async function pindai(
+  store: PrestaStore,
+  aktor: Aktor,
+  input: { isi?: string; nis?: string; sesi: Sesi; idempotencyKey?: string },
+  now = new Date(),
+): Promise<HasilPindai> {
   wajib(aktor, "pindai");
   if (input.sesi !== "MASUK" && input.sesi !== "PULANG") {
     throw new GalatLayanan(400, "SESI_TIDAK_VALID", "Sesi harus Masuk atau Pulang.");
   }
+  const kunciIdempoten = input.idempotencyKey?.trim();
+  if (kunciIdempoten) {
+    const cache = cacheIdempotensiStore(store);
+    const msSekarang = now.getTime();
+    for (const [k, v] of cache) {
+      if (msSekarang - v.padaMs > 120_000) cache.delete(k);
+    }
+    const ada = cache.get(kunciIdempoten);
+    if (ada) return ada.janji;
+    if (cache.size > 400) {
+      const pertama = cache.keys().next().value;
+      if (pertama) cache.delete(pertama);
+    }
+    const janji = jalankanPindai(store, aktor, input, now).catch((err) => {
+      cache.delete(kunciIdempoten);
+      throw err;
+    });
+    cache.set(kunciIdempoten, { padaMs: msSekarang, janji });
+    return janji;
+  }
+  return jalankanPindai(store, aktor, input, now);
+}
+
+async function jalankanPindai(
+  store: PrestaStore,
+  aktor: Aktor,
+  input: { isi?: string; nis?: string; sesi: Sesi },
+  now: Date,
+): Promise<HasilPindai> {
   const w = waktuSekolah(now);
   const pada = now.toISOString();
+  const nisInput = input.nis?.trim();
+  const metode: "QR" | "NIS" = nisInput ? "NIS" : "QR";
   const log = (hasil: string, siswaId: string | null, terlambat = false) =>
     store.tambahLogPindai({ pada, tanggal: w.tanggal, sesi: input.sesi, hasil, siswaId, terlambat, oleh: aktor.username });
 
-  const token = bacaIsiQr(String(input.isi ?? ""));
-  if (!token) {
-    await log("FORMAT_QR", null);
-    return { ok: false, kode: "FORMAT_QR", pesan: "QR ini bukan kartu presensi PRESTA.", siswa: null };
+  let siswa: Siswa | null = null;
+  let kartuDicabut = false;
+
+  if (nisInput) {
+    siswa = await store.ambilSiswaNis(nisInput);
+    if (!siswa) {
+      await log("QR_TIDAK_DIKENAL", null);
+      return { ok: false, kode: "QR_TIDAK_DIKENAL", metode, pesan: "Kartu siswa tidak dikenali atau sudah nonaktif.", siswa: null };
+    }
+  } else {
+    const token = bacaIsiQr(String(input.isi ?? ""));
+    if (!token) {
+      await log("FORMAT_QR", null);
+      return { ok: false, kode: "FORMAT_QR", metode, pesan: "QR ini bukan kartu presensi PRESTA.", siswa: null };
+    }
+    const kartu = await store.kartuDenganHash(hashToken(token));
+    if (!kartu) {
+      await log("QR_TIDAK_DIKENAL", null);
+      return { ok: false, kode: "QR_TIDAK_DIKENAL", metode, pesan: "Kartu siswa tidak dikenali atau sudah nonaktif.", siswa: null };
+    }
+    kartuDicabut = kartu.dicabutPada !== null;
+    siswa = await store.ambilSiswa(kartu.siswaId);
+    if (!siswa) {
+      await log("QR_TIDAK_DIKENAL", null);
+      return { ok: false, kode: "QR_TIDAK_DIKENAL", metode, pesan: "Data siswa untuk QR ini tidak ditemukan.", siswa: null };
+    }
   }
-  const kartu = await store.kartuDenganHash(hashToken(token));
-  if (!kartu) {
-    await log("QR_TIDAK_DIKENAL", null);
-    return { ok: false, kode: "QR_TIDAK_DIKENAL", pesan: "QR tidak terdaftar. Periksa kartu atau catat manual.", siswa: null };
-  }
-  const siswa = await store.ambilSiswa(kartu.siswaId);
-  if (!siswa) {
-    await log("QR_TIDAK_DIKENAL", null);
-    return { ok: false, kode: "QR_TIDAK_DIKENAL", pesan: "Data siswa untuk QR ini tidak ditemukan.", siswa: null };
-  }
+
   const ringkas = await ringkasSiswa(store, siswa);
   const { jadwal, libur } = await jadwalHari(store, w.tanggal);
   const catatan = await store.ambilPresensi(siswa.id, w.tanggal);
@@ -152,18 +237,20 @@ export async function pindai(store: PrestaStore, aktor: Aktor, input: { isi: str
     jadwal,
     libur,
     siswaAktif: siswa.status === "AKTIF",
-    kartuDicabut: kartu.dicabutPada !== null,
+    kartuDicabut,
     catatan,
   });
 
   if (keputusan.kind === "DITOLAK") {
     await log(keputusan.kode, siswa.id);
-    return { ok: false, kode: keputusan.kode, pesan: keputusan.pesan, siswa: ringkas };
+    return { ok: false, kode: keputusan.kode, metode, pesan: keputusan.pesan, siswa: ringkas };
   }
   if (keputusan.kind === "SUDAH_TERCATAT") {
     await log("SUDAH_TERCATAT", siswa.id, catatan?.terlambat ?? false);
-    return sudahTercatat(input.sesi, ringkas, keputusan.pada, catatan);
+    return sudahTercatat(input.sesi, metode, ringkas, keputusan.pada, catatan);
   }
+
+  const sumber = metode === "NIS" ? "MANUAL" : "QR";
 
   if (keputusan.kind === "CATAT_MASUK") {
     const tulis = await store.catatMasuk({
@@ -173,13 +260,13 @@ export async function pindai(store: PrestaStore, aktor: Aktor, input: { isi: str
       terlambat: keputusan.terlambat,
       menitTerlambat: keputusan.menitTerlambat,
       pada,
-      sumber: "QR",
+      sumber,
       oleh: aktor.username,
-      catatan: null,
+      catatan: metode === "NIS" ? "Pencatatan cepat via NIS di pemindai" : null,
     });
     if (tulis.hasil === "SUDAH") {
       await log("SUDAH_TERCATAT", siswa.id, tulis.catatan.terlambat);
-      return sudahTercatat("MASUK", ringkas, tulis.catatan.jamMasuk ?? pada, tulis.catatan);
+      return sudahTercatat("MASUK", metode, ringkas, tulis.catatan.jamMasuk ?? pada, tulis.catatan);
     }
     if (keputusan.statusSebelum && keputusan.statusSebelum !== "HADIR") {
       await store.tambahJejak({
@@ -196,16 +283,21 @@ export async function pindai(store: PrestaStore, aktor: Aktor, input: { isi: str
     }
     await log("TERCATAT", siswa.id, keputusan.terlambat);
     await antreKejadian(store, [{ jenis: keputusan.terlambat ? "TERLAMBAT" : "MASUK", siswaId: siswa.id, tanggal: w.tanggal, pada, menitTerlambat: keputusan.menitTerlambat }], undefined, now);
+    const bagianCatatan = [
+      keputusan.terlambat ? labelTerlambat(keputusan.menitTerlambat) : null,
+      keputusan.statusSebelum && keputusan.statusSebelum !== "HADIR" ? `Status ${LABEL_STATUS[keputusan.statusSebelum]} diganti Hadir` : null,
+    ].filter(Boolean);
     return {
       ok: true,
       jenis: "TERCATAT",
       sesi: "MASUK",
+      metode,
       siswa: ringkas,
       jam: jamWib(pada) ?? w.jam.slice(0, 5),
       terlambat: keputusan.terlambat,
       menitTerlambat: keputusan.menitTerlambat,
-      pesan: keputusan.terlambat ? labelTerlambat(keputusan.menitTerlambat) : "Hadir tepat waktu",
-      catatan: keputusan.statusSebelum && keputusan.statusSebelum !== "HADIR" ? `Status ${LABEL_STATUS[keputusan.statusSebelum]} diganti Hadir` : null,
+      pesan: "Presensi masuk tercatat",
+      catatan: bagianCatatan.length ? bagianCatatan.join(" · ") : null,
     };
   }
 
@@ -214,13 +306,13 @@ export async function pindai(store: PrestaStore, aktor: Aktor, input: { isi: str
     tanggal: w.tanggal,
     kelasId: siswa.kelasId,
     pada,
-    sumber: "QR",
+    sumber,
     oleh: aktor.username,
-    catatan: keputusan.tanpaMasuk ? "Pulang tanpa pindai masuk" : null,
+    catatan: metode === "NIS" ? "Pencatatan cepat via NIS di pemindai" : null,
   });
   if (tulis.hasil === "SUDAH") {
     await log("SUDAH_TERCATAT", siswa.id);
-    return sudahTercatat("PULANG", ringkas, tulis.catatan.jamPulang ?? pada, tulis.catatan);
+    return sudahTercatat("PULANG", metode, ringkas, tulis.catatan.jamPulang ?? pada, tulis.catatan);
   }
   await log("TERCATAT", siswa.id);
   await antreKejadian(store, [{ jenis: "PULANG", siswaId: siswa.id, tanggal: w.tanggal, pada }], undefined, now);
@@ -228,27 +320,84 @@ export async function pindai(store: PrestaStore, aktor: Aktor, input: { isi: str
     ok: true,
     jenis: "TERCATAT",
     sesi: "PULANG",
+    metode,
     siswa: ringkas,
     jam: jamWib(pada) ?? w.jam.slice(0, 5),
     terlambat: false,
     menitTerlambat: 0,
-    pesan: "Pulang tercatat",
-    catatan: keputusan.tanpaMasuk ? "Belum ada pindai masuk hari ini" : null,
+    pesan: "Presensi pulang tercatat",
+    catatan: null,
   };
 }
 
-function sudahTercatat(sesi: Sesi, siswa: SiswaRingkas, pada: string, c: Presensi | null): HasilPindai {
+function sudahTercatat(sesi: Sesi, metode: "QR" | "NIS", siswa: SiswaRingkas, pada: string, c: Presensi | null): HasilPindai {
   const jam = jamWib(pada) ?? "--:--";
   return {
     ok: true,
     jenis: "SUDAH_TERCATAT",
     sesi,
+    metode,
     siswa,
     jam,
     terlambat: sesi === "MASUK" ? (c?.terlambat ?? false) : false,
     menitTerlambat: sesi === "MASUK" ? (c?.menitTerlambat ?? 0) : 0,
-    pesan: `Sudah tercatat ${sesi === "MASUK" ? "masuk" : "pulang"} pukul ${jam}`,
-    catatan: null,
+    pesan: sesi === "MASUK" ? "Presensi masuk sudah tercatat" : "Presensi pulang sudah tercatat",
+    catatan: `Tercatat pukul ${jam} WIB`,
+  };
+}
+
+export async function aktivitasPindaiHariIni(store: PrestaStore, aktor: Aktor, now = new Date()): Promise<AktivitasPindaiHariIni> {
+  wajib(aktor, "pindai");
+  const w = waktuSekolah(now);
+  const [{ jadwal, libur }, siswa, kelas, presensi, log] = await Promise.all([
+    jadwalHari(store, w.tanggal),
+    store.daftarSiswa({ status: "AKTIF" }),
+    store.daftarKelas(),
+    store.daftarPresensi({ dari: w.tanggal, sampai: w.tanggal }),
+    store.daftarLogPindai({ tanggal: w.tanggal, batas: 20 }),
+  ]);
+  const petaSiswa = new Map(siswa.map((s) => [s.id, s]));
+  const idsHilang = log.map((l) => l.siswaId).filter((x): x is string => x !== null && !petaSiswa.has(x));
+  if (idsHilang.length) {
+    const ekstra = await store.daftarSiswa({ ids: idsHilang });
+    for (const s of ekstra) petaSiswa.set(s.id, s);
+  }
+  const petaKelas = new Map(kelas.map((k) => [k.id, k.nama]));
+  const presensiAktif = presensi.filter((p) => petaSiswa.has(p.siswaId));
+  const hadir = presensiAktif.filter((p) => p.status === "HADIR").length;
+  const terlambat = presensiAktif.filter((p) => p.status === "HADIR" && p.terlambat).length;
+  const pulang = presensiAktif.filter((p) => Boolean(p.jamPulang)).length;
+  const efektif = Boolean(jadwal?.aktif) && !libur;
+  return {
+    tanggal: w.tanggal,
+    labelTanggal: formatTanggalPanjang(w.tanggal),
+    jamServer: w.jam,
+    hariEfektif: efektif,
+    keterangan: libur ? `Hari ini libur: ${libur.keterangan}.` : !jadwal?.aktif ? "Tidak ada jadwal presensi hari ini." : null,
+    jadwal: jadwal?.aktif
+      ? {
+          masukMulai: jadwal.masukMulai,
+          batasMasuk: jadwal.batasMasuk,
+          pulangMulai: jadwal.pulangMulai,
+          pulangSelesai: jadwal.pulangSelesai,
+        }
+      : null,
+    totalSiswa: siswa.length,
+    ringkas: { hadir, terlambat, pulang },
+    aktivitas: log.map((l) => {
+      const s = l.siswaId ? petaSiswa.get(l.siswaId) : undefined;
+      return {
+        id: l.id,
+        pada: l.pada,
+        jam: jamWib(l.pada) ?? "",
+        nama: s?.nama ?? (l.hasil === "FORMAT_QR" ? "QR bukan kartu PRESTA" : "Kartu tidak dikenali"),
+        nis: s?.nis ?? null,
+        kelas: s?.kelasId ? (petaKelas.get(s.kelasId) ?? null) : null,
+        sesi: l.sesi,
+        hasil: l.hasil,
+        terlambat: l.terlambat,
+      };
+    }),
   };
 }
 

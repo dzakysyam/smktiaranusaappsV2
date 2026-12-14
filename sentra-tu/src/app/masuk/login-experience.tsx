@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { SentraRobot } from "@/components/robot/SentraRobot";
+import { NavbarLogoSticker } from "@/components/sticker-peel";
 
 type LoginExperienceProps = {
   loginHref: string;
@@ -45,14 +45,19 @@ export function LoginExperience({
 
         <div className="srikandi-split-body">
           <section className="srikandi-brand-col" aria-label="Identitas SENTRA">
-            <div className="srikandi-logo-wrap">
-              <Image
-                src="/branding/sentra-logo.webp"
-                alt="SENTRA, Sistem Tata Usaha SMK Tiara Nusa One"
-                width={220}
-                height={72}
-                priority
-              />
+            <div className="srikandi-logo-wrap" style={{ display: "inline-flex", alignItems: "center", gap: "12px" }}>
+              <NavbarLogoSticker size={52} />
+              <div style={{ display: "flex", flexDirection: "column", textAlign: "left", lineHeight: 1.15 }}>
+                <span style={{ fontSize: "1.35rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
+                  SENTRA
+                </span>
+                <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#434b59" }}>
+                  Sistem Tata Usaha
+                </span>
+                <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#8c6d46" }}>
+                  SMK Tiara Nusa One
+                </span>
+              </div>
             </div>
 
             <SentraRobot

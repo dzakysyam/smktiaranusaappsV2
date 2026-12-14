@@ -8,6 +8,7 @@ import type { ClientActor } from "@/lib/public-dto";
 import { ROLE_LABEL, isTuHead } from "@/lib/roles";
 import { formatActorName } from "@/lib/ui-labels";
 import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
+import { NavbarLogoSticker } from "@/components/sticker-peel";
 import { ReminderBell } from "./report-reminder";
 import {
   ChartBar,
@@ -146,21 +147,22 @@ export function AppShell({
             onClick={() => setDrawerOpen(false)}
           >
             {collapsed ? (
-              <Image
-                src="/branding/sentra-icon.webp"
-                alt="SENTRA"
-                width={36}
-                height={34}
-                priority
-              />
+              <NavbarLogoSticker size={38} />
             ) : (
-              <Image
-                src="/branding/sentra-logo.webp"
-                alt="SENTRA, Sistem Tata Usaha SMK Tiara Nusa One"
-                width={162}
-                height={53}
-                priority
-              />
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
+                <NavbarLogoSticker size={40} />
+                <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15, textAlign: "left" }}>
+                  <span style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
+                    SENTRA
+                  </span>
+                  <span style={{ fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.03em", textTransform: "uppercase", color: "#434b59" }}>
+                    Sistem Tata Usaha
+                  </span>
+                  <span style={{ fontSize: "0.6rem", fontWeight: 600, color: "#8c6d46" }}>
+                    SMK Tiara Nusa One
+                  </span>
+                </span>
+              </span>
             )}
           </Link>
           <button
@@ -197,9 +199,9 @@ export function AppShell({
 
         <div className="app-sidebar-meta">
           <p className="app-sidebar-note">
-            Surat masuk, disposisi, dan arsip menyusul setelah keputusan sekolah
+            Pembiayaan Pangkal (SPMB), SPP, Kegiatan &amp; Laporan Keuangan Murid
           </p>
-          <p className="app-sidebar-foot">SENTRA Tata Usaha</p>
+          <p className="app-sidebar-foot">SENTRA Tata Usaha · SMK Tiara Nusa One</p>
         </div>
       </aside>
 

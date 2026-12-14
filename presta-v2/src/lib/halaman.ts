@@ -51,6 +51,7 @@ export async function siapkanHalaman(returnTo: string, izin: Izin = "lihat.ringk
     ...(staf ? [{ href: "/laporan", label: "Laporan", ikon: "laporan" as const, grup: "Laporan" }] : []),
     ...(punyaIzin(aktor, "analitik") ? [{ href: "/analitik", label: "Analitik", ikon: "analitik" as const, grup: "Laporan" }] : []),
     ...(punyaIzin(aktor, "pengaturan") ? [{ href: "/pengaturan", label: "Pengaturan", ikon: "pengaturan" as const, grup: "Sistem" }] : []),
+    { href: "/panduan", label: "Panduan", ikon: "panduan" as const, grup: "Sistem" },
   ];
   return { aktor, store, nav, peran: labelPeran(aktor), jamServer: w.jam, hariIni: w.tanggal };
 }

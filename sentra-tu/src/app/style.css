@@ -4843,9 +4843,11 @@ body:has(.login-shell) .site-footer {
   gap: 8px;
 }
 
-.sentra-robot-trigger {
-  background: transparent;
-  border: 0;
+.sentra-robot-trigger,
+button.sentra-robot-trigger {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
   padding: 4px;
   cursor: pointer;
   border-radius: 14px;
@@ -4853,6 +4855,15 @@ body:has(.login-shell) .site-footer {
   align-items: center;
   justify-content: center;
   touch-action: manipulation;
+}
+
+.sentra-robot-trigger:hover,
+button.sentra-robot-trigger:hover,
+.sentra-robot-trigger:active,
+button.sentra-robot-trigger:active {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
 .sentra-robot-trigger:focus-visible {
@@ -4959,12 +4970,15 @@ body:has(.login-shell) .site-footer {
 }
 
 /* Robot statis pada halaman kerja (empty state, kwitansi, 404) */
+.dt-state.dt-state-with-robot,
 .dt-state-with-robot {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 16px;
-  text-align: left;
-  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  padding: 2rem 1.25rem;
 }
 
 .receipt-box-with-robot {
@@ -5400,7 +5414,7 @@ body:has(.login-shell) .site-footer {
     background: rgba(248, 243, 232, 0.88);
     border-radius: 16px;
     padding: 14px;
-    margin-inline: -14px;
+    margin-inline: 0;
   }
   /* Daftar ringkasan berisi teks panjang: latar hampir penuh supaya robot di belakang tidak mengganggu bacaan */
   .sentra-summary-list {
@@ -5806,4 +5820,22 @@ body:has(.login-shell) .site-footer {
     overflow-wrap: break-word;
   }
   h1, h2, h3, h4, h5, h6 { -webkit-hyphens: manual; hyphens: manual; }
+}
+
+
+/* Kursor jari (pointer) pada elemen klik/navigasi dan cegah I-beam pada teks non-input */
+body, h1, h2, h3, h4, h5, h6, p, span, li, dt, dd, th, td, div {
+  cursor: default;
+}
+a, a *, button, button *, summary, summary *, select, label[for],
+[role="button"], [role="button"] *, [role="tab"], [role="tab"] *,
+[role="menuitem"], [role="menuitem"] *, nav a, nav a *, aside a, aside a * {
+  cursor: pointer !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input, textarea, [contenteditable="true"] {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
 }

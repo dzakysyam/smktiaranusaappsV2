@@ -435,7 +435,7 @@ export async function buildStudentTemplateWorkbook(): Promise<Buffer> {
   ]);
   ws.addRow([
     "20269001",
-    "Contoh Nama Murid (Data Demo)",
+    "Contoh Nama Murid",
     "L",
     2026,
     "TJKT",

@@ -21,6 +21,8 @@ export function TunggakanPanel({
     sppMonthsDue: number;
     sppArrears: number;
     kegiatanArrears: number;
+    totalBilled?: number;
+    totalPaid?: number;
     totalArrears: number;
   };
 }) {
@@ -101,7 +103,7 @@ export function TunggakanPanel({
       },
       {
         key: "pangkal",
-        label: "Pangkal",
+        label: "Biaya SPMB",
         priority: 3,
         align: "right",
         sortValue: r => r.pangkalArrears,
@@ -121,11 +123,19 @@ export function TunggakanPanel({
       },
       {
         key: "kegiatan",
-        label: "Kegiatan",
+        label: "Biaya Tahunan",
         priority: 3,
         align: "right",
         sortValue: r => r.kegiatanArrears,
         render: r => <span className="num-col">{formatRupiah(r.kegiatanArrears)}</span>,
+      },
+      {
+        key: "paid",
+        label: "Total pembayaran",
+        priority: 2,
+        align: "right",
+        sortValue: r => r.totalPaid ?? 0,
+        render: r => <span className="num-col">{formatRupiah(r.totalPaid ?? 0)}</span>,
       },
       {
         key: "total",
@@ -218,7 +228,11 @@ export function TunggakanPanel({
           </div>
           <div className="metric-hero-support">
             <div className="metric-support-item">
-              <span className="metric-label">Pangkal</span>
+              <span className="metric-label">Total pembayaran</span>
+              <strong className="metric-figure-md num-col">{formatRupiah(totals.totalPaid ?? 0)}</strong>
+            </div>
+            <div className="metric-support-item">
+              <span className="metric-label">Biaya SPMB</span>
               <strong className="metric-figure-md num-col">{formatRupiah(totals.pangkalArrears)}</strong>
             </div>
             <div className="metric-support-item">
@@ -227,11 +241,11 @@ export function TunggakanPanel({
               <span className="metric-hint">
                 {totals.sppMonthsDue > 0
                   ? `${totals.sppMonthsDue} bulan dari ${sppStudentsCount} murid`
-                  : "Belum ada tunggakan SPP"}
+                  : "Belum ada kekurangan SPP"}
               </span>
             </div>
             <div className="metric-support-item">
-              <span className="metric-label">Kegiatan</span>
+              <span className="metric-label">Biaya Tahunan</span>
               <strong className="metric-figure-md num-col">{formatRupiah(totals.kegiatanArrears)}</strong>
             </div>
           </div>
@@ -242,9 +256,9 @@ export function TunggakanPanel({
             Pembiayaan
             <select value={jenis} onChange={e => setJenis(e.target.value)}>
               <option value="">Semua pembiayaan</option>
-              <option value="PANGKAL">Pangkal</option>
+              <option value="PANGKAL">Biaya SPMB</option>
               <option value="SPP">SPP</option>
-              <option value="KEGIATAN">Kegiatan</option>
+              <option value="KEGIATAN">Biaya Tahunan</option>
             </select>
           </label>
           <label className="field-sm">

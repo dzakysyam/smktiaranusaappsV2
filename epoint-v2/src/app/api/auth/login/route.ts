@@ -5,6 +5,7 @@ import {
   readOidcConfig,
   safeReturnPath,
   type OidcFlowCookie,
+  shouldUseSecureCookie,
 } from "@/lib/oidc";
 import { OIDC_FLOW_COOKIE_NAME, signPayload } from "@/lib/session";
 
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
   const oidc = readOidcConfig();
   if (!oidc) {
     return NextResponse.json(
-      { error: "OIDC Humanis Insight belum dikonfigurasi pada server E-Point V2." },
+      { error: "OIDC Humanis Insight belum dikonfigurasi pada server E-Point." },
       { status: 503 },
     );
   }
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
   response.cookies.set(OIDC_FLOW_COOKIE_NAME, flowCookie, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(oidc.origin),
     path: "/",
     maxAge: 300,
   });

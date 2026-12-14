@@ -5,6 +5,7 @@ import {
   readOidcConfig,
   safeReturnPath,
   type OidcFlowCookie,
+  shouldUseSecureCookie,
 } from "@/lib/oidc";
 import { OIDC_FLOW_COOKIE_NAME, signPayload } from "@/lib/session";
 
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
   response.cookies.set(OIDC_FLOW_COOKIE_NAME, flowCookie, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(oidc.origin),
     path: "/",
     maxAge: 300,
   });

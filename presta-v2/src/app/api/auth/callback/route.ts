@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { normalisasiPeran, punyaIzin } from "@/domain/akses";
 import { aktorDariSesi, bolehMasuk } from "@/lib/aktor";
-import { readOidcConfig, safeReturnPath, verifyRs256TokenWithJwks, type OidcFlowCookie } from "@/lib/oidc";
+import { readOidcConfig, safeReturnPath, verifyRs256TokenWithJwks, type OidcFlowCookie, shouldUseSecureCookie } from "@/lib/oidc";
 import {
   createSessionCookieValue,
   OIDC_FLOW_COOKIE_NAME,
@@ -126,7 +126,7 @@ export async function GET(request: NextRequest) {
   response.cookies.set(SESSION_COOKIE_NAME, createSessionCookieValue(sesi), {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(oidc.origin),
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
   });

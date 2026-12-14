@@ -1027,3 +1027,21 @@ th {
   }
   h1, h2, h3, h4, h5, h6 { -webkit-hyphens: manual; hyphens: manual; }
 }
+
+
+/* Kursor jari (pointer) pada elemen klik/navigasi dan cegah I-beam pada teks non-input */
+body, h1, h2, h3, h4, h5, h6, p, span, li, dt, dd, th, td, div {
+  cursor: default;
+}
+a, a *, button, button *, summary, summary *, select, label[for],
+[role="button"], [role="button"] *, [role="tab"], [role="tab"] *,
+[role="menuitem"], [role="menuitem"] *, nav a, nav a *, aside a, aside a * {
+  cursor: pointer !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input, textarea, [contenteditable="true"] {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}

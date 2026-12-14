@@ -15,7 +15,7 @@ export default async function HalamanLaporan() {
   const kelas = (await store.daftarKelas()).filter((k) => boleh === null || boleh.includes(k.id)).map((k) => ({ id: k.id, nama: k.nama }));
   const awal = await laporan(store, aktor, { dari: awalBulan(hariIni), sampai: akhirBulan(hariIni) });
   return (
-    <PrestaShell nama={aktor.nama} peran={peran} nav={nav} judul="Laporan Presensi" sub="Harian, mingguan, bulanan, atau rentang bebas" jamServer={jamServer}>
+    <PrestaShell nama={aktor.nama} peran={peran} nav={nav} judul="Laporan Presensi" sub="Harian, mingguan, bulanan, semester, atau rentang bebas" jamServer={jamServer}>
       <Laporan awal={awal} kelas={kelas} bisaUnduh={punyaIzin(aktor, "laporan.unduh")} hariIni={hariIni} />
     </PrestaShell>
   );

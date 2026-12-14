@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { NavbarLogoSticker } from "./bits/sticker-peel";
 import {
   IkonAnalitik,
   IkonDasbor,
@@ -10,6 +11,7 @@ import {
   IkonKembali,
   IkonLaporan,
   IkonMenu,
+  IkonPanduan,
   IkonPengajuan,
   IkonPengaturan,
   IkonPanel,
@@ -35,6 +37,7 @@ const IKON = {
   laporan: IkonLaporan,
   analitik: IkonAnalitik,
   pengaturan: IkonPengaturan,
+  panduan: IkonPanduan,
   saya: IkonSaya,
 };
 
@@ -128,8 +131,7 @@ export function PrestaShell({
       <div className={`backdrop${buka ? " is-open" : ""}`} aria-hidden="true" onClick={() => setBuka(false)} />
       <aside className={`sidebar${buka ? " is-open" : ""}`} aria-label="Menu utama Presta">
         <Link href="/dasbor" className="brand" onClick={() => setBuka(false)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-tiara-nusa.jpg" alt="" width={40} height={40} />
+          <NavbarLogoSticker size={40} />
           <span>
             <span className="brand-title">PRESTA<b>.</b></span>
             <span className="brand-sub">Presensi QR · SMK Tiara Nusa One</span>

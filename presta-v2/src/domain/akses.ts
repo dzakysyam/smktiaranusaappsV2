@@ -96,22 +96,22 @@ export function punyaIzin(a: Aktor, izin: Izin): boolean {
     case "catat.manual":
     case "finalisasi":
     case "koreksi":
-      return a.admin || a.piket;
+      return a.admin || a.kepalaSekolah || a.piket;
     case "pengajuan.buat":
-      return a.admin || a.piket || a.waliKelasIds.length > 0 || a.sekretarisKelasId !== null;
+      return a.admin || a.kepalaSekolah || a.piket || a.waliKelasIds.length > 0 || a.sekretarisKelasId !== null;
     case "pengajuan.verifikasi":
-      return a.admin || a.waliKelasIds.length > 0;
+      return a.admin || a.kepalaSekolah || a.waliKelasIds.length > 0;
     case "siswa.kelola":
     case "kartu.kelola":
     case "pengaturan":
-      return a.admin;
+      return a.admin || a.kepalaSekolah;
     case "kartu.cetak":
-      return a.admin || a.waliKelasIds.length > 0;
+      return a.admin || a.kepalaSekolah || a.waliKelasIds.length > 0;
     case "laporan.unduh":
     case "analitik":
       return a.admin || a.kepalaSekolah || a.bk || a.piket || a.waliKelasIds.length > 0;
     case "kontak.kelola":
-      return a.admin || a.waliKelasIds.length > 0;
+      return a.admin || a.kepalaSekolah || a.waliKelasIds.length > 0;
   }
 }
 

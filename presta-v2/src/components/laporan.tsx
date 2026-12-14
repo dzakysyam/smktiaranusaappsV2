@@ -1,37 +1,48 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { laporan as fnLaporan } from "@/lib/layanan";
 import { akhirBulan, awalBulan, awalMinggu, geserTanggal } from "@/domain/waktu";
 import { Tren } from "./dasbor";
-import { IkonUnduh } from "./ikon";
+import { IkonCetak, IkonUnduh } from "./ikon";
 import { GlideSelect } from "./bits/glide-select";
 import { api, formatPersen, StatusPill, useToast } from "./ui";
 
 type Data = Awaited<ReturnType<typeof fnLaporan>>;
-type Jenis = "harian" | "mingguan" | "bulanan" | "rentang";
+type Jenis = "harian" | "mingguan" | "bulanan" | "semester" | "rentang";
+type SemesterTipe = "ganjil" | "genap";
 
-function rentang(jenis: Jenis, acuan: string, dari: string, sampai: string) {
+function rentang(jenis: Jenis, acuan: string, dari: string, sampai: string, semester: SemesterTipe, tahunAjaranMulai: number) {
   if (jenis === "harian") return { dari: acuan, sampai: acuan };
   if (jenis === "mingguan") {
     const m = awalMinggu(acuan);
     return { dari: m, sampai: geserTanggal(m, 6) };
   }
   if (jenis === "bulanan") return { dari: awalBulan(acuan), sampai: akhirBulan(acuan) };
+  if (jenis === "semester") {
+    return semester === "ganjil"
+      ? { dari: `${tahunAjaranMulai}-07-01`, sampai: `${tahunAjaranMulai}-12-31` }
+      : { dari: `${tahunAjaranMulai + 1}-01-01`, sampai: `${tahunAjaranMulai + 1}-06-30` };
+  }
   return { dari, sampai };
 }
 
 export function Laporan({ awal, kelas, bisaUnduh, hariIni }: { awal: Data; kelas: { id: string; nama: string }[]; bisaUnduh: boolean; hariIni: string }) {
   const toast = useToast();
+  const bulanIni = Number(hariIni.slice(5, 7));
+  const tahunIni = Number(hariIni.slice(0, 4));
   const [jenis, setJenis] = useState<Jenis>("bulanan");
   const [acuan, setAcuan] = useState(hariIni);
+  const [semester, setSemester] = useState<SemesterTipe>(bulanIni >= 7 ? "ganjil" : "genap");
+  const [tahunAjaranMulai, setTahunAjaranMulai] = useState<number>(bulanIni >= 7 ? tahunIni : tahunIni - 1);
   const [dari, setDari] = useState(awal.dari);
   const [sampai, setSampai] = useState(awal.sampai);
   const [kelasId, setKelasId] = useState("");
   const [status, setStatus] = useState("");
   const [data, setData] = useState(awal);
   const [memuat, setMemuat] = useState(false);
-  const r = useMemo(() => rentang(jenis, acuan, dari, sampai), [jenis, acuan, dari, sampai]);
+  const pertama = useRef(true);
+  const r = useMemo(() => rentang(jenis, acuan, dari, sampai, semester, tahunAjaranMulai), [jenis, acuan, dari, sampai, semester, tahunAjaranMulai]);
   const query = useMemo(() => {
     const q = new URLSearchParams({ dari: r.dari, sampai: r.sampai });
     if (kelasId) q.set("kelasId", kelasId);
@@ -51,11 +62,15 @@ export function Laporan({ awal, kelas, bisaUnduh, hariIni }: { awal: Data; kelas
   }, [query, toast]);
 
   useEffect(() => {
-    if (query === `dari=${awal.dari}&sampai=${awal.sampai}`) return;
+    if (pertama.current) {
+      pertama.current = false;
+      if (query === `dari=${awal.dari}&sampai=${awal.sampai}`) return;
+    }
     void muat();
   }, [muat, query, awal.dari, awal.sampai]);
 
   const t = data.total;
+  const pilihanTahun = [tahunIni - 2, tahunIni - 1, tahunIni];
   return (
     <>
       <section className="card reveal" aria-label="Saringan laporan">
@@ -66,13 +81,31 @@ export function Laporan({ awal, kelas, bisaUnduh, hariIni }: { awal: Data; kelas
               ariaLabel="Jenis laporan"
               value={jenis}
               onChange={setJenis}
-              options={(["harian", "mingguan", "bulanan", "rentang"] as Jenis[]).map((j) => ({ value: j, label: j[0]!.toUpperCase() + j.slice(1) }))}
+              options={(["harian", "mingguan", "bulanan", "semester", "rentang"] as Jenis[]).map((j) => ({ value: j, label: j[0]!.toUpperCase() + j.slice(1) }))}
             />
           </div>
           {jenis === "rentang" ? (
             <>
               <label className="field"><span>Dari</span><input type="date" className="input" value={dari} max={sampai} onChange={(e) => e.target.value && setDari(e.target.value)} /></label>
               <label className="field"><span>Sampai</span><input type="date" className="input" value={sampai} min={dari} onChange={(e) => e.target.value && setSampai(e.target.value)} /></label>
+            </>
+          ) : jenis === "semester" ? (
+            <>
+              <label className="field">
+                <span>Semester</span>
+                <select className="select" value={semester} onChange={(e) => setSemester(e.target.value as SemesterTipe)}>
+                  <option value="ganjil">Ganjil (Jul - Des)</option>
+                  <option value="genap">Genap (Jan - Jun)</option>
+                </select>
+              </label>
+              <label className="field">
+                <span>Tahun ajaran</span>
+                <select className="select" value={tahunAjaranMulai} onChange={(e) => setTahunAjaranMulai(Number(e.target.value))}>
+                  {pilihanTahun.map((th) => (
+                    <option key={th} value={th}>{th}/{th + 1}</option>
+                  ))}
+                </select>
+              </label>
             </>
           ) : (
             <label className="field">
@@ -102,20 +135,28 @@ export function Laporan({ awal, kelas, bisaUnduh, hariIni }: { awal: Data; kelas
         </div>
         <div className="toolbar" style={{ marginTop: 12 }}>
           <span className="chip">{r.dari === r.sampai ? r.dari : `${r.dari} s.d. ${r.sampai}`} · {data.hariEfektif.length} hari efektif</span>
-          {memuat ? <span className="hint">Memuat…</span> : null}
-          {bisaUnduh ? (
-            <span style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
-              <a className="btn btn-secondary" href={`/api/v1/laporan?${query}&format=csv&jenis=rekap`}>
-                <IkonUnduh size={18} /> Unduh rekap (CSV)
-              </a>
-              {status ? (
-                <a className="btn btn-secondary" href={`/api/v1/laporan?${query}&format=csv&jenis=rincian`}>
-                  <IkonUnduh size={18} /> Unduh rincian
+          {memuat ? <span className="hint">Memuat...</span> : null}
+          <span style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              <IkonCetak size={18} /> Cetak / PDF
+            </button>
+            {bisaUnduh ? (
+              <>
+                <a className="btn btn-secondary" href={`/api/v1/laporan?${query}&format=csv&jenis=rekap`}>
+                  <IkonUnduh size={18} /> Unduh rekap (CSV)
                 </a>
-              ) : null}
-            </span>
-          ) : null}
+                {status ? (
+                  <a className="btn btn-secondary" href={`/api/v1/laporan?${query}&format=csv&jenis=rincian`}>
+                    <IkonUnduh size={18} /> Unduh rincian
+                  </a>
+                ) : null}
+              </>
+            ) : null}
+          </span>
         </div>
+        <p className="hint" style={{ marginTop: 10, marginBottom: 0 }}>
+          Keterangan: Siswa dengan atribut Terlambat tetap dihitung sebagai Hadir (datang melewati batas jam masuk).
+        </p>
       </section>
 
       <section className="bento reveal" aria-label="Ringkasan">

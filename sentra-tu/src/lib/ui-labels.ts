@@ -9,7 +9,7 @@ export const FINANCE_TERM_MAP = {
   billed: {
     uiLabel: "Tagihan",
     officialTerm: "Ditagihkan",
-    definition: "Total nominal tagihan jatuh pada periode terpilih (SPP menurut bulan tagihan; Pangkal dan Kegiatan menurut tahun ajaran tagihan)",
+    definition: "Total nominal tagihan jatuh pada periode terpilih (SPP menurut bulan tagihan; Biaya SPMB dan Biaya Tahunan menurut tahun ajaran tagihan)",
   },
   received: {
     uiLabel: "Sudah dibayar",
@@ -23,7 +23,7 @@ export const FINANCE_TERM_MAP = {
     definition: "Total uang masuk berdasarkan tanggal pembayaran di rentang periode terpilih untuk tagihan periode mana pun",
   },
   arrears: {
-    uiLabel: "Sisa tunggakan",
+    uiLabel: "Kekurangan biaya",
     officialTerm: "Tunggakan",
     definition: "Selisih antara total tagihan dan pembayaran diterima yang belum lunas",
   },
@@ -59,9 +59,9 @@ export const PAYMENT_STATUS_LABEL: Record<string, string> = {
 
 export const JENIS_LABEL: Record<string, string> = {
   ALL: "Semua pembiayaan",
-  PANGKAL: "Pangkal",
+  PANGKAL: "Biaya SPMB",
   SPP: "SPP",
-  KEGIATAN: "Kegiatan",
+  KEGIATAN: "Biaya Tahunan",
 };
 
 const BULAN_PENDEK = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];

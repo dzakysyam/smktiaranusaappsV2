@@ -118,3 +118,6 @@ export const IkonPanel = (p: P) => (
 export const IkonSaya = (p: P) => (
   <Ikon {...p}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5" /></Ikon>
 );
+export const IkonPanduan = (p: P) => (
+  <Ikon {...p}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21Z" /><path d="M8 7h8M8 11h8M4 19.5V5.5" /></Ikon>
+);

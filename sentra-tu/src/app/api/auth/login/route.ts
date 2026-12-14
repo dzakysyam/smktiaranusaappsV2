@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as oidc from "openid-client";
-import { oidcConfig, oidcRedirect, safeReturn, seal } from "@/lib/auth";
+import { oidcConfig, oidcRedirect, safeReturn, seal, appOrigin, shouldUseSecureCookie } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   if (!process.env.OIDC_ISSUER || !process.env.OIDC_CLIENT_ID || !process.env.SESSION_KEY) {
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
       {
         httpOnly: true,
         sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
+        secure: shouldUseSecureCookie(appOrigin()),
         maxAge: 300,
         path: "/api/auth",
       },

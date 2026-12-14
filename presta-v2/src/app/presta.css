@@ -604,3 +604,21 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
 }
 @media (max-width: 1023px) { .ringkas-btn { display: none; } .sidebar { background: #fff; } }
 .hero-band { background: radial-gradient(90% 120% at 100% 0%, rgba(37, 99, 235, .35) 0%, transparent 55%), linear-gradient(150deg, #18181b 0%, #27272a 100%); box-shadow: none; }
+
+
+/* Kursor jari (pointer) pada elemen klik/navigasi dan cegah I-beam pada teks non-input */
+body, h1, h2, h3, h4, h5, h6, p, span, li, dt, dd, th, td, div {
+  cursor: default;
+}
+a, a *, button, button *, summary, summary *, select, label[for],
+[role="button"], [role="button"] *, [role="tab"], [role="tab"] *,
+[role="menuitem"], [role="menuitem"] *, nav a, nav a *, aside a, aside a * {
+  cursor: pointer !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input, textarea, [contenteditable="true"] {
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}

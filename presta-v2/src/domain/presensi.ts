@@ -84,7 +84,8 @@ export type KodeTolak =
   | "BELUM_WAKTU_MASUK"
   | "SESI_MASUK_DITUTUP"
   | "BELUM_WAKTU_PULANG"
-  | "SESI_PULANG_DITUTUP";
+  | "SESI_PULANG_DITUTUP"
+  | "BELUM_PRESENSI_MASUK";
 
 export type KeputusanPindai =
   | { readonly kind: "CATAT_MASUK"; readonly terlambat: boolean; readonly menitTerlambat: number; readonly statusSebelum: StatusKehadiran | null }
@@ -105,7 +106,7 @@ export type KonteksPindai = {
 /** Keputusan murni (tanpa I/O) untuk satu pindai yang QR-nya sudah dikenali. */
 export function putuskanPindai(k: KonteksPindai): KeputusanPindai {
   if (k.kartuDicabut) {
-    return { kind: "DITOLAK", kode: "QR_DICABUT", pesan: "Kartu QR ini sudah tidak aktif. Minta kartu pengganti ke Admin." };
+    return { kind: "DITOLAK", kode: "QR_DICABUT", pesan: "Kartu siswa tidak dikenali atau sudah nonaktif." };
   }
   if (!k.siswaAktif) {
     return { kind: "DITOLAK", kode: "SISWA_TIDAK_AKTIF", pesan: "Siswa tidak berstatus aktif, presensi tidak dicatat." };
@@ -154,7 +155,10 @@ export function putuskanPindai(k: KonteksPindai): KeputusanPindai {
   if (now > pulangSelesai) {
     return { kind: "DITOLAK", kode: "SESI_PULANG_DITUTUP", pesan: `Sesi pulang sudah ditutup pukul ${k.jadwal.pulangSelesai} WIB.` };
   }
-  return { kind: "CATAT_PULANG", tanpaMasuk: !k.catatan?.jamMasuk };
+  if (!k.catatan?.jamMasuk) {
+    return { kind: "DITOLAK", kode: "BELUM_PRESENSI_MASUK", pesan: "Presensi masuk belum tercatat. Gunakan pencatatan manual petugas bila diperlukan." };
+  }
+  return { kind: "CATAT_PULANG", tanpaMasuk: false };
 }
 
 /** Terlambat untuk jam tertentu (dipakai pencatatan manual dengan jam yang diisi petugas). */

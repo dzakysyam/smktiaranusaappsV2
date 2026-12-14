@@ -41,7 +41,7 @@ export default async function SiswaPage({
               type="search"
               className="input"
               defaultValue={filter.q}
-              placeholder="Contoh: DEMO-2026-002 atau Peserta Didik"
+              placeholder="Contoh: 20260001 atau Nama Siswa"
             />
           </div>
 

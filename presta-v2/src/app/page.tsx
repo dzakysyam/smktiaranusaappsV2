@@ -1,9 +1,14 @@
 import { BerandaReveal } from "@/components/beranda-reveal";
-import { ScrollVelocity } from "@/components/bits/scroll-velocity";
+import { PillNav } from "@/components/bits/pill-nav";
 import { SplitText } from "@/components/bits/split-text";
+import { NavbarLogoSticker } from "@/components/bits/sticker-peel";
 import { EkosistemMarquee } from "@/components/ekosistem-marquee";
+import { SchoolFooter } from "@/components/school-footer";
 import { IkonAnalitik, IkonCentang, IkonGuru, IkonJam, IkonKelas, IkonKunci, IkonLaporan, IkonPanah, IkonPengajuan, IkonPengaturan, IkonPindai, IkonQr, IkonSiswa } from "@/components/ikon";
+import { aktorDariSesi, bolehMasuk } from "@/lib/aktor";
+import { readOidcConfig } from "@/lib/oidc";
 import { getSession } from "@/lib/session";
+import { ambilStore } from "@/lib/store";
 import "./beranda.css";
 
 const ALUR = [
@@ -45,27 +50,51 @@ const PERAN = [
 
 export default async function Beranda() {
   const sesi = await getSession();
-  const cta = sesi ? { href: "/dasbor", label: "Buka Dasbor" } : { href: "/masuk", label: "Masuk Sistem" };
+  let punyaSesiSah = false;
+  if (sesi) {
+    try {
+      const store = await ambilStore();
+      const aktor = await aktorDariSesi(store, sesi);
+      punyaSesiSah = bolehMasuk(aktor);
+    } catch {
+      punyaSesiSah = false;
+    }
+  }
+  const ssoHref = readOidcConfig() ? "/api/auth/login?returnTo=%2Fdasbor" : "/masuk";
+  const cta = punyaSesiSah ? { href: "/dasbor", label: "Buka Dasbor" } : { href: ssoHref, label: "Masuk lewat SSO Humanis" };
   return (
     <div className="beranda">
       <BerandaReveal />
-      <header className="b-nav">
-        <a className="brand" href="/">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-tiara-nusa.jpg" alt="" width={40} height={40} />
-          <span>
-            <span className="brand-title">PRESTA<b>.</b></span>
-            <span className="brand-sub">SMK Tiara Nusa One</span>
-          </span>
-        </a>
-        <nav className="b-links" aria-label="Bagian halaman">
-          <a href="#modul">Modul</a>
-          <a href="#alur">Alur</a>
-          <a href="#pengguna">Pengguna</a>
-        </nav>
-        <a className="btn btn-primary" href={cta.href}>
-          {cta.label}
-        </a>
+      <header className="b-nav" id="beranda">
+        <div className="b-nav-inner">
+          <PillNav
+            logo={<NavbarLogoSticker size={30} />}
+            logoAlt="PRESTA SMK Tiara Nusa One"
+            logoHref="/"
+            items={[
+              { label: "Beranda", href: "#beranda" },
+              { label: "Modul", href: "#modul" },
+              { label: "Alur", href: "#alur" },
+              { label: "Pengguna", href: "#pengguna" },
+              { label: cta.label, href: cta.href },
+            ]}
+            defaultActiveIndex={0}
+            theme="light"
+            itemStyle="pill"
+            hoverEffect="fill"
+            indicator="dot"
+            layout="split"
+            surface="glass"
+            size="md"
+            highlightColor="#123568"
+            highlightTextColor="#ffffff"
+            bounce={0.3}
+            stretch={0.5}
+            collapse="auto"
+            intro
+            ariaLabel="Navigasi utama PRESTA"
+          />
+        </div>
       </header>
 
       <section className="b-hero">
@@ -183,14 +212,7 @@ export default async function Beranda() {
       </section>
 
       <EkosistemMarquee aktif="presta" />
-      <ScrollVelocity texts={["SMK Tiara Nusa"]} velocity={100} fontWeight={700} numCopies={6} damping={50} stiffness={400} skewWithVelocity={0} scaleWithVelocity={0} fontSize={80} />
-
-      <footer className="b-foot">
-        <span>PRESTA · SMK Tiara Nusa One</span>
-        <span>
-          <a href="/masuk">Masuk</a> · <a href={process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000/modul"}>Portal Humanis Insight</a>
-        </span>
-      </footer>
+      <SchoolFooter loginHref={ssoHref} />
     </div>
   );
 }

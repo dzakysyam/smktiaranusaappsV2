@@ -1,7 +1,6 @@
 'use client';
 
-import { EkosistemMarquee } from "@/components/ekosistem-marquee";
-import Image from 'next/image';
+import { TracerLandingPage } from '@/components/tracer-landing';
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -28,70 +27,11 @@ export function TracerLoginGate({
   humanisPortalUrl: string;
   oidcConfigured?: boolean;
 }) {
-  const [redirecting, setRedirecting] = useState(false);
-
   return (
-    <>
-    <main className="tracer-login-shell">
-      <div className="tracer-login-wrap">
-        <section className="tracer-login-card" aria-labelledby="tracer-login-title">
-          <div className="tracer-login-brand">
-            <Image
-              src="/logo-tiara-nusa.jpg"
-              alt="Logo SMK Tiara Nusa One"
-              width={56}
-              height={56}
-              priority
-              className="tracer-login-logo"
-            />
-            <div>
-              <p className="tracer-login-eyebrow">SMK Tiara Nusa One</p>
-              <p className="tracer-login-system">Tracer Study Alumni</p>
-            </div>
-          </div>
-
-          <header className="tracer-login-head">
-            <h1 id="tracer-login-title">Masuk ke Tracer Study</h1>
-            <p>
-              Pelacakan lulusan, verifikasi BK, dan pelaporan agregat ke Humanis Insight
-            </p>
-          </header>
-
-          {oidcConfigured ? (
-            <a
-              href="/api/v1/auth/login"
-              aria-busy={redirecting}
-              onClick={() => setRedirecting(true)}
-              className="btn tracer-login-submit"
-            >
-              <span>
-                {redirecting ? 'Mengarahkan ke Humanis Insight...' : 'Masuk lewat Humanis Insight'}
-              </span>
-              <span aria-hidden="true">-&gt;</span>
-            </a>
-          ) : (
-            <div className="tracer-config-note">
-              <strong>SSO OIDC belum dikonfigurasi</strong>
-              <span>Atur OIDC_ISSUER untuk mengaktifkan autentikasi lewat Humanis Insight</span>
-            </div>
-          )}
-
-          <p className="tracer-sso-only">
-            Masuk langsung di website ini sudah dinonaktifkan. Semua akun sekolah masuk lewat SSO
-            Humanis Insight, lalu diarahkan kembali ke Tracer Study
-          </p>
-
-          <footer className="tracer-login-foot">
-            <a href={`${humanisPortalUrl}/modul`} className="tracer-portal-link">
-              Portal Humanis Insight
-            </a>
-            <span className="tracer-login-meta">OIDC PKCE S256</span>
-          </footer>
-        </section>
-      </div>
-    </main>
-    <EkosistemMarquee aktif="alumni" />
-    </>
+    <TracerLandingPage
+      humanisPortalUrl={humanisPortalUrl}
+      oidcConfigured={oidcConfigured}
+    />
   );
 }
 

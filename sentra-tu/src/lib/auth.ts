@@ -61,10 +61,11 @@ export function oidcConfig() {
   cachedIssuer = issuer;
 
   const issuerUrl = new URL(issuer);
+  // Issuer HTTP hanya untuk loopback, dan di production hanya bila SENTRA sendiri juga
+  // berjalan di loopback (uji lokal `next start`). Deployment sungguhan wajib HTTPS.
   const allowLocalHttp =
-    process.env.NODE_ENV !== "production" &&
-    issuerUrl.protocol === "http:" &&
-    (issuerUrl.hostname === "localhost" || issuerUrl.hostname === "127.0.0.1");
+    isLoopbackHttpOrigin(issuerUrl.origin) &&
+    (process.env.NODE_ENV !== "production" || isLoopbackHttpOrigin(appOrigin()));
 
   config = oidc
     .discovery(
@@ -82,8 +83,32 @@ export function oidcConfig() {
   return config;
 }
 
+export function appOrigin() {
+  return (process.env.APP_ORIGIN || "http://localhost:3100").replace(/\/$/, "");
+}
+
 export function oidcRedirect() {
-  return `${process.env.APP_ORIGIN || "http://localhost:3100"}/api/auth/callback`;
+  return `${appOrigin()}/api/auth/callback`;
+}
+
+/**
+ * Flag `secure` cookie sesi/alur OIDC.
+ * Selalu aktif bila origin HTTPS. Di production hanya boleh nonaktif untuk origin
+ * loopback HTTP (menjalankan `next start` di mesin lokal); origin lain fail-closed.
+ */
+export function shouldUseSecureCookie(origin: string): boolean {
+  if (origin.startsWith("https://")) return true;
+  if (process.env.NODE_ENV !== "production") return false;
+  return !isLoopbackHttpOrigin(origin);
+}
+
+export function isLoopbackHttpOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+  } catch {
+    return false;
+  }
 }
 
 /**

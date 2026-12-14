@@ -274,9 +274,9 @@ export function LaporanPembiayaanPanel({
           Pembiayaan
           <select value={jenis} onChange={e => setJenis(e.target.value as ReportJenisFilter)}>
             <option value="ALL">Semua pembiayaan</option>
-            <option value="PANGKAL">Pangkal</option>
+            <option value="PANGKAL">Biaya SPMB</option>
             <option value="SPP">SPP</option>
-            <option value="KEGIATAN">Kegiatan</option>
+            <option value="KEGIATAN">Biaya Tahunan</option>
           </select>
         </label>
 
