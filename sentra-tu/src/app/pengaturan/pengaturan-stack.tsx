@@ -77,7 +77,7 @@ export function SentraSettingsStack({
           <div style={{ display: 'grid', gap: 10, marginBottom: 18, fontSize: 13.5 }}>
             <div><strong>Nama Tampilan:</strong> {actor.displayName || 'Petugas TU'}</div>
             <div><strong>Peran Aktif:</strong> {roleLabel}</div>
-            <div><strong>Hak Kelola Tarif:</strong> {canManageTariffs ? 'Diizinkan' : 'Hanya Baca / Operasional Loket'}</div>
+            <div><strong>Hak Kelola Tarif:</strong> {canManageTariffs ? 'Diizinkan' : 'Operasional Loket / Monitoring'}</div>
           </div>
           <div className="sn-list">
             <button type="button" className="sn-row" onClick={() => push('keamanan-detail')}>

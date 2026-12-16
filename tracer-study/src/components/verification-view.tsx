@@ -105,7 +105,7 @@ export function VerificationView({
           <p className="muted">
             {isBk
               ? 'Tinjau isian formulir siswa/alumni dan tetapkan verifikasi BK. Perubahan langsung tercermin di Dashboard Tracer Study.'
-              : 'Mode baca saja bagi Kepala Sekolah untuk meninjau status verifikasi dan riwayat perubahan.'}
+              : 'Pantau status verifikasi alumni, riwayat perubahan, dan tindak lanjut lintas bidang.'}
           </p>
         </div>
 
@@ -243,7 +243,7 @@ export function VerificationView({
         <section className="card stack" style={{ borderColor: 'var(--navy)', borderWidth: '2px' }}>
           <div className="row-between">
             <h2>
-              {isBk ? 'Verifikasi BK' : 'Detail Alumni (Baca Saja)'}: {selected.fullName} (
+              {isBk ? 'Verifikasi BK' : 'Detail Alumni'}: {selected.fullName} (
               {selected.alumniId})
             </h2>
             <button type="button" className="btn btn-secondary" onClick={() => setSelected(null)}>

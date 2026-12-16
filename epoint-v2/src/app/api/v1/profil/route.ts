@@ -1,14 +1,25 @@
 import { NextResponse } from "next/server";
 import { profilePhotoStore } from "@/lib/prisma-profile-store";
 import { sessionFromRequest } from "@/lib/session-from-request";
+import { fetchPhotoMetaFromHumanis } from "@/lib/sync-photo-humanis";
 
 export const dynamic = "force-dynamic";
 
-/** Status profil untuk sidebar: apakah sesi ini SSO dan apakah sudah ada foto. */
+/** Status profil untuk header/sidebar: menyinkronkan versi foto profil real-time dari pusat SSO Humanis. */
 export async function GET(request: Request) {
   const session = sessionFromRequest(request);
   if (!session) {
     return NextResponse.json({ error: "Sesi diperlukan" }, { status: 401, headers: { "cache-control": "no-store" } });
+  }
+  const sso = session.auth === "sso";
+  if (sso) {
+    const remote = await fetchPhotoMetaFromHumanis({ subject: session.sub, username: session.nip });
+    if (remote.available) {
+      return NextResponse.json(
+        { sso: true, photoVersion: remote.photoVersion, photoAvailable: true },
+        { headers: { "cache-control": "no-store" } },
+      );
+    }
   }
   let photoVersion: number | null = null;
   let photoAvailable = true;
@@ -19,7 +30,7 @@ export async function GET(request: Request) {
     photoAvailable = false;
   }
   return NextResponse.json(
-    { sso: session.auth === "sso", photoVersion, photoAvailable },
+    { sso, photoVersion, photoAvailable },
     { headers: { "cache-control": "no-store" } },
   );
 }

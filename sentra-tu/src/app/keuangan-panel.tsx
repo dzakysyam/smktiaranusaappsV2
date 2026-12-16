@@ -488,7 +488,7 @@ export function KeuanganPanel({ actor }: { actor: Actor | ClientActor }) {
           <h1>Loket pembayaran</h1>
           <p className="sub-meta-line">
             {actor.role === "principal"
-              ? "Rekap pembiayaan siswa dalam mode pengawasan hanya baca"
+              ? "Rekap pembiayaan siswa dalam mode pengawasan pimpinan"
               : "Catat pembayaran murid di loket, lihat rekap per murid, dan cetak kwitansi"}
           </p>
         </div>
@@ -509,7 +509,7 @@ export function KeuanganPanel({ actor }: { actor: Actor | ClientActor }) {
         <section className="card">
           <div className="card-head">
             <h2>Akses pengawasan keuangan</h2>
-            <span className="badge badge-info">Hanya baca</span>
+            <span className="badge badge-info">Pengawasan Pimpinan</span>
           </div>
           <p className="empty-state">
             Kepala Sekolah dapat membaca rekap agregat keuangan siswa tanpa mengubah tagihan atau

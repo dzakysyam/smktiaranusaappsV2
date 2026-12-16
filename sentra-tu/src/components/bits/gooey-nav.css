@@ -137,3 +137,30 @@
     color: var(--gn-ink);
   }
 }
+
+.sentra-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 100%;
+}
+
+@media (max-width: 780px) {
+  .sentra-header-nav {
+    gap: 8px;
+  }
+  .gooey-nav--sm {
+    --gn-pad: 3px;
+    --gn-font: 12px;
+    --gn-x: 10px;
+    --gn-y: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .sentra-header-nav .gooey-nav {
+    display: none;
+  }
+}

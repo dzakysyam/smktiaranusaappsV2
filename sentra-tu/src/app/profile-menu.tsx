@@ -41,14 +41,38 @@ export function useProfile(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    fetch("/api/profil", { cache: "no-store", credentials: "same-origin" })
-      .then(r => (r.ok ? r.json() : null))
-      .then((data: ProfileState | null) => {
-        if (alive && data) setState({ sso: Boolean(data.sso), photoVersion: data.photoVersion ?? null, photoAvailable: data.photoAvailable !== false });
-      })
-      .catch(() => undefined);
+    const load = () => {
+      fetch("/api/profil", { cache: "no-store", credentials: "same-origin" })
+        .then(r => (r.ok ? r.json() : null))
+        .then((data: ProfileState | null) => {
+          if (alive && data) setState({ sso: Boolean(data.sso), photoVersion: data.photoVersion ?? null, photoAvailable: data.photoAvailable !== false });
+        })
+        .catch(() => undefined);
+    };
+    load();
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    const onPhotoEvent = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ photoVersion?: number | null }>).detail;
+      if (detail && "photoVersion" in detail) {
+        setState(prev => ({ ...prev, sso: true, photoVersion: detail.photoVersion ?? null }));
+      } else {
+        load();
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    window.addEventListener("portal:photo-changed", onPhotoEvent);
+    const poll = window.setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, 15_000);
     return () => {
       alive = false;
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.removeEventListener("portal:photo-changed", onPhotoEvent);
+      window.clearInterval(poll);
     };
   }, [enabled]);
   return [state, setState] as const;
@@ -329,7 +353,8 @@ function PhotoDialog({
       const data = (await res.json().catch(() => null)) as { photoVersion?: number; error?: string } | null;
       if (!res.ok || !data?.photoVersion) throw new Error(data?.error || "Foto belum tersimpan, coba lagi");
       onSaved(data.photoVersion);
-      setMessage({ tone: "ok", text: "Foto profil tersimpan" });
+      window.dispatchEvent(new CustomEvent("portal:photo-changed", { detail: { photoVersion: data.photoVersion } }));
+      setMessage({ tone: "ok", text: "Foto profil tersimpan & tersinkron ke seluruh portal" });
       setBlob(null);
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Foto belum tersimpan, coba lagi" });
@@ -346,9 +371,10 @@ function PhotoDialog({
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) throw new Error(data?.error || "Foto belum terhapus, coba lagi");
       onSaved(null);
+      window.dispatchEvent(new CustomEvent("portal:photo-changed", { detail: { photoVersion: null } }));
       setPreview(null);
       setBlob(null);
-      setMessage({ tone: "ok", text: "Foto profil dihapus" });
+      setMessage({ tone: "ok", text: "Foto profil dihapus dari seluruh portal" });
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Foto belum terhapus, coba lagi" });
     } finally {
@@ -371,7 +397,7 @@ function PhotoDialog({
     >
       <div className="photo-dialog-body has-kartu">
         <h2 id={titleId}>Foto & kartu profil</h2>
-        <p className="photo-dialog-sub">Tersimpan di SENTRA saja. Format JPG, PNG, atau WebP.</p>
+        <p className="photo-dialog-sub">Tersinkron otomatis ke seluruh portal SSO SMK Tiara Nusa One. Format JPG, PNG, atau WebP.</p>
         <KartuLanyard
           nama={name}
           peran={role}

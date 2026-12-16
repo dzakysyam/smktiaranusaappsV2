@@ -457,7 +457,7 @@ export function WorkOverview({
 
       {actorRole === "principal" ? (
         <p role="status" className="status-banner">
-          Mode pengawasan Kepala Sekolah menampilkan ringkasan surat, laporan TU, dan rekap keuangan agregat secara hanya baca sementara persetujuan resmi laporan dilakukan melalui Humanis Insight
+          Mode pengawasan Kepala Sekolah menampilkan ringkasan surat, laporan TU, dan rekap keuangan agregat secara real-time, dengan persetujuan resmi laporan terintegrasi ke Humanis Insight
         </p>
       ) : null}
 

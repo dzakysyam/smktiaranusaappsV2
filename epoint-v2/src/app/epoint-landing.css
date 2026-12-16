@@ -628,3 +628,46 @@
   width: 100%;
   justify-content: space-around;
 }
+
+@media (max-width: 900px) {
+  .ep-nav-links {
+    display: none;
+  }
+  .ep-dome-stage {
+    height: clamp(360px, 58vh, 500px);
+  }
+}
+
+@media (max-width: 640px) {
+  .ep-nav-inner {
+    min-height: 60px;
+    gap: 10px;
+  }
+  .ep-brand-text span {
+    display: none;
+  }
+  .ep-btn-gold {
+    padding: 8px 13px;
+    font-size: 12px;
+  }
+  .ep-expand-content {
+    padding: 16px 14px;
+    border-radius: 16px;
+  }
+  .ep-h1.is-center {
+    font-size: clamp(22px, 6.4vw, 30px);
+  }
+  .ep-lead.is-center {
+    font-size: 13.5px;
+    margin: 10px auto 16px;
+  }
+  .ep-formula-bar.is-glass {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+  }
+  .ep-dome-stage {
+    height: clamp(320px, 52vh, 420px);
+  }
+}

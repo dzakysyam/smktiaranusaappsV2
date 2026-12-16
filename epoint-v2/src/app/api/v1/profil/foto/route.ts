@@ -3,7 +3,7 @@ import { isSameOriginRequest } from '@/lib/session';
 import { profilePhotoStore } from '@/lib/prisma-profile-store';
 import { sessionFromRequest } from '@/lib/session-from-request';
 import { PhotoError, assertSsoSession, readBodyLimited, validatePhoto } from '@/lib/profile-photo';
-import { syncPhotoToHumanis } from '@/lib/sync-photo-humanis';
+import { fetchPhotoFromHumanis, syncPhotoToHumanis } from '@/lib/sync-photo-humanis';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,20 +23,46 @@ function sameOrigin(request: Request) {
   if (!isSameOriginRequest(request)) throw new PhotoError(403, 'Asal permintaan tidak cocok');
 }
 
-/** Foto milik pengguna yang sedang masuk saja; tidak ada parameter subjek. */
+function photoHeaders(mime: string, versioned: boolean): Record<string, string> {
+  return {
+    'content-type': mime,
+    'cache-control': versioned ? 'private, max-age=31536000, immutable' : 'private, max-age=0, must-revalidate',
+    'x-content-type-options': 'nosniff',
+    'content-security-policy': "default-src 'none'",
+    'content-disposition': 'inline',
+  };
+}
+
+/** Foto milik pengguna yang sedang masuk, tersinkron dua arah dengan pusat SSO Humanis. */
 export async function GET(request: Request) {
   try {
-    const { subject } = sessionOf(request);
-    const photo = await profilePhotoStore.get(subject);
-    if (!photo) return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } });
-    return new NextResponse(Buffer.from(photo.bytes), {
-      headers: {
-        'content-type': photo.mime,
-        'cache-control': 'private, max-age=0, must-revalidate',
-        'x-content-type-options': 'nosniff',
-        'content-security-policy': "default-src 'none'",
-        'content-disposition': 'inline',
-      },
+    const { subject, nip, sso } = sessionOf(request);
+    const requestedVersion = new URL(request.url).searchParams.get('v');
+    const local = await profilePhotoStore.get(subject).catch(() => null);
+
+    if (sso) {
+      const localMatches =
+        local !== null &&
+        requestedVersion !== null &&
+        Math.abs(local.updatedAt.getTime() - Number(requestedVersion)) < 5_000;
+      if (!localMatches) {
+        const remote = await fetchPhotoFromHumanis({ subject, username: nip });
+        if (remote.status === 'ok') {
+          void profilePhotoStore.put(subject, remote.mime, remote.bytes).catch(() => undefined);
+          return new NextResponse(Buffer.from(remote.bytes), {
+            headers: photoHeaders(remote.mime, Boolean(requestedVersion)),
+          });
+        }
+        if (remote.status === 'not_found') {
+          void profilePhotoStore.remove(subject).catch(() => undefined);
+          return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+        }
+      }
+    }
+
+    if (!local) return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+    return new NextResponse(Buffer.from(local.bytes), {
+      headers: photoHeaders(local.mime, Boolean(requestedVersion)),
     });
   } catch (error) {
     return fail(error);
@@ -50,9 +76,14 @@ export async function PUT(request: Request) {
     assertSsoSession(sso);
     const bytes = await readBodyLimited(request);
     const mime = validatePhoto(bytes);
-    const meta = await profilePhotoStore.put(subject, mime, bytes);
-    await syncPhotoToHumanis({ method: 'PUT', subject, username: nip, bytes, mime });
-    return NextResponse.json({ photoVersion: meta.updatedAt.getTime() }, { headers: { 'cache-control': 'no-store' } });
+    const [meta, synced] = await Promise.all([
+      profilePhotoStore.put(subject, mime, bytes),
+      syncPhotoToHumanis({ method: 'PUT', subject, username: nip, bytes, mime }),
+    ]);
+    return NextResponse.json(
+      { photoVersion: synced?.photoVersion ?? meta.updatedAt.getTime() },
+      { headers: { 'cache-control': 'no-store' } },
+    );
   } catch (error) {
     return fail(error);
   }
@@ -63,8 +94,10 @@ export async function DELETE(request: Request) {
     sameOrigin(request);
     const { subject, nip, sso } = sessionOf(request);
     assertSsoSession(sso);
-    await profilePhotoStore.remove(subject);
-    await syncPhotoToHumanis({ method: 'DELETE', subject, username: nip });
+    await Promise.all([
+      profilePhotoStore.remove(subject),
+      syncPhotoToHumanis({ method: 'DELETE', subject, username: nip }),
+    ]);
     return NextResponse.json({ photoVersion: null }, { headers: { 'cache-control': 'no-store' } });
   } catch (error) {
     return fail(error);

@@ -31,7 +31,7 @@ export function EpointSettingsStack({
           <div style={{ display: 'grid', gap: 10, fontSize: 13.5, marginBottom: 18 }}>
             <div><strong>Nama:</strong> {session.name}</div>
             <div><strong>Peran:</strong> {roleLabel}</div>
-            <div><strong>Hak Input Poin:</strong> {canCreate ? 'Aktif (Catat Pelanggaran & Prestasi)' : 'Mode Pemantauan Saja'}</div>
+            <div><strong>Hak Input Poin:</strong> {canCreate ? 'Aktif (Catat Pelanggaran & Prestasi)' : 'Monitoring & Evaluasi'}</div>
           </div>
           <div className="sn-list">
             <button type="button" className="sn-row" onClick={() => push('kewenangan-detail')}>

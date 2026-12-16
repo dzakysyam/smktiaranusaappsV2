@@ -11,7 +11,7 @@ const NAV_ITEMS = [
 
 export function SentraHeaderNav() {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+    <div className="sentra-header-nav">
       <GooeyNav
         items={NAV_ITEMS}
         initialActiveIndex={0}

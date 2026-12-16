@@ -13,8 +13,8 @@ export const TRACER_ROLES = ['KEPALA_SEKOLAH', 'BK', 'SISWA'] as const;
 export type TracerRole = (typeof TRACER_ROLES)[number];
 
 export const TRACER_ROLE_LABELS: Readonly<Record<TracerRole, string>> = {
-  KEPALA_SEKOLAH: 'Kepala Sekolah (Baca Saja)',
-  BK: 'Bimbingan dan Konseling (Verifikator)',
+  KEPALA_SEKOLAH: 'Kepala Sekolah',
+  BK: 'Bimbingan dan Konseling',
   SISWA: 'Siswa / Alumni',
 };
 

@@ -213,7 +213,7 @@ export function Dashboard({
             ) : (
               <p className="empty-state">
                 {actor.role === "principal"
-                  ? "Mode pengawasan Kepala Sekolah menampilkan status surat keluar secara hanya baca tanpa aksi perubahan"
+                  ? "Mode pengawasan Kepala Sekolah menampilkan status surat keluar dan perkembangan arsip Tata Usaha"
                   : "Pembuatan draf hanya untuk Staff TU karena Kepala TU meninjau surat yang sudah diajukan"}
               </p>
             )}
