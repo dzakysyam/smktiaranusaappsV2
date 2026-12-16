@@ -5,6 +5,7 @@ import { EkosistemMarquee } from '@/components/ekosistem-marquee';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
 import FadeContent from '@/components/bits/fade-content';
 import DomeGallery from '@/components/bits/dome-gallery';
+import ScrollExpand from '@/components/bits/scroll-expand';
 import '@/app/epoint-landing.css';
 
 const GALLERY_IMAGES = [
@@ -98,33 +99,41 @@ export function EpointLandingPage({
       </header>
 
       <main id="beranda">
-        {/* Hero Band */}
-        <section className="ep-hero-band" aria-label="Pengantar E-Point">
-          <div className="ep-container ep-hero-grid">
-            <FadeContent
-              effect="mist"
-              duration={1.5}
-              ease="power2.out"
-              stagger={0.1}
-              trigger="mount"
-              className="ep-hero-copy"
-            >
-              <div className="ep-badge-row">
+        {/* Hero Band: Full-bleed ScrollExpand with HD WebP banner gede web copy2.jpg */}
+        <section className="ep-scroll-hero" aria-label="Pengantar E-Point">
+          <ScrollExpand
+            src="/epoint-banner.webp"
+            alt="Dewan Guru dan Pembina Karakter SMK Tiara Nusa One"
+            title="E-Point SMK Tiara Nusa One"
+            startWidth={42}
+            startHeight={58}
+            startRadius={24}
+            endRadius={0}
+            mediaZoom={1.35}
+            scrollDistance={1.2}
+            holdDistance={0.35}
+            smoothing={0.1}
+            overlayScrim={0.45}
+            useWindowScroll
+            enabled
+          >
+            <div className="ep-expand-content">
+              <div className="ep-badge-row is-center">
                 <span className="ep-badge-gold">KEDISIPLINAN &amp; PRESTASI</span>
                 <span className="ep-badge-sub">SMK TIARA NUSA ONE</span>
               </div>
 
-              <h1 className="ep-h1">
+              <h1 className="ep-h1 is-center">
                 Rekam Jejak Karakter, Kedisiplinan, dan <span>Prestasi Siswa</span>
               </h1>
 
-              <p className="ep-lead">
+              <p className="ep-lead is-center">
                 Sistem E-Point SMK Tiara Nusa One menyatukan pencatatan pelanggaran tata tertib dan
                 penghargaan prestasi siswa secara adil, transparan, dan terhubung langsung ke gerbang
                 SSO Humanis Insight.
               </p>
 
-              <div className="ep-hero-actions">
+              <div className="ep-hero-actions is-center">
                 <a href="#skala" className="ep-btn-gold is-lg">
                   <span>Lihat Skala Poin</span>
                   <span aria-hidden="true">&rarr;</span>
@@ -134,7 +143,7 @@ export function EpointLandingPage({
                 </a>
               </div>
 
-              <div className="ep-formula-bar">
+              <div className="ep-formula-bar is-glass">
                 <div>
                   <span className="ep-f-label">Skor Awal Baku</span>
                   <strong>100 Poin</strong>
@@ -150,33 +159,8 @@ export function EpointLandingPage({
                   <strong>OIDC PKCE SSO</strong>
                 </div>
               </div>
-            </FadeContent>
-
-            <FadeContent
-              effect="mist"
-              duration={1.5}
-              ease="power2.out"
-              delay={0.12}
-              trigger="mount"
-              className="ep-hero-visual"
-            >
-              <figure className="ep-banner-frame">
-                <img
-                  src="/epoint-banner.webp"
-                  alt="Dewan Guru dan Pembina Karakter SMK Tiara Nusa One"
-                  width={1425}
-                  height={600}
-                  decoding="async"
-                  fetchPriority="high"
-                  className="ep-banner-img"
-                />
-                <figcaption className="ep-banner-caption">
-                  <span>SMK Tiara Nusa One</span>
-                  <strong>Dewan Guru &amp; Pembina Karakter Siswa</strong>
-                </figcaption>
-              </figure>
-            </FadeContent>
-          </div>
+            </div>
+          </ScrollExpand>
         </section>
 
         {/* Section 00: DomeGallery 3D Sekolah */}
