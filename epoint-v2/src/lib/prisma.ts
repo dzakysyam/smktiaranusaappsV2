@@ -4,8 +4,21 @@ const globalForPrisma = globalThis as unknown as {
   epointPrisma?: PrismaClient;
 };
 
-export const prisma = globalForPrisma.epointPrisma ?? new PrismaClient();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.epointPrisma = prisma;
+function serverlessDatabaseUrl(): string | undefined {
+  const raw = process.env.DATABASE_URL;
+  if (!raw || !process.env.VERCEL) return raw;
+  try {
+    const u = new URL(raw);
+    if (!u.searchParams.has("connection_limit")) u.searchParams.set("connection_limit", "1");
+    if (!u.searchParams.has("pool_timeout")) u.searchParams.set("pool_timeout", "10");
+    return u.toString();
+  } catch {
+    return raw;
+  }
 }
+
+export const prisma =
+  globalForPrisma.epointPrisma ??
+  new PrismaClient({ datasourceUrl: serverlessDatabaseUrl() });
+
+globalForPrisma.epointPrisma = prisma;
