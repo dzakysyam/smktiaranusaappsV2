@@ -154,11 +154,13 @@ describe("kriteria penerimaan 1-3: pindai QR", () => {
     assert.equal(!minggu.ok && minggu.kode, "TIDAK_ADA_JADWAL");
   });
 
-  it("hanya guru piket dan admin yang boleh memindai", async () => {
+  it("hanya guru piket, admin, dan kepala sekolah yang boleh memindai", async () => {
     const { store, siswa, qr, guru, sekretarisA, kepsek } = await siapkan();
-    for (const a of [guru, sekretarisA, kepsek]) {
+    for (const a of [guru, sekretarisA]) {
       await ditolak(pindai(store, a, { isi: qr.get(siswa[0]!.id)!, sesi: "MASUK" }, wib("06:40")), 403);
     }
+    const okKepsek = await pindai(store, kepsek, { isi: qr.get(siswa[0]!.id)!, sesi: "MASUK" }, wib("06:40"));
+    assert.equal(okKepsek.ok, true);
   });
 
   it("menolak pindai pulang bila presensi masuk belum tercatat", async () => {
