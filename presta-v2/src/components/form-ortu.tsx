@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { HUBUNGAN, LABEL_HUBUNGAN, type Hubungan } from "@/domain/kontak";
 import { formatTanggalPanjang, waktuSekolah } from "@/domain/waktu";
+import { NavbarLogoSticker } from "./bits/sticker-peel";
 
 type Info = { namaSiswa: string; kelas: string | null; kedaluwarsaPada: string; sisaPakai: number };
 type Hasil = { noWa: string | null; email: string | null; kirimWa: boolean; kirimEmail: boolean };
@@ -58,8 +59,7 @@ export function FormOrtu() {
     <main className="login-shell ortu-shell">
       <section className="login-card ortu-card" aria-labelledby="judul-ortu">
         <div className="login-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-tiara-nusa.jpg" alt="Logo SMK Tiara Nusa One" width={48} height={48} className="login-logo" />
+          <NavbarLogoSticker size={52} />
           <div>
             <p className="login-eyebrow">SMK Tiara Nusa One</p>
             <p className="login-system">PRESTA · Kabar kehadiran untuk orang tua</p>

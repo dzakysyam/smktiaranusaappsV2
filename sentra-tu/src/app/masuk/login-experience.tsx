@@ -107,7 +107,7 @@ export function LoginExperience({
             </p>
 
             <div className="srikandi-status-meta">
-              <span className="srikandi-status-badge">
+              <span className={`srikandi-status-badge${oidcConfigured ? " is-sso-live" : ""}`}>
                 <span
                   aria-hidden="true"
                   className={`login-live-dot ${oidcConfigured ? "is-ready" : "is-pending"}`}

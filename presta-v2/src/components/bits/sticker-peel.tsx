@@ -352,6 +352,7 @@ export function StickerPeel({
   const hitRef = useRef<HTMLDivElement | null>(null);
   const wakeRef = useRef<(() => void) | null>(null);
   const [fallback, setFallback] = useState(false);
+  const [ready, setReady] = useState(false);
 
   const settings = {
     imageSrc,
@@ -652,6 +653,7 @@ export function StickerPeel({
         sticker.maskH = maskH;
         sticker.hull = convexHull(points);
         sticker.ready = true;
+        setReady(true);
         layout();
         wake();
       };
@@ -1128,44 +1130,67 @@ export function StickerPeel({
   }
 
   return (
-    <div ref={rootRef} className={`sticker-peel${className ? ` ${className}` : ''}`} style={style} {...rest}>
-      <canvas ref={canvasRef} className="sticker-peel-canvas" aria-hidden="true" />
-      <div ref={hitRef} className="sticker-peel-hit" />
-    </div>
+    <>
+      {!ready ? (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={imageSrc}
+          alt="Logo SMK Tiara Nusa"
+          className="navbar-logo-sticker-fallback"
+          width={width}
+          height={width}
+        />
+      ) : null}
+      <div
+        ref={rootRef}
+        className={`sticker-peel${className ? ` ${className}` : ''}`}
+        style={{ opacity: ready ? 1 : 0, ...style }}
+        {...rest}
+      >
+        <canvas ref={canvasRef} className="sticker-peel-canvas" aria-hidden="true" />
+        <div ref={hitRef} className="sticker-peel-hit" />
+      </div>
+    </>
   );
 }
 
 /**
- * Logo stiker interaktif SMK Tiara Nusa yang ringkas dan responsif untuk navbar/sidebar.
+ * Logo stiker interaktif SMK Tiara Nusa (React Bits StickerPeel WebGL2) untuk seluruh website.
  */
 export function NavbarLogoSticker({
   size = 40,
   imageSrc = '/logo-tiara-nusa-sticker.png',
+  draggable = false,
   className = '',
 }: {
   size?: number;
   imageSrc?: string;
+  draggable?: boolean;
   className?: string;
 }) {
   return (
     <span
       className={`navbar-logo-sticker${className ? ` ${className}` : ''}`}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, minWidth: size, minHeight: size }}
       aria-hidden="true"
     >
       <StickerPeel
         imageSrc={imageSrc}
-        width={Math.max(30, size - 2)}
+        width={Math.max(28, size)}
         finish="gloss"
-        peelBackHoverPct={26}
-        peelBackActivePct={42}
-        curlRadius={5}
-        backColor="#e2e8f0"
-        lightingIntensity={0.28}
-        shadowIntensity={0.32}
-        dpr={2}
+        peelBackHoverPct={25}
+        peelBackActivePct={40}
+        rotate={0}
+        peelDirection={0}
+        curlRadius={Math.max(4, Math.min(12, Math.round(size * 0.14)))}
+        backColor="#d4d4d8"
+        lightingIntensity={0.5}
+        shadowIntensity={0.6}
         followPointer
-        draggable={false}
+        swing={1}
+        friction={0.5}
+        bounce={0.35}
+        draggable={draggable}
         intro
       />
     </span>

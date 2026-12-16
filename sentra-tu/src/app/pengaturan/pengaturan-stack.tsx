@@ -25,7 +25,6 @@ export function SentraSettingsStack({
             group: 'Keuangan & Pembiayaan',
             title: 'Tarif & Pembentukan Tagihan',
             subtitle: 'Atur nominal Pangkal, SPP bulanan, dan Kegiatan per angkatan serta buat tagihan massal',
-            badge: `${initialTariffs.length} aturan`,
             render: () => <PengaturanPanel actor={actor} initialTariffs={initialTariffs} />,
           } satisfies StackSettingsScreen,
         ]
@@ -35,7 +34,6 @@ export function SentraSettingsStack({
       group: 'Dokumentasi TU',
       title: 'Lemari Arsip & Dokumentasi',
       subtitle: 'Kelola folder surat keluar, laporan keuangan, dan dokumentasi SK Tata Usaha',
-      badge: 'Folder 3D',
       render: () => (
         <div className="sn-detail-card">
           <h3 className="sn-detail-title">Penyimpanan Arsip Digital SENTRA</h3>

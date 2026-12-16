@@ -14,7 +14,6 @@ import {
   IkonPanduan,
   IkonPengajuan,
   IkonPengaturan,
-  IkonPanel,
   IkonPindai,
   IkonSaya,
   IkonSiswa,
@@ -94,8 +93,23 @@ export function PrestaShell({
   const indRef = useRef<HTMLSpanElement>(null);
   const jam = useJamWib(jamServer);
   const { profile, setProfile, presence } = useProfileShell(false);
-  const humanisUrl = process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000/modul";
+  const humanisUrl =
+    process.env.NEXT_PUBLIC_HUMANIS_URL || "https://humanis-insight-smktn.vercel.app/modul";
   useReveal(pathname);
+
+  const chevronsLeft = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+      <path d="m11 17-5-5 5-5" />
+      <path d="m18 17-5-5 5-5" />
+    </svg>
+  );
+
+  const chevronsRight = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+      <path d="m13 17 5-5-5-5" />
+      <path d="m6 17 5-5-5-5" />
+    </svg>
+  );
 
   const aktif = (href: string) => (href === "/dasbor" ? pathname === "/dasbor" : pathname === href || pathname.startsWith(`${href}/`));
 
@@ -130,13 +144,34 @@ export function PrestaShell({
     <div className={`shell${ringkas ? " is-ringkas" : ""}`}>
       <div className={`backdrop${buka ? " is-open" : ""}`} aria-hidden="true" onClick={() => setBuka(false)} />
       <aside className={`sidebar${buka ? " is-open" : ""}`} aria-label="Menu utama Presta">
-        <Link href="/dasbor" className="brand" onClick={() => setBuka(false)}>
-          <NavbarLogoSticker size={40} />
-          <span>
-            <span className="brand-title">PRESTA<b>.</b></span>
-            <span className="brand-sub">Presensi QR · SMK Tiara Nusa One</span>
-          </span>
-        </Link>
+        <div className="brand-head">
+          <Link href="/dasbor" className="brand" onClick={() => setBuka(false)}>
+            <NavbarLogoSticker size={40} />
+            <span className="brand-text">
+              <span className="brand-title">PRESTA<b>.</b></span>
+              <span className="brand-sub">Presensi QR · SMK Tiara Nusa One</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon ringkas-btn"
+            aria-label={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
+            title={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
+            aria-expanded={!ringkas}
+            onClick={ubahRingkas}
+          >
+            {ringkas ? chevronsRight : chevronsLeft}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon close-drawer-btn"
+            aria-label="Tutup menu navigasi"
+            title="Tutup menu navigasi"
+            onClick={() => setBuka(false)}
+          >
+            {chevronsLeft}
+          </button>
+        </div>
         <SidebarProfile name={nama} role={peran} profile={profile} presence={presence} />
         <nav className="nav" ref={navRef} aria-label="Navigasi Presta">
           <span className="nav-indicator" ref={indRef} aria-hidden="true" />
@@ -175,11 +210,8 @@ export function PrestaShell({
       <div className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <button type="button" className="btn btn-secondary btn-icon menu-btn" aria-label="Buka menu" aria-expanded={buka} onClick={() => setBuka((v) => !v)}>
+            <button type="button" className="btn btn-secondary btn-icon menu-btn" aria-label="Buka menu navigasi" title="Buka menu navigasi" aria-expanded={buka} onClick={() => setBuka((v) => !v)}>
               <IkonMenu />
-            </button>
-            <button type="button" className="btn btn-ghost btn-icon ringkas-btn" aria-label={ringkas ? "Lebarkan menu samping" : "Ciutkan menu samping"} aria-pressed={ringkas} onClick={ubahRingkas}>
-              <IkonPanel />
             </button>
             <div style={{ minWidth: 0 }}>
               <h1 className="topbar-title">{judul}</h1>

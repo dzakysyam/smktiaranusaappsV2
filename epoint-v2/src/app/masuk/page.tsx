@@ -1,4 +1,5 @@
 import { EkosistemMarquee } from "@/components/ekosistem-marquee";
+import { NavbarLogoSticker } from "@/components/sticker-peel";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { readOidcConfig, safeReturnPath } from "@/lib/oidc";
@@ -34,14 +35,7 @@ export default async function MasukPage({
     <>
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-heading">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/logo-tiara-nusa.jpg"
-          alt="Logo SMK Tiara Nusa One"
-          width={68}
-          height={68}
-          className="login-logo"
-        />
+        <NavbarLogoSticker size={68} />
         <p className="login-kicker">SMK Tiara Nusa One · Kedisiplinan &amp; Prestasi</p>
         <h1 id="login-heading">Masuk ke E-Point</h1>
         <p className="login-desc">

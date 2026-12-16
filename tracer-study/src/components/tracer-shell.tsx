@@ -2,11 +2,53 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { TRACER_ROLE_LABELS, type TracerActor } from '@/lib/tracer-domain';
 import { AccountMenu, SidebarProfile, useProfileShell } from './profile-menu';
 import { ReminderBell } from './report-reminder';
 import { NavbarLogoSticker } from './sticker-peel';
+
+function ChevronsLeftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+      <path d="m11 17-5-5 5-5" />
+      <path d="m18 17-5-5 5-5" />
+    </svg>
+  );
+}
+
+function ChevronsRightIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+      <path d="m13 17 5-5-5-5" />
+      <path d="m6 17 5-5-5-5" />
+    </svg>
+  );
+}
+
+function HamburgerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" width="20" height="20" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  );
+}
+
+function NavIcon({ kind }: { kind: 'dashboard' | 'verify' | 'import' | 'settings' | 'humanis' }) {
+  const props = { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true };
+  switch (kind) {
+    case 'dashboard':
+      return <svg {...props}><path d="M2 10 12 5l10 5-10 5-10-5Z" /><path d="M6 12v5c2 1.5 10 1.5 12 0v-5" /></svg>;
+    case 'verify':
+      return <svg {...props}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="m8.5 12.5 2.5 2.5 4.5-5" /></svg>;
+    case 'import':
+      return <svg {...props}><path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 19h16" /></svg>;
+    case 'settings':
+      return <svg {...props}><circle cx="12" cy="12" r="3" /><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10 2.1 2.1M2 12h3m14 0h3M4.9 19.1 7 17m10-10 2.1-2.1" /></svg>;
+    case 'humanis':
+      return <svg {...props}><circle cx="12" cy="12" r="2.5" /><circle cx="5" cy="7" r="1.5" /><circle cx="19" cy="7" r="1.5" /><circle cx="5" cy="17" r="1.5" /><circle cx="19" cy="17" r="1.5" /><path d="m6.5 8 3.5 2.5m7.5-2.5L14 10.5M6.5 16l3.5-2.5m7.5 2.5L14 13.5" /></svg>;
+  }
+}
 
 export function TracerShell({
   actor,
@@ -20,11 +62,21 @@ export function TracerShell({
   const pathname = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
   const isBk = actor.role === 'BK';
   const roleLabel = TRACER_ROLE_LABELS[actor.role];
   const { profile, setProfile, presence } = useProfileShell(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
 
   async function handleLogout() {
     setLoggingOut(true);
@@ -38,7 +90,7 @@ export function TracerShell({
   }
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell${collapsed ? ' is-collapsed' : ''}`}>
       {open ? (
         <button
           type="button"
@@ -48,16 +100,39 @@ export function TracerShell({
         />
       ) : null}
 
-      <aside className={`sidebar ${open ? 'sidebar-open' : ''}`} aria-label="Navigasi Tracer Study">
-        <Link href="/" className="sidebar-brand" onClick={() => setOpen(false)}>
-          <NavbarLogoSticker size={40} />
-          <div>
-            <p className="brand-title">Tracer Study</p>
-            <p className="brand-sub">SMK Tiara Nusa One</p>
-          </div>
-        </Link>
+      <aside className={`sidebar${open ? ' sidebar-open' : ''}${collapsed ? ' is-collapsed' : ''}`} aria-label="Navigasi Tracer Study">
+        <div className="sidebar-head">
+          <Link href="/" className="sidebar-brand" onClick={() => setOpen(false)}>
+            <NavbarLogoSticker size={40} />
+            <div className="sidebar-brand-text">
+              <p className="brand-title">Tracer Study</p>
+              <p className="brand-sub">SMK Tiara Nusa One</p>
+            </div>
+          </Link>
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            aria-label={collapsed ? 'Perluas sidebar' : 'Ringkas sidebar'}
+            title={collapsed ? 'Perluas sidebar' : 'Ringkas sidebar'}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            {collapsed ? <ChevronsRightIcon /> : <ChevronsLeftIcon />}
+          </button>
+          <button
+            type="button"
+            className="sidebar-mobile-close-btn"
+            aria-label="Tutup menu navigasi"
+            title="Tutup menu navigasi"
+            onClick={() => setOpen(false)}
+          >
+            <ChevronsLeftIcon />
+          </button>
+        </div>
 
-        <SidebarProfile name={actor.displayName} role={roleLabel} profile={profile} presence={presence} />
+        <div className="sidebar-profile-wrap">
+          <SidebarProfile name={actor.displayName} role={roleLabel} profile={profile} presence={presence} />
+        </div>
 
         <nav className="sidebar-nav">
           <div>
@@ -66,35 +141,41 @@ export function TracerShell({
               <li>
                 <Link
                   href="/"
+                  title={collapsed ? 'Dashboard Tracer Study' : undefined}
                   onClick={() => setOpen(false)}
                   className={`nav-link ${pathname === '/' ? 'nav-link-active' : ''}`}
                 >
-                  Dashboard Tracer Study
+                  <NavIcon kind="dashboard" />
+                  <span className="nav-link-label">Dashboard Tracer Study</span>
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <p className="nav-group-label">VERIFIKASI & DATA</p>
+            <p className="nav-group-label">VERIFIKASI &amp; DATA</p>
             <ul className="nav-list">
               <li>
                 <Link
                   href="/verifikasi"
+                  title={collapsed ? (isBk ? 'Sistem Verifikasi BK' : 'Pantau Verifikasi Alumni') : undefined}
                   onClick={() => setOpen(false)}
                   className={`nav-link ${pathname.startsWith('/verifikasi') ? 'nav-link-active' : ''}`}
                 >
-                  {isBk ? 'Sistem Verifikasi BK' : 'Pantau Verifikasi Alumni'}
+                  <NavIcon kind="verify" />
+                  <span className="nav-link-label">{isBk ? 'Sistem Verifikasi BK' : 'Pantau Verifikasi Alumni'}</span>
                 </Link>
               </li>
               {isBk ? (
                 <li>
                   <Link
                     href="/impor"
+                    title={collapsed ? 'Impor Lulusan Resmi' : undefined}
                     onClick={() => setOpen(false)}
                     className={`nav-link ${pathname.startsWith('/impor') ? 'nav-link-active' : ''}`}
                   >
-                    Impor Lulusan Resmi
+                    <NavIcon kind="import" />
+                    <span className="nav-link-label">Impor Lulusan Resmi</span>
                   </Link>
                 </li>
               ) : null}
@@ -107,15 +188,22 @@ export function TracerShell({
               <li>
                 <Link
                   href="/pengaturan"
+                  title={collapsed ? 'Pengaturan' : undefined}
                   onClick={() => setOpen(false)}
                   className={`nav-link ${pathname.startsWith('/pengaturan') ? 'nav-link-active' : ''}`}
                 >
-                  Pengaturan
+                  <NavIcon kind="settings" />
+                  <span className="nav-link-label">Pengaturan</span>
                 </Link>
               </li>
               <li>
-                <a href={`${humanisPortalUrl}/modul/alumni`} className="nav-link">
-                  Buka di Humanis Insight
+                <a
+                  href={`${humanisPortalUrl}/modul/alumni`}
+                  title={collapsed ? 'Buka di Humanis Insight' : undefined}
+                  className="nav-link"
+                >
+                  <NavIcon kind="humanis" />
+                  <span className="nav-link-label">Buka di Humanis Insight</span>
                 </a>
               </li>
             </ul>
@@ -129,10 +217,13 @@ export function TracerShell({
           <div className="row">
             <button
               type="button"
-              className="btn btn-secondary mobile-menu-btn"
+              className="mobile-menu-btn"
+              aria-label="Buka menu navigasi"
+              title="Buka menu navigasi"
+              aria-expanded={open}
               onClick={() => setOpen((v) => !v)}
             >
-              {open ? 'Tutup' : 'Menu'}
+              <HamburgerIcon />
             </button>
             <span className={`badge ${isBk ? 'badge-green' : 'badge-blue'}`}>
               {TRACER_ROLE_LABELS[actor.role]}
@@ -143,11 +234,11 @@ export function TracerShell({
             <ReminderBell />
             <AccountMenu
               name={actor.displayName}
-            role={roleLabel}
-            preview={false}
-            profile={profile}
-            setProfile={setProfile}
-            presence={presence}
+              role={roleLabel}
+              preview={false}
+              profile={profile}
+              setProfile={setProfile}
+              presence={presence}
               onLogout={loggingOut ? undefined : () => void handleLogout()}
             />
           </div>

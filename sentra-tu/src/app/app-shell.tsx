@@ -21,7 +21,6 @@ import {
   Tray,
   Users,
   UsersThree,
-  X,
 } from "./icons";
 
 type NavKey =
@@ -132,13 +131,27 @@ export function AppShell({
   const normalizedTitle = title.trim().toLowerCase();
   const { profile, setProfile, presence } = useProfileShell(preview);
 
+  const chevronsLeft = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+      <path d="m11 17-5-5 5-5" />
+      <path d="m18 17-5-5 5-5" />
+    </svg>
+  );
+
+  const chevronsRight = (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20" aria-hidden="true">
+      <path d="m13 17 5-5-5-5" />
+      <path d="m6 17 5-5-5-5" />
+    </svg>
+  );
+
   return (
     <div className={`app-shell${collapsed ? " is-collapsed" : ""}`}>
       <aside
         className={`app-sidebar${drawerOpen ? " is-open" : ""}`}
         aria-label="Navigasi ruang kerja"
       >
-        <div className="app-sidebar-head">
+        <div className={`app-sidebar-head${collapsed ? " is-collapsed-head" : ""}`}>
           <Link
             href={preview ? "/preview/dashboard" : isAdmin ? "/master" : "/dashboard"}
             className="app-sidebar-brand"
@@ -166,11 +179,22 @@ export function AppShell({
           </Link>
           <button
             type="button"
+            className="app-toggle-desktop"
+            aria-label={collapsed ? "Perluas sidebar" : "Ringkas sidebar"}
+            title={collapsed ? "Perluas sidebar" : "Ringkas sidebar"}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed(prev => !prev)}
+          >
+            {collapsed ? chevronsRight : chevronsLeft}
+          </button>
+          <button
+            type="button"
             className="app-close"
-            aria-label="Tutup navigasi"
+            aria-label="Tutup menu navigasi"
+            title="Tutup menu navigasi"
             onClick={() => setDrawerOpen(false)}
           >
-            <X size={18} weight="regular" aria-hidden="true" />
+            {chevronsLeft}
           </button>
         </div>
 
@@ -218,21 +242,13 @@ export function AppShell({
           <div className="app-topbar-left">
             <button
               type="button"
-              className="app-toggle-desktop"
-              aria-label={collapsed ? "Perluas navigasi samping" : "Ciutkan navigasi samping"}
-              aria-expanded={!collapsed}
-              onClick={() => setCollapsed(prev => !prev)}
-            >
-              <List size={18} weight="regular" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
               className="app-menu"
-              aria-label="Buka navigasi"
+              aria-label="Buka menu navigasi"
+              title="Buka menu navigasi"
               aria-expanded={drawerOpen}
               onClick={() => setDrawerOpen(true)}
             >
-              <List size={18} weight="regular" aria-hidden="true" />
+              <List size={20} weight="regular" aria-hidden="true" />
             </button>
             <div className="app-topbar-title-wrap">
               <strong className="app-topbar-heading">{title}</strong>

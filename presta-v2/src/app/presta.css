@@ -560,7 +560,10 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
 
 /* Sidebar */
 .sidebar { background: #fafafa; border-right: 1px solid var(--border); padding: 14px 12px 16px; gap: 12px; }
+.brand-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.brand { min-width: 0; flex: 1; }
 .brand img { width: 34px; height: 34px; border-radius: 9px; }
+.close-drawer-btn { display: none; flex-shrink: 0; }
 .brand-title { font-size: 15.5px; color: var(--ink); }
 .brand-title b { color: var(--blue-500); }
 .nav { gap: 0; }
@@ -588,21 +591,22 @@ h1, h2, h3, h4 { letter-spacing: -0.015em; }
 /* Sidebar ringkas (ikon saja) di desktop */
 @media (min-width: 1024px) {
   .shell { transition: grid-template-columns .28s var(--ease-out); }
-  .shell.is-ringkas { grid-template-columns: var(--sidebar-ringkas) minmax(0, 1fr); }
+  .shell.is-ringkas { grid-template-columns: 80px minmax(0, 1fr); }
   .shell.is-ringkas .sidebar { padding: 14px 10px; align-items: stretch; }
-  .shell.is-ringkas .brand > span,
+  .shell.is-ringkas .brand-head { flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding-bottom: 8px; }
+  .shell.is-ringkas .brand-text,
   .shell.is-ringkas .nav-label,
   .shell.is-ringkas .nav-section,
   .shell.is-ringkas .sidebar-foot-teks,
   .shell.is-ringkas .sidebar-foot a span,
   .shell.is-ringkas .sidebar .sidebar-profile { display: none; }
-  .shell.is-ringkas .brand { justify-content: center; padding: 4px 0; }
+  .shell.is-ringkas .brand { justify-content: center; padding: 4px 0; flex: 0 0 auto; }
   .shell.is-ringkas .nav-link { justify-content: center; padding: 10px 0; }
   .shell.is-ringkas .nav-grup { padding-bottom: 8px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
   .shell.is-ringkas .nav-count { position: absolute; top: 2px; right: 4px; min-width: 16px; height: 16px; font-size: 9.5px; padding: 0 4px; }
   .shell.is-ringkas .sidebar-foot { padding: 8px; justify-items: center; background: transparent; border: 0; }
 }
-@media (max-width: 1023px) { .ringkas-btn { display: none; } .sidebar { background: #fff; } }
+@media (max-width: 1023px) { .ringkas-btn { display: none; } .close-drawer-btn { display: inline-flex; } .sidebar { background: #fff; } }
 .hero-band { background: radial-gradient(90% 120% at 100% 0%, rgba(37, 99, 235, .35) 0%, transparent 55%), linear-gradient(150deg, #18181b 0%, #27272a 100%); box-shadow: none; }
 
 

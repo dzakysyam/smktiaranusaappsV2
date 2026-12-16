@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { IkonPanah } from "./ikon";
+import { NavbarLogoSticker } from "./bits/sticker-peel";
 
 /** Halaman masuk bergaya Tracer Study: satu tombol menuju SSO Humanis Insight (PKCE S256). */
 export function MasukSso({ returnTo, galat, keluar, oidcSiap, humanisUrl }: { returnTo: string; galat: string | null; keluar: boolean; oidcSiap: boolean; humanisUrl: string }) {
@@ -10,8 +11,7 @@ export function MasukSso({ returnTo, galat, keluar, oidcSiap, humanisUrl }: { re
     <main className="login-shell">
       <section className="login-card" aria-labelledby="judul-masuk">
         <div className="login-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo-tiara-nusa.jpg" alt="Logo SMK Tiara Nusa One" width={48} height={48} className="login-logo" />
+          <NavbarLogoSticker size={52} />
           <div>
             <p className="login-eyebrow">SMK Tiara Nusa One</p>
             <p className="login-system">PRESTA · Presensi QR Siswa</p>
