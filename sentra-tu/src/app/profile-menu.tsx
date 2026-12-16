@@ -68,7 +68,7 @@ export function useProfile(enabled: boolean) {
     window.addEventListener("portal:photo-changed", onPhotoEvent);
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") load();
-    }, 15_000);
+    }, 45_000);
     return () => {
       alive = false;
       window.removeEventListener("focus", onFocusOrVisible);

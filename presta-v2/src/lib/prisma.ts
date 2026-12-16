@@ -7,8 +7,12 @@ function serverlessDatabaseUrl(): string | undefined {
   if (!raw || !process.env.VERCEL) return raw;
   try {
     const u = new URL(raw);
+    if (u.hostname.endsWith(".pooler.supabase.com")) {
+      if (!u.port || u.port === "5432") u.port = "6543";
+      u.searchParams.set("pgbouncer", "true");
+    }
     if (!u.searchParams.has("connection_limit")) u.searchParams.set("connection_limit", "1");
-    if (!u.searchParams.has("pool_timeout")) u.searchParams.set("pool_timeout", "10");
+    if (!u.searchParams.has("pool_timeout")) u.searchParams.set("pool_timeout", "15");
     return u.toString();
   } catch {
     return raw;
