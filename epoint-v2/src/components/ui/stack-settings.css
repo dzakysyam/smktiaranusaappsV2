@@ -21,19 +21,21 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 13px;
+  padding: 7px 14px;
   border-radius: 9px;
-  border: 1px solid var(--sn-border, rgba(18, 53, 104, 0.18));
-  background: transparent;
+  border: 1.5px solid rgba(18, 53, 104, 0.28);
+  background: #ffffff;
   color: var(--sn-ink, #123568);
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 150ms ease, transform 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease, transform 150ms ease;
 }
 
 .sn-back-btn:hover {
-  background: rgba(18, 53, 104, 0.06);
+  background: var(--sn-ink, #123568);
+  border-color: var(--sn-ink, #123568);
+  color: #fffdf8;
   transform: translateX(-2px);
 }
 

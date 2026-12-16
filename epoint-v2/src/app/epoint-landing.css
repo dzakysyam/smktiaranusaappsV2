@@ -497,3 +497,86 @@
     display: none;
   }
 }
+
+
+/* Hero HD WebP Banner Frame (banner gede web copy2.jpg) */
+.ep-banner-frame {
+  margin: 0;
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(229, 169, 60, 0.3);
+  background: #0d1624;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
+}
+
+.ep-banner-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.ep-banner-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding: 12px 16px;
+  background: linear-gradient(180deg, rgba(16, 26, 40, 0.94), rgba(12, 20, 32, 0.98));
+  border-top: 1px solid rgba(248, 246, 241, 0.08);
+  font-size: 12px;
+}
+
+.ep-banner-caption span {
+  color: var(--ep-gold);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ep-banner-caption strong {
+  color: var(--ep-ink);
+  font-weight: 600;
+}
+
+/* DomeGallery 3D Section */
+.ep-dome-section {
+  background: #141c27;
+  border-top: 1px solid var(--ep-line);
+  border-bottom: 1px solid var(--ep-line);
+  padding-top: clamp(36px, 5vw, 60px);
+}
+
+.ep-dome-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 16px;
+}
+
+.ep-dome-head h2 {
+  margin: 6px 0 0;
+  font-size: clamp(22px, 3vw, 34px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ep-ink);
+}
+
+.ep-dome-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ep-muted);
+}
+
+.ep-dome-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(420px, 68vh, 640px);
+  overflow: hidden;
+}

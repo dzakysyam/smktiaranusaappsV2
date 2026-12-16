@@ -4,7 +4,23 @@ import { useState } from 'react';
 import { EkosistemMarquee } from '@/components/ekosistem-marquee';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
 import FadeContent from '@/components/bits/fade-content';
+import DomeGallery from '@/components/bits/dome-gallery';
 import '@/app/epoint-landing.css';
+
+const GALLERY_IMAGES = [
+  { src: '/gallery/dewan-guru.webp', alt: 'Dewan Guru & Pembina Karakter SMK Tiara Nusa One' },
+  { src: '/gallery/gedung-sekolah.webp', alt: 'Gedung Utama SMK Tiara Nusa One' },
+  { src: '/gallery/lab-komputer.webp', alt: 'Praktikum Laboratorium Komputer Siswa' },
+  { src: '/gallery/kepala-sekolah.webp', alt: 'Pimpinan SMK Tiara Nusa One' },
+  { src: '/gallery/lapangan-kampus.webp', alt: 'Lapangan Kegiatan Siswa SMK Tiara Nusa' },
+  { src: '/gallery/hero-kampus.webp', alt: 'Lingkungan Sekolah SMK Tiara Nusa One' },
+  { src: '/gallery/yayasan-tiara.webp', alt: 'Yayasan Tiara Utama' },
+  { src: '/gallery/logo-tiara-nusa.webp', alt: 'Logo Resmi SMK Tiara Nusa One' },
+  { src: '/gallery/ekosistem-epoint.webp', alt: 'Modul Kedisiplinan E-Point' },
+  { src: '/gallery/ekosistem-presta.webp', alt: 'Modul Presensi QR PRESTA' },
+  { src: '/gallery/ekosistem-alumni.webp', alt: 'Modul Tracer Study Alumni' },
+  { src: '/gallery/ekosistem-riasec.webp', alt: 'Modul Pemetaan Minat RIASEC' },
+];
 
 const PILLARS = [
   {
@@ -64,6 +80,7 @@ export function EpointLandingPage({
           </a>
 
           <nav className="ep-nav-links" aria-label="Navigasi E-Point">
+            <a href="#galeri">Galeri</a>
             <a href="#fitur">Fitur</a>
             <a href="#skala">Skala Poin</a>
             <a href={`${humanisPortalUrl}/modul`}>Portal SSO</a>
@@ -137,22 +154,51 @@ export function EpointLandingPage({
 
             <FadeContent
               effect="mist"
-              duration={1.8}
+              duration={1.5}
               ease="power2.out"
-              delay={0.15}
+              delay={0.12}
               trigger="mount"
               className="ep-hero-visual"
             >
-              <div className="ep-art-card">
+              <figure className="ep-banner-frame">
                 <img
-                  src="/epoint-hero-art.webp"
-                  alt="Ilustrasi Perisai Prestasi dan Grafik Kedisiplinan E-Point SMK Tiara Nusa One"
-                  width={1280}
-                  height={960}
-                  className="ep-art-img"
+                  src="/epoint-banner.webp"
+                  alt="Dewan Guru dan Pembina Karakter SMK Tiara Nusa One"
+                  width={1425}
+                  height={600}
+                  decoding="async"
+                  fetchPriority="high"
+                  className="ep-banner-img"
                 />
-              </div>
+                <figcaption className="ep-banner-caption">
+                  <span>SMK Tiara Nusa One</span>
+                  <strong>Dewan Guru &amp; Pembina Karakter Siswa</strong>
+                </figcaption>
+              </figure>
             </FadeContent>
+          </div>
+        </section>
+
+        {/* Section 00: DomeGallery 3D Sekolah */}
+        <section id="galeri" className="ep-dome-section" aria-labelledby="ep-dome-title">
+          <div className="ep-container ep-dome-head">
+            <div>
+              <span className="ep-sec-kicker is-gold">GALERI KAMPUS &amp; KARAKTER</span>
+              <h2 id="ep-dome-title">Lingkungan Pembinaan SMK Tiara Nusa One</h2>
+            </div>
+            <p className="ep-dome-hint">Seret kubah galeri ke kiri atau kanan, lalu klik foto untuk memperbesar.</p>
+          </div>
+          <div className="ep-dome-stage">
+            <DomeGallery
+              images={GALLERY_IMAGES}
+              fit={0.8}
+              minRadius={600}
+              maxVerticalRotationDeg={0}
+              segments={34}
+              dragDampening={2}
+              overlayBlurColor="#141c27"
+              grayscale
+            />
           </div>
         </section>
 
