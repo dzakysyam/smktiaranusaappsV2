@@ -34,3 +34,31 @@ node_modules/
 vendor/
 
 humanis-insight/assets/img/profiles/
+
+# Local AI & planning docs (excluded from GitHub)
+AGENTS.md
+**/AGENTS.md
+CLAUDE.md
+**/CLAUDE.md
+.claude/
+task-sentra.md
+desain_sentra.md
+sentra-tu/desain.md
+documentation-inventory.md
+repository-audit.md
+scope-alignment.md
+source-of-truth.md
+integration-checkpoint.md
+integration-work.md
+delivery-plan.md
+prd.md
+design.md
+api-contract.md
+architecture.md
+database-design.md
+rbac-matrix.md
+security.md
+test-plan.md
+migration/*.md
+presta-v2/docs/SPESIFIKASI-PRESTA.md
+
