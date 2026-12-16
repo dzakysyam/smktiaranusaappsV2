@@ -3,6 +3,7 @@
 import { TracerLandingPage } from '@/components/tracer-landing';
 import Link from 'next/link';
 import { useState } from 'react';
+import ActivityRibbon from '@/components/bits/activity-ribbon';
 import {
   ACTIVITY_STATUSES,
   ACTIVITY_STATUS_LABELS,
@@ -228,6 +229,29 @@ export function TracerDashboardView({
           <p className="kpi-value tabular">{summary.unknownCount}</p>
           <p className="muted">Belum merespons (tidak dianggap menganggur)</p>
         </div>
+      </section>
+
+      {/* Grafik Interaktif Analisis Aktivitas Alumni */}
+      <section aria-label="Grafik analisis aktivitas alumni">
+        <ActivityRibbon
+          label="Analisis Sebaran Aktivitas Lulusan"
+          unit="alumni"
+          color="#10b981"
+          height={132}
+          strokeWidth={2.25}
+          rounded
+          showGrid
+          showDelta
+          showRange
+          data={[
+            { label: 'Bekerja', value: summary.activityDistribution.BEKERJA.count },
+            { label: 'Kuliah', value: summary.activityDistribution.KULIAH.count },
+            { label: 'Wirausaha', value: summary.activityDistribution.WIRAUSAHA.count },
+            { label: 'Kombinasi', value: summary.activityDistribution.KOMBINASI.count },
+            { label: 'Belum Kerja', value: summary.activityDistribution.BELUM_BEKERJA_KULIAH.count },
+            { label: 'Belum Respon', value: summary.activityDistribution.BELUM_DIKETAHUI.count },
+          ]}
+        />
       </section>
 
       {/* Distribusi Kegiatan & Kesesuaian Jurusan */}

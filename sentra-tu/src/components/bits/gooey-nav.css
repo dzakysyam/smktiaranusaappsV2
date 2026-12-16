@@ -149,7 +149,7 @@
 
 @media (max-width: 780px) {
   .sentra-header-nav {
-    gap: 8px;
+    gap: 6px;
   }
   .gooey-nav--sm {
     --gn-pad: 3px;
@@ -160,7 +160,11 @@
 }
 
 @media (max-width: 560px) {
-  .sentra-header-nav .gooey-nav {
-    display: none;
+  .gooey-nav--sm {
+    --gn-pad: 3px;
+    --gn-gap: 1px;
+    --gn-font: 11px;
+    --gn-x: 8px;
+    --gn-y: 5px;
   }
 }

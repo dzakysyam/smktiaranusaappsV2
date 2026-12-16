@@ -6,6 +6,7 @@ import type { HasilAnalitik } from "@/lib/layanan-analitik";
 import { akhirBulan, awalBulan, formatTanggalPanjang, geserTanggal } from "@/domain/waktu";
 import { GlideSelect } from "./bits/glide-select";
 import { api, formatPersen, useToast } from "./ui";
+import ActivityRibbon from "./bits/activity-ribbon";
 
 type Jenis = "4minggu" | "bulan" | "bulanLalu" | "rentang";
 const PILIHAN: { k: Jenis; l: string }[] = [
@@ -42,26 +43,22 @@ function Selisih({ nilai, kebalik = false, satuan = "poin" }: { nilai: number | 
   );
 }
 
-function JamMasuk({ data, batas }: { data: HasilAnalitik["jamMasuk"]; batas: string }) {
-  const maks = Math.max(1, ...data.map((d) => d.jumlah));
+function JamMasuk({ data }: { data: HasilAnalitik["jamMasuk"]; batas: string }) {
   const total = data.reduce((a, d) => a + d.jumlah, 0);
   if (!total) return <p className="empty"><b>Belum ada pindai masuk</b>Grafik muncul setelah ada kedatangan di rentang ini.</p>;
   return (
-    <div className="an-hist" role="img" aria-label={`Sebaran jam kedatangan, ${total} pindai masuk`}>
-      {data.map((d, i) => {
-        const tepat = d.jumlah - d.terlambat;
-        const akhir = i === data.length - 1;
-        return (
-          <div key={d.mulai} className="an-hist-col" title={`${d.mulai}${akhir ? " ke atas" : ""}: ${d.jumlah} siswa${d.terlambat ? `, ${d.terlambat} terlambat` : ""}`}>
-            <div className="an-hist-bar" style={{ height: `${(d.jumlah / maks) * 100}%` }}>
-              {d.terlambat ? <span className="an-hist-late" style={{ flexGrow: d.terlambat }} /> : null}
-              {tepat ? <span className="an-hist-ok" style={{ flexGrow: tepat }} /> : null}
-            </div>
-            <span className={`an-hist-label ${d.mulai === batas ? "is-batas" : ""}`}>{i % 2 === 0 || d.mulai === batas ? d.mulai : ""}</span>
-          </div>
-        );
-      })}
-    </div>
+    <ActivityRibbon
+      label="Sebaran jam kedatangan"
+      unit="siswa"
+      color="#ea580c"
+      height={136}
+      strokeWidth={2.25}
+      rounded
+      showGrid
+      showDelta
+      showRange
+      data={data.map((d) => ({ label: d.mulai, value: d.jumlah }))}
+    />
   );
 }
 
@@ -76,28 +73,19 @@ function puncak(data: HasilAnalitik["jamMasuk"]) {
 function Mingguan({ data }: { data: HasilAnalitik["mingguan"] }) {
   const titik = data.filter((d) => d.tingkat !== null);
   if (titik.length < 2) return <p className="empty"><b>Butuh minimal dua minggu</b>Pilih rentang yang lebih panjang.</p>;
-  const W = 320, H = 120, P = 18;
-  const min = Math.max(0, Math.floor(Math.min(...titik.map((d) => d.tingkat!)) / 5) * 5 - 5);
-  const x = (i: number) => P + (i * (W - P * 2)) / (titik.length - 1);
-  const y = (v: number) => H - P - ((v - min) / (100 - min)) * (H - P * 2);
-  const garis = titik.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(d.tingkat!).toFixed(1)}`).join(" ");
   return (
-    <svg className="an-line" viewBox={`0 0 ${W} ${H + 14}`} role="img" aria-label="Tingkat kehadiran per minggu">
-      {[min, (min + 100) / 2, 100].map((v) => (
-        <g key={v}>
-          <line x1={P} x2={W - P} y1={y(v)} y2={y(v)} className="grid-line" />
-          <text x={0} y={y(v) + 3}>{Math.round(v)}</text>
-        </g>
-      ))}
-      <path d={`${garis} L${x(titik.length - 1)},${H - P} L${x(0)},${H - P} Z`} className="an-area" />
-      <path d={garis} className="an-stroke" />
-      {titik.map((d, i) => (
-        <g key={d.minggu}>
-          <circle cx={x(i)} cy={y(d.tingkat!)} r={3.5} className="an-dot"><title>{`Minggu ${pendek(d.minggu)}: ${formatPersen(d.tingkat)}, terlambat ${formatPersen(d.persenTerlambat)}`}</title></circle>
-          <text x={x(i)} y={H + 10} textAnchor="middle">{pendek(d.minggu)}</text>
-        </g>
-      ))}
-    </svg>
+    <ActivityRibbon
+      label="Kehadiran per minggu"
+      unit="%"
+      color="#1d4ed8"
+      height={120}
+      strokeWidth={2.25}
+      rounded
+      showGrid
+      showDelta
+      showRange
+      data={titik.map((d) => ({ label: pendek(d.minggu), value: Math.round(d.tingkat ?? 0) }))}
+    />
   );
 }
 

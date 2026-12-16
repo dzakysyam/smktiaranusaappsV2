@@ -45,6 +45,7 @@ import {
 } from "@/lib/dashboard-model";
 import { formatRupiah, formatRupiahCompact } from "@/lib/ui-labels";
 import { CaretDown, CaretUp, Printer } from "./icons";
+import ActivityRibbon from "@/components/bits/activity-ribbon";
 
 export type FinanceOverview = {
   pendingCount: number;
@@ -242,38 +243,20 @@ function TrendChart({
   money: boolean;
   unit: string;
 }) {
-  const [active, setActive] = useState<number | null>(null);
-  const max = Math.max(1, ...points.map(p => p.value));
-  const fmt = (n: number) => (money ? formatRupiah(n) : `${formatCount(n)} ${unit}`);
-  const shown = active ?? points.length - 1;
   return (
-    <div className="trend">
-      <p className="trend-readout num-col" aria-live="polite">
-        <strong>{fmt(points[shown].value)}</strong>
-        <span>{points[shown].longLabel}</span>
-      </p>
-      <div className="trend-bars" role="group" aria-label="Nilai per periode, pilih batang untuk membaca nilainya">
-        {points.map((point, index) => (
-          <button
-            key={point.key}
-            type="button"
-            className={`trend-bar${index === points.length - 1 ? " is-current" : ""}${index === shown ? " is-active" : ""}`}
-            aria-label={`${point.longLabel}: ${fmt(point.value)}`}
-            aria-pressed={index === shown}
-            onMouseEnter={() => setActive(index)}
-            onMouseLeave={() => setActive(null)}
-            onFocus={() => setActive(index)}
-            onBlur={() => setActive(null)}
-            onClick={() => setActive(index)}
-          >
-            <span className="trend-track">
-              <span className="trend-fill" style={{ height: `${(point.value / max) * 100}%` }} />
-            </span>
-            <span className="trend-label">{point.label}</span>
-          </button>
-        ))}
-      </div>
-    </div>
+    <ActivityRibbon
+      label={money ? "Tren uang masuk" : "Tren pekerjaan"}
+      unit={money ? "" : unit}
+      color={money ? "#0f766e" : "#123568"}
+      height={140}
+      strokeWidth={2.25}
+      rounded
+      showGrid
+      showDelta
+      showRange
+      formatValue={money ? formatRupiah : formatCount}
+      data={points.map(p => ({ label: p.label, value: p.value }))}
+    />
   );
 }
 

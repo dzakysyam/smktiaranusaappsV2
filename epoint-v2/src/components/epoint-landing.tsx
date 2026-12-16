@@ -1,12 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { EkosistemMarquee } from '@/components/ekosistem-marquee';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
 import FadeContent from '@/components/bits/fade-content';
-import DomeGallery from '@/components/bits/dome-gallery';
 import ScrollExpand from '@/components/bits/scroll-expand';
 import '@/app/epoint-landing.css';
+
+const DomeGallery = dynamic(() => import('@/components/bits/dome-gallery'), {
+  ssr: false,
+  loading: () => <div style={{ width: '100%', height: '100%', background: '#141c27' }} />,
+});
 
 const GALLERY_IMAGES = [
   { src: '/gallery/dewan-guru.webp', alt: 'Dewan Guru & Pembina Karakter SMK Tiara Nusa One' },
@@ -65,7 +70,7 @@ export function EpointLandingPage({
   oidcConfigured?: boolean;
 }) {
   const [redirecting, setRedirecting] = useState(false);
-  const ssoHref = '/api/auth/login?returnTo=%2F';
+  const ssoHref = '/masuk?returnTo=%2F';
 
   return (
     <div className="ep-land">

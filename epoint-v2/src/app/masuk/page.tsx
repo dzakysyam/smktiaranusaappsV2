@@ -65,7 +65,7 @@ export default async function MasukPage({
             href={`/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`}
             className="btn-primary login-submit-full"
           >
-            Masuk lewat Humanis Insight
+            Masuk lewat Humanis SSO &rarr;
           </a>
         ) : (
           <div className="login-alert" role="alert">
@@ -74,14 +74,14 @@ export default async function MasukPage({
         )}
 
         <a
-          href={process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000/modul"}
+          href={process.env.NEXT_PUBLIC_HUMANIS_URL || "https://humanis-insight-smktn.vercel.app/modul"}
           className="login-footer-link"
         >
           Kembali ke Portal Humanis Insight
         </a>
 
-        <Link href="/api/v1/health" className="card-sub">
-          Status layanan
+        <Link href="/" className="card-sub">
+          Kembali ke beranda
         </Link>
       </section>
     </main>

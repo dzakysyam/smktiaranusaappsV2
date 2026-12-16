@@ -1,11 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { EkosistemMarquee } from '@/components/ekosistem-marquee';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
-import HalftoneReveal, { type HalftoneMode } from '@/components/bits/halftone-reveal';
+import type { HalftoneMode } from '@/components/bits/halftone-reveal';
 import { AnimatedContent, BlurText, CountUp, SpotlightCard } from '@/components/bits/react-bits';
 import '@/app/tracer-landing.css';
+
+const HalftoneReveal = dynamic(() => import('@/components/bits/halftone-reveal'), {
+  ssr: false,
+  loading: () => <div style={{ width: '100%', height: '100%', background: '#0c1310' }} />,
+});
 
 const FEATURES = [
   {

@@ -1,9 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { Camera, SignOut, Trash } from "./icons";
-import { KartuLanyard } from "./kartu-lanyard";
+
+const KartuLanyard = dynamic(() => import("./kartu-lanyard").then(m => m.KartuLanyard), { ssr: false });
 
 /**
  * Avatar, penanda online, dan foto profil SENTRA.

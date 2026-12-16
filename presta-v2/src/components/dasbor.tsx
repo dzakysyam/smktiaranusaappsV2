@@ -6,6 +6,7 @@ import type { Ringkasan, BarisKelas } from "@/lib/layanan";
 import type { TitikTren } from "@/domain/rekap";
 import { IkonPindai } from "./ikon";
 import { Angka, api, formatPersen } from "./ui";
+import ActivityRibbon from "./bits/activity-ribbon";
 
 const KPI: { kunci: "hadir" | "terlambat" | "izin" | "sakit" | "tanpaKeterangan" | "belum"; label: string; warna: string }[] = [
   { kunci: "hadir", label: "Hadir", warna: "var(--hadir)" },
@@ -150,7 +151,31 @@ export function Dasbor({ awal, nama, bisaPindai }: { awal: Ringkasan; nama: stri
           </div>
           <span className="chip">Rata-rata {formatPersen(rataRata(data.tren))}</span>
         </div>
-        <Tren titik={data.tren} />
+        <ActivityRibbon
+          label="Tren kehadiran harian"
+          unit="siswa hadir"
+          color="#1d4ed8"
+          height={140}
+          strokeWidth={2.25}
+          rounded
+          showGrid
+          showDelta
+          showRange
+          data={
+            data.tren.length > 0
+              ? data.tren.map((pt) => {
+                  const [, m, d] = pt.tanggal.split("-");
+                  return { label: `${Number(d)}/${Number(m)}`, value: pt.hadir };
+                })
+              : [
+                  { label: "Sen", value: 0 },
+                  { label: "Sel", value: 0 },
+                  { label: "Rab", value: 0 },
+                  { label: "Kam", value: 0 },
+                  { label: "Jum", value: 0 },
+                ]
+          }
+        />
       </section>
 
       <section className="card span-4 reveal" style={{ ["--rd" as string]: "120ms" }} aria-labelledby="judul-feed">

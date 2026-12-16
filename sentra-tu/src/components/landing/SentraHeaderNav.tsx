@@ -1,12 +1,12 @@
 'use client';
 
-import Link from 'next/link';
 import GooeyNav from '@/components/bits/gooey-nav';
 
 const NAV_ITEMS = [
   { label: 'Beranda', href: '/#beranda' },
   { label: 'Alur kerja', href: '/#perjalanan' },
   { label: 'Ringkasan', href: '/#ringkasan-akhir' },
+  { label: 'Masuk ke SENTRA', href: '/masuk' },
 ];
 
 export function SentraHeaderNav() {
@@ -28,9 +28,6 @@ export function SentraHeaderNav() {
         wobble={0.5}
         hoverEffect
       />
-      <Link href="/masuk" className="header-login">
-        Masuk ke SENTRA
-      </Link>
     </div>
   );
 }

@@ -1,10 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
-import { SentraRobot } from "@/components/robot/SentraRobot";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
 import GooeyNav from "@/components/bits/gooey-nav";
+
+const SentraRobot = dynamic(
+  () => import("@/components/robot/SentraRobot").then(m => m.SentraRobot),
+  { ssr: false, loading: () => <div style={{ width: 152, height: 170 }} aria-hidden="true" /> },
+);
 
 type LoginExperienceProps = {
   loginHref: string;

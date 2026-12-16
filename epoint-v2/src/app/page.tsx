@@ -2,6 +2,7 @@ import Link from "next/link";
 import { EpointLandingPage } from "@/components/epoint-landing";
 import { EpointShell } from "@/components/epoint-shell";
 import { ReminderBanner } from "@/components/report-reminder";
+import ActivityRibbon from "@/components/bits/activity-ribbon";
 import { readOidcConfig } from "@/lib/oidc";
 import { hasPermission } from "@/lib/rbac";
 import { getDashboardData } from "@/lib/repository";
@@ -76,6 +77,30 @@ export default async function DashboardPage({
           <span className="kpi-value">{data.kpi.totalPerluPembinaan}</span>
           <span className="kpi-sub">Siswa dengan skor di bawah 100</span>
         </article>
+      </section>
+
+      <section aria-label="Grafik analisis poin dan kedisiplinan">
+        <ActivityRibbon
+          label="Analisis Poin & Kedisiplinan Siswa"
+          unit="catatan"
+          color="#173b63"
+          height={132}
+          strokeWidth={2.25}
+          rounded
+          showGrid
+          showDelta
+          showRange
+          data={[
+            { label: "Siswa Aktif", value: data.kpi.totalSiswaAktif },
+            { label: "Prestasi", value: data.kpi.totalPrestasi },
+            { label: "Ringan", value: data.breakdown.ringan },
+            { label: "Sedang", value: data.breakdown.sedang },
+            { label: "Berat", value: data.breakdown.berat },
+            { label: "MPLB", value: data.breakdown.mplbKasus },
+            { label: "TJKT", value: data.breakdown.tjktKasus },
+            { label: "Pembinaan", value: data.kpi.totalPerluPembinaan },
+          ]}
+        />
       </section>
 
       <section className="grid-2" aria-label="Distribusi tingkat dan jurusan">

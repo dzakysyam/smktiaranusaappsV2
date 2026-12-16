@@ -645,6 +645,11 @@
   text-decoration: underline;
 }
 
+.tl-section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 480px;
+}
+
 /* Responsive: Tablet & Mobile */
 @media (max-width: 980px) {
   .tl-hero-scrim {
