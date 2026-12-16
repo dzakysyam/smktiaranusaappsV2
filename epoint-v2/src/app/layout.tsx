@@ -19,7 +19,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "E-Point | Kedisiplinan & Prestasi SMK Tiara Nusa One",
   description: "Sistem pemantauan poin kedisiplinan dan prestasi siswa SMK Tiara Nusa One",
-  icons: { icon: "/logo-tiara-nusa.jpg" },
+  icons: { icon: "/logo-tiara-nusa-sticker.png" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -31,6 +31,7 @@ type NavKey =
   | "pengaturan"
   | "surat-keluar"
   | "surat-masuk"
+  | "arsip"
   | "laporan"
   | "keuangan"
   | "master";
@@ -52,6 +53,7 @@ const workspacePages: NavItem[] = [
   { key: "laporan", href: "/laporan", label: "Laporan", shortLabel: "Laporan", matchTitles: ["laporan", "laporan pembiayaan", "laporan tu"], icon: "report" },
   { key: "pengaturan", href: "/pengaturan", label: "Pengaturan", shortLabel: "Atur", matchTitles: ["pengaturan", "pengaturan tarif dan tagihan", "pengaturan kepala tu"], icon: "sliders" },
   { key: "surat-keluar", href: "/surat", label: "Surat keluar", shortLabel: "Surat", matchTitles: ["surat keluar"], icon: "letter" },
+  { key: "arsip", href: "/arsip", label: "Arsip & Dokumentasi", shortLabel: "Arsip", matchTitles: ["arsip & dokumentasi", "arsip"], icon: "inbox" },
   { key: "master", href: "/master", label: "Data master", shortLabel: "Master", matchTitles: ["data master"], icon: "master" },
 ];
 

@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], 
 export const metadata: Metadata = {
   title: { default: "PRESTA | Presensi QR SMK Tiara Nusa One", template: "%s | PRESTA" },
   description: "Presensi QR SMK Tiara Nusa One: pindai cepat, pantau langsung, terintegrasi Humanis Insight.",
-  icons: { icon: "/logo-tiara-nusa.jpg" },
+  icons: { icon: "/logo-tiara-nusa-sticker.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#1d4ed8", width: "device-width", initialScale: 1 };

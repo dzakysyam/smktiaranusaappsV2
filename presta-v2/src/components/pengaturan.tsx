@@ -7,6 +7,7 @@ import type { HariLibur, Petugas, TahunAjaran } from "@/lib/store/types";
 import { api, Dialog, useToast } from "./ui";
 import { PanelNotifikasi } from "./panel-notifikasi";
 import { HoldButton } from "./bits/hold-button";
+import { StackSettingsNav, type StackSettingsScreen } from "./ui/stack-settings";
 
 type KelasP = { id: string; nama: string; waliUsername: string | null; aktif: boolean; jumlahSiswa: number };
 type Data = { jadwal: Jadwal[]; libur: HariLibur[]; petugas: Petugas[]; kelas: KelasP[]; tahunAjaran: TahunAjaran[] };
@@ -22,7 +23,6 @@ const TAB: { v: Tab; l: string }[] = [
 
 export function Pengaturan({ awal }: { awal: Data }) {
   const toast = useToast();
-  const [tab, setTab] = useState<Tab>("jadwal");
   const [d, setD] = useState(awal);
   const muat = useCallback(async () => setD(await api<Data>("/api/v1/pengaturan")), []);
   const kirim = useCallback(
@@ -33,26 +33,64 @@ export function Pengaturan({ awal }: { awal: Data }) {
     },
     [muat, toast],
   );
-  const idx = TAB.findIndex((t) => t.v === tab);
+
+  const screens: StackSettingsScreen[] = [
+    {
+      id: "jadwal",
+      group: "Operasional Presensi",
+      title: "Jadwal & Jam Presensi",
+      subtitle: "Atur jam masuk, batas terlambat, dan sesi pulang per hari sekolah",
+      badge: `${d.jadwal.length} hari`,
+      render: () => <JadwalPanel jadwal={d.jadwal} kirim={kirim} />,
+    },
+    {
+      id: "libur",
+      group: "Operasional Presensi",
+      title: "Hari Libur Sekolah",
+      subtitle: "Daftar tanggal merah & cuti bersama yang dikecualikan dari presensi",
+      badge: `${d.libur.length} tanggal`,
+      render: () => <LiburPanel libur={d.libur} kirim={kirim} />,
+    },
+    {
+      id: "petugas",
+      group: "Struktur & Kewenangan",
+      title: "Petugas Piket & Akses",
+      subtitle: "Kelola guru piket, wali kelas, dan kewenangan pemindaian QR",
+      badge: `${d.petugas.length} petugas`,
+      render: () => <PetugasPanel petugas={d.petugas} kelas={d.kelas} kirim={kirim} />,
+    },
+    {
+      id: "kelas",
+      group: "Struktur & Kewenangan",
+      title: "Kelas & Wali Kelas",
+      subtitle: "Penugasan rombongan belajar serta wali kelas aktif",
+      badge: `${d.kelas.length} kelas`,
+      render: () => <KelasPanel kelas={d.kelas} kirim={kirim} />,
+    },
+    {
+      id: "tahun",
+      group: "Akademik & Notifikasi",
+      title: "Tahun Pelajaran",
+      subtitle: "Periode tahun ajaran aktif untuk arsip presensi",
+      badge: `${d.tahunAjaran.length} periode`,
+      render: () => <TahunPanel tahun={d.tahunAjaran} kirim={kirim} />,
+    },
+    {
+      id: "notifikasi",
+      group: "Akademik & Notifikasi",
+      title: "Notifikasi Orang Tua",
+      subtitle: "Pengaturan pengiriman pesan WhatsApp / email saat siswa terlambat atau alpa",
+      badge: "WA / SMTP",
+      render: () => <PanelNotifikasi />,
+    },
+  ];
+
   return (
-    <>
-      <div className="segmented seg-wrap reveal" role="tablist" aria-label="Bagian pengaturan" style={{ ["--seg-i" as string]: idx, ["--seg-n" as string]: TAB.length, justifySelf: "start" }}>
-        <span className="seg-thumb" aria-hidden="true" />
-        {TAB.map((t) => (
-          <button key={t.v} type="button" role="tab" aria-selected={tab === t.v} aria-pressed={tab === t.v} onClick={() => setTab(t.v)}>
-            {t.l}
-          </button>
-        ))}
-      </div>
-      <div key={tab} className="tab-panel">
-        {tab === "jadwal" ? <JadwalPanel jadwal={d.jadwal} kirim={kirim} /> : null}
-        {tab === "libur" ? <LiburPanel libur={d.libur} kirim={kirim} /> : null}
-        {tab === "petugas" ? <PetugasPanel petugas={d.petugas} kelas={d.kelas} kirim={kirim} /> : null}
-        {tab === "kelas" ? <KelasPanel kelas={d.kelas} kirim={kirim} /> : null}
-        {tab === "tahun" ? <TahunPanel tahun={d.tahunAjaran} kirim={kirim} /> : null}
-        {tab === "notifikasi" ? <PanelNotifikasi /> : null}
-      </div>
-    </>
+    <StackSettingsNav
+      rootTitle="Pengaturan PRESTA"
+      rootSubtitle="Pilih kategori pengaturan di bawah untuk masuk ke rincian konfigurasi, lalu gunakan tombol Kembali untuk berpindah kategori."
+      screens={screens}
+    />
   );
 }
 

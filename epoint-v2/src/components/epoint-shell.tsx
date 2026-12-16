@@ -32,6 +32,7 @@ export function EpointShell({
     { href: "/pelanggaran", label: "Input Pelanggaran", show: canCreatePoints },
     { href: "/prestasi", label: "Input Prestasi", show: canCreatePoints },
     { href: "/laporan", label: "Laporan Rekap", show: true },
+    { href: "/pengaturan", label: "Pengaturan", show: true },
   ].filter((item) => item.show);
 
   const humanisUrl = process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000/modul";

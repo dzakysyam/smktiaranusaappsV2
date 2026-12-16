@@ -105,6 +105,15 @@ export function TracerShell({
             <p className="nav-group-label">SISTEM</p>
             <ul className="nav-list">
               <li>
+                <Link
+                  href="/pengaturan"
+                  onClick={() => setOpen(false)}
+                  className={`nav-link ${pathname.startsWith('/pengaturan') ? 'nav-link-active' : ''}`}
+                >
+                  Pengaturan
+                </Link>
+              </li>
+              <li>
                 <a href={`${humanisPortalUrl}/modul/alumni`} className="nav-link">
                   Buka di Humanis Insight
                 </a>

@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
 import { AppShell } from "@/app/app-shell";
-import { PengaturanPanel } from "@/app/pengaturan/pengaturan-panel";
+import { SentraSettingsStack } from "@/app/pengaturan/pengaturan-stack";
 import { requireWorkspaceActor } from "@/lib/page-guard";
 import { toClientActor } from "@/lib/public-dto";
 import { isTuHead } from "@/lib/roles";
@@ -11,11 +10,9 @@ export const dynamic = "force-dynamic";
 
 export default async function PengaturanPage() {
   const actor = await requireWorkspaceActor("/pengaturan");
-  if (!isTuHead(actor.role)) {
-    redirect("/dashboard");
-  }
-  const rules = await listTariffRules(tariffStore, actor);
-  const serialized = rules.map(r => ({
+  const canManageTariffs = isTuHead(actor.role) || actor.role === "principal";
+  const rules = canManageTariffs ? await listTariffRules(tariffStore, actor) : [];
+  const serialized = rules.map((r) => ({
     ...r,
     berlakuMulai: r.berlakuMulai.toISOString(),
     createdAt: r.createdAt.toISOString(),
@@ -24,8 +21,12 @@ export default async function PengaturanPage() {
   const clientActor = toClientActor(actor);
 
   return (
-    <AppShell title="Pengaturan tarif dan tagihan" actor={clientActor}>
-      <PengaturanPanel actor={clientActor} initialTariffs={serialized} />
+    <AppShell title="Pengaturan" actor={clientActor}>
+      <SentraSettingsStack
+        actor={clientActor}
+        canManageTariffs={canManageTariffs}
+        initialTariffs={serialized}
+      />
     </AppShell>
   );
 }

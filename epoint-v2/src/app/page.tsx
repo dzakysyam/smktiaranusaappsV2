@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { EpointLandingPage } from "@/components/epoint-landing";
 import { EpointShell } from "@/components/epoint-shell";
 import { ReminderBanner } from "@/components/report-reminder";
-import { requirePageSession } from "@/lib/auth-guard";
+import { readOidcConfig } from "@/lib/oidc";
 import { hasPermission } from "@/lib/rbac";
 import { getDashboardData } from "@/lib/repository";
+import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +14,17 @@ export default async function DashboardPage({
 }: {
   searchParams: Promise<{ denied?: string }>;
 }) {
-  const session = await requirePageSession("/", "epoint.read");
+  const session = await getSession();
+  if (!session) {
+    const oidc = readOidcConfig();
+    const humanisPortalUrl = (oidc?.issuer || "https://humanis-insight-smktn.vercel.app").replace(/\/$/, "");
+    return <EpointLandingPage humanisPortalUrl={humanisPortalUrl} oidcConfigured={Boolean(oidc)} />;
+  }
+  if (!hasPermission(session.role, "epoint.read")) {
+    const oidc = readOidcConfig();
+    const humanisPortalUrl = (oidc?.issuer || "https://humanis-insight-smktn.vercel.app").replace(/\/$/, "");
+    return <EpointLandingPage humanisPortalUrl={humanisPortalUrl} oidcConfigured={Boolean(oidc)} />;
+  }
   const data = await getDashboardData();
   const params = await searchParams;
   const canCreate = hasPermission(session.role, "epoint.points.create");
