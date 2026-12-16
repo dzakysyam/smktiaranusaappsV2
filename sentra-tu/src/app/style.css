@@ -401,7 +401,7 @@ body:has(.landing-shell) .site-header.is-scrolled {
   flex-shrink: 0;
 }
 
-.brand img {
+.brand img:not(.navbar-logo-sticker-fallback) {
   display: block;
   width: 116px;
   height: auto;
@@ -462,7 +462,7 @@ body:has(.landing-shell) .site-header.is-scrolled {
     gap: 1.5rem;
   }
 
-  .brand img {
+  .brand img:not(.navbar-logo-sticker-fallback) {
     width: 132px;
   }
 
@@ -2962,7 +2962,7 @@ body:has(.login-shell) .site-footer {
   gap: 0.75rem;
 }
 
-.srikandi-logo-wrap img {
+.srikandi-logo-wrap img:not(.navbar-logo-sticker-fallback) {
   display: block;
   width: 200px;
   height: auto;
@@ -3144,7 +3144,7 @@ body:has(.login-shell) .site-footer {
     padding: 1.25rem 1rem;
   }
 
-  .srikandi-logo-wrap img {
+  .srikandi-logo-wrap img:not(.navbar-logo-sticker-fallback) {
     width: 170px;
   }
 }

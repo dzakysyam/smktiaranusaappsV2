@@ -25,6 +25,13 @@ export function StickerPeel({
       style={{
         width,
         height: width,
+        minWidth: width,
+        maxWidth: width,
+        flexShrink: 0,
+        overflow: 'hidden',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         transform: rotate ? `rotate(${rotate}deg)` : undefined,
         ...style,
       }}
@@ -36,6 +43,7 @@ export function StickerPeel({
         width={width}
         height={width}
         decoding="async"
+        style={{ width, height: width, maxWidth: width, maxHeight: width, objectFit: 'contain', display: 'block' }}
         className="navbar-logo-sticker-fallback"
       />
     </span>
@@ -52,7 +60,17 @@ export function NavbarLogoSticker({
   return (
     <span
       className={`navbar-logo-sticker${className ? ` ${className}` : ''}`}
-      style={{ width: size, height: size }}
+      style={{
+        width: size,
+        height: size,
+        minWidth: size,
+        maxWidth: size,
+        flexShrink: 0,
+        overflow: 'hidden',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
       aria-hidden="true"
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -62,6 +80,7 @@ export function NavbarLogoSticker({
         width={size}
         height={size}
         decoding="async"
+        style={{ width: size, height: size, maxWidth: size, maxHeight: size, objectFit: 'contain', display: 'block' }}
         className="navbar-logo-sticker-fallback"
       />
     </span>

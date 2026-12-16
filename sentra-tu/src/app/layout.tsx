@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SmoothScrollProvider } from "./motion-system";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
+import { SentraHeaderNav } from "@/components/landing/SentraHeaderNav";
 import { NavProgress } from "@/components/ui/nav-progress";
 import "./style.css";
 
@@ -58,17 +59,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   </span>
                 </span>
               </Link>
-              <nav className="header-nav" aria-label="Navigasi utama">
-                <Link href="/#perjalanan" className="header-nav-link">
-                  Alur kerja
-                </Link>
-                <Link href="/#ringkasan-akhir" className="header-nav-link">
-                  Ringkasan
-                </Link>
-                <Link href="/masuk" className="header-login">
-                  Masuk ke SENTRA
-                </Link>
-              </nav>
+              <SentraHeaderNav />
             </div>
           </header>
           <main id="konten">{children}</main>

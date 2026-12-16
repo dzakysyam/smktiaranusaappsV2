@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { SentraRobot } from "@/components/robot/SentraRobot";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
+import GooeyNav from "@/components/bits/gooey-nav";
 
 type LoginExperienceProps = {
   loginHref: string;
@@ -31,44 +32,67 @@ export function LoginExperience({
   return (
     <div className="srikandi-shell">
       <div className="srikandi-panel">
-        <nav className="srikandi-top-nav" aria-label="Navigasi halaman masuk">
-          <Link href="/">Beranda</Link>
-          <Link href="/#perjalanan">Alur kerja</Link>
-          <Link href="/masuk" className="is-active" aria-current="page">
-            Masuk
-          </Link>
-          <Link href="/#ringkasan-akhir">Ringkasan</Link>
-          <a href={humanisUrl} target="_blank" rel="noreferrer">
-            Humanis
-          </a>
-        </nav>
+        <div className="srikandi-top-nav" style={{ display: "flex", justifyContent: "center", paddingBlock: "12px" }}>
+          <GooeyNav
+            items={[
+              { label: "Beranda", href: "/" },
+              { label: "Alur kerja", href: "/#perjalanan" },
+              { label: "Masuk", href: "/masuk" },
+              { label: "Ringkasan", href: "/#ringkasan-akhir" },
+              { label: "Humanis", href: humanisUrl, target: "_blank" },
+            ]}
+            initialActiveIndex={2}
+            theme="light"
+            color="#123568"
+            activeTextColor="#fffdf8"
+            size="sm"
+            frame
+            particleCount={15}
+            spread={56}
+            animationTime={600}
+            timeVariance={300}
+            gooeyness={0.5}
+            wobble={0.5}
+            hoverEffect
+          />
+        </div>
 
         <div className="srikandi-split-body">
-          <section className="srikandi-brand-col" aria-label="Identitas SENTRA">
-            <div className="srikandi-logo-wrap" style={{ display: "inline-flex", alignItems: "center", gap: "12px" }}>
-              <NavbarLogoSticker size={52} />
+          <section className="srikandi-brand-col" aria-label="Identitas SENTRA" style={{ gap: "14px" }}>
+            <div
+              className="srikandi-logo-wrap"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "12px",
+                marginBottom: "4px",
+              }}
+            >
+              <NavbarLogoSticker size={48} />
               <div style={{ display: "flex", flexDirection: "column", textAlign: "left", lineHeight: 1.15 }}>
-                <span style={{ fontSize: "1.35rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
+                <span style={{ fontSize: "1.3rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
                   SENTRA
                 </span>
-                <span style={{ fontSize: "0.75rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#434b59" }}>
+                <span style={{ fontSize: "0.72rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#434b59" }}>
                   Sistem Tata Usaha
                 </span>
-                <span style={{ fontSize: "0.68rem", fontWeight: 600, color: "#8c6d46" }}>
+                <span style={{ fontSize: "0.66rem", fontWeight: 600, color: "#8c6d46" }}>
                   SMK Tiara Nusa One
                 </span>
               </div>
             </div>
 
-            <SentraRobot
-              expression={formError ? "shrug" : "idle"}
-              size="md"
-              enable3D
-              interactive
-              pointAtCta={ctaHovered}
-              greetingText="Masuk ke SENTRA lewat SSO Humanis, ya"
-              className="login-robot-guide"
-            />
+            <div style={{ width: "100%", display: "flex", justifyContent: "center", paddingBlock: "4px" }}>
+              <SentraRobot
+                expression={formError ? "shrug" : "idle"}
+                size="md"
+                enable3D
+                interactive
+                pointAtCta={ctaHovered}
+                greetingText="Masuk ke SENTRA lewat SSO Humanis, ya"
+                className="login-robot-guide"
+              />
+            </div>
 
             <h1 id="login-title">SENTRA</h1>
             <p className="srikandi-brand-subtitle">Sistem Tata Usaha SMK Tiara Nusa One</p>
