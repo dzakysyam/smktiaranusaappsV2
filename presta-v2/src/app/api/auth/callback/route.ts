@@ -42,6 +42,21 @@ function balikKeMasuk(origin: string, error: string) {
   return res;
 }
 
+type JwksDoc = { keys: Array<JsonWebKey & { kid?: string; alg?: string }> };
+const JWKS_TTL_MS = 10 * 60 * 1000;
+let jwksCache: { uri: string; data: JwksDoc; expiresAt: number } | null = null;
+
+async function fetchJwks(uri: string, forceRefresh = false): Promise<JwksDoc> {
+  if (!forceRefresh && jwksCache && jwksCache.uri === uri && jwksCache.expiresAt > Date.now()) {
+    return jwksCache.data;
+  }
+  const res = await fetch(uri, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+  if (!res.ok) throw new Error("jwks");
+  const data = (await res.json()) as JwksDoc;
+  jwksCache = { uri, data, expiresAt: Date.now() + JWKS_TTL_MS };
+  return data;
+}
+
 export async function GET(request: NextRequest) {
   const oidc = readOidcConfig();
   if (!oidc) return NextResponse.redirect(new URL("/masuk?error=oidc_belum_siap", request.nextUrl.origin));
@@ -57,22 +72,27 @@ export async function GET(request: NextRequest) {
   }
 
   let tokenBody: Record<string, unknown>;
+  let jwks: JwksDoc;
   try {
-    const tokenRes = await fetch(`${oidc.issuer}/api/oidc/token`, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: `${oidc.origin}/api/auth/callback`,
-        client_id: oidc.clientId,
-        code_verifier: flow.verifier,
+    const [tokenRes, jwksDoc] = await Promise.all([
+      fetch(`${oidc.issuer}/api/oidc/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: `${oidc.origin}/api/auth/callback`,
+          client_id: oidc.clientId,
+          code_verifier: flow.verifier,
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(8000),
       }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(8000),
-    });
+      fetchJwks(oidc.jwksUri),
+    ]);
     if (!tokenRes.ok) return balikKeMasuk(oidc.origin, "penukaran_token_gagal");
     tokenBody = (await tokenRes.json()) as Record<string, unknown>;
+    jwks = jwksDoc;
   } catch {
     return balikKeMasuk(oidc.origin, "idp_tidak_terjangkau");
   }
@@ -80,16 +100,15 @@ export async function GET(request: NextRequest) {
   const idToken = typeof tokenBody.id_token === "string" ? tokenBody.id_token : "";
   if (!idToken) return balikKeMasuk(oidc.origin, "id_token_kosong");
 
-  let jwks: { keys: Array<JsonWebKey & { kid?: string; alg?: string }> };
-  try {
-    const jwksRes = await fetch(oidc.jwksUri, { cache: "no-store", signal: AbortSignal.timeout(8000) });
-    if (!jwksRes.ok) throw new Error("jwks");
-    jwks = (await jwksRes.json()) as typeof jwks;
-  } catch {
-    return balikKeMasuk(oidc.origin, "jwks_gagal");
+  let claims = verifyRs256TokenWithJwks(idToken, jwks, { issuer: oidc.issuer, audience: oidc.clientId, nonce: flow.nonce });
+  if (!claims) {
+    try {
+      jwks = await fetchJwks(oidc.jwksUri, true);
+      claims = verifyRs256TokenWithJwks(idToken, jwks, { issuer: oidc.issuer, audience: oidc.clientId, nonce: flow.nonce });
+    } catch {
+      claims = null;
+    }
   }
-
-  const claims = verifyRs256TokenWithJwks(idToken, jwks, { issuer: oidc.issuer, audience: oidc.clientId, nonce: flow.nonce });
   if (!claims || typeof claims.sub !== "string") return balikKeMasuk(oidc.origin, "verifikasi_token_gagal");
 
   const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);

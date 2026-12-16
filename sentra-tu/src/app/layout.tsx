@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SmoothScrollProvider } from "./motion-system";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
+import { NavProgress } from "@/components/ui/nav-progress";
 import "./style.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -27,7 +28,11 @@ export const metadata: Metadata = {
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={`${plusJakarta.variable} ${inter.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
+      </head>
       <body>
+        <NavProgress />
         <SmoothScrollProvider>
           <a className="skip-link" href="#konten">
             Lewati navigasi

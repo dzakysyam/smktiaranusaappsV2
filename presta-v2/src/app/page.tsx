@@ -105,11 +105,11 @@ export default async function Beranda() {
             Pindai kartu QR di gerbang, kehadiran langsung masuk ke dasbor piket, wali kelas, dan kepala sekolah.
           </p>
           <div className="b-cta">
-            <a className="btn btn-primary" href={cta.href}>
-              {cta.label} <IkonPanah size={18} />
+            <a className="btn btn-primary" href="#alur">
+              Lihat alurnya <IkonPanah size={18} />
             </a>
-            <a className="btn btn-secondary" href="#alur">
-              Lihat alurnya
+            <a className="btn btn-secondary" href="#modul">
+              Jelajahi modul
             </a>
           </div>
           <ul className="b-janji">

@@ -108,17 +108,12 @@ export function EpointLandingPage({
               </p>
 
               <div className="ep-hero-actions">
-                <a
-                  href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
-                  aria-busy={redirecting}
-                  onClick={() => oidcConfigured && setRedirecting(true)}
-                  className="ep-btn-gold is-lg"
-                >
-                  <span>{redirecting ? 'Mengarahkan ke SSO...' : 'Masuk lewat SSO Humanis'}</span>
+                <a href="#skala" className="ep-btn-gold is-lg">
+                  <span>Lihat Skala Poin</span>
                   <span aria-hidden="true">&rarr;</span>
                 </a>
-                <a href="#skala" className="ep-btn-ghost is-lg">
-                  Lihat Skala Poin
+                <a href="#fitur" className="ep-btn-ghost is-lg">
+                  Jelajahi Fitur
                 </a>
               </div>
 
@@ -230,18 +225,10 @@ export function EpointLandingPage({
                   <span className="ep-sec-kicker is-gold">GERBANG SSO SEKOLAH</span>
                   <h2>Masuk untuk mengelola catatan poin &amp; rekap pembinaan</h2>
                   <p>
-                    Gunakan akun resmi sekolah melalui SSO Humanis Insight untuk mengakses dasbor E-Point
-                    sesuai peran Anda (Kesiswaan, BK, Wali Kelas, atau Kepala Sekolah).
+                    Gunakan tombol Masuk lewat SSO di pojok kanan atas dengan akun resmi sekolah
+                    untuk mengakses dasbor E-Point sesuai peran Anda.
                   </p>
                 </div>
-                <a
-                  href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
-                  onClick={() => oidcConfigured && setRedirecting(true)}
-                  className="ep-btn-gold is-lg"
-                >
-                  <span>Masuk lewat SSO Humanis</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </a>
               </div>
             </FadeContent>
           </div>
@@ -257,7 +244,7 @@ export function EpointLandingPage({
           </div>
           <div className="ep-footer-links">
             <a href={`${humanisPortalUrl}/modul`}>Portal Humanis Insight</a>
-            <a href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}>Masuk SSO</a>
+            <a href="#beranda">Kembali ke atas</a>
           </div>
         </div>
       </footer>

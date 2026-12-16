@@ -110,14 +110,11 @@ export function AppShell({
   const [collapsed, setCollapsed] = useState(false);
   const isAdmin = !preview && actor.role === "admin";
   const canSeeMaster = !preview && (actor.role === "admin" || isTuHead(actor.role));
-  const isHead = !preview && isTuHead(actor.role);
   const items = preview
     ? previewPages
     : isAdmin
       ? adminPages
-      : workspacePages.filter(
-          item => (item.key !== "master" || canSeeMaster) && (item.key !== "pengaturan" || isHead),
-        );
+      : workspacePages.filter(item => item.key !== "master" || canSeeMaster);
   const mobileItems = preview
     ? previewPages.filter(item => item.key !== "surat-masuk")
     : isAdmin

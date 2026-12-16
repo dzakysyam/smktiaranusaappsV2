@@ -65,6 +65,21 @@ function forbiddenResponse(request: NextRequest, message: string, issuerUrl: str
   });
 }
 
+type JwksDoc = { keys: Array<JsonWebKey & { kid?: string; alg?: string }> };
+const JWKS_TTL_MS = 10 * 60 * 1000;
+let jwksCache: { uri: string; data: JwksDoc; expiresAt: number } | null = null;
+
+async function fetchJwks(uri: string, forceRefresh = false): Promise<JwksDoc> {
+  if (!forceRefresh && jwksCache && jwksCache.uri === uri && jwksCache.expiresAt > Date.now()) {
+    return jwksCache.data;
+  }
+  const res = await fetch(uri, { cache: "no-store" });
+  if (!res.ok) throw new Error("jwks_error");
+  const data = (await res.json()) as JwksDoc;
+  jwksCache = { uri, data, expiresAt: Date.now() + JWKS_TTL_MS };
+  return data;
+}
+
 export async function GET(request: NextRequest) {
   const oidc = readOidcConfig();
   if (!oidc) {
@@ -91,25 +106,30 @@ export async function GET(request: NextRequest) {
   }
 
   let tokenBody: Record<string, unknown>;
+  let jwks: JwksDoc;
   try {
-    const tokenRes = await fetch(`${oidc.issuer}/api/oidc/token`, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code,
-        redirect_uri: `${oidc.origin}/api/auth/callback`,
-        client_id: oidc.clientId,
-        code_verifier: flow.verifier,
+    const [tokenRes, jwksDoc] = await Promise.all([
+      fetch(`${oidc.issuer}/api/oidc/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: `${oidc.origin}/api/auth/callback`,
+          client_id: oidc.clientId,
+          code_verifier: flow.verifier,
+        }),
+        cache: "no-store",
       }),
-      cache: "no-store",
-    });
+      fetchJwks(oidc.jwksUri),
+    ]);
     if (!tokenRes.ok) {
       const res = NextResponse.redirect(new URL("/masuk?error=penukaran_token_gagal", oidc.origin));
       res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
       return res;
     }
     tokenBody = (await tokenRes.json()) as Record<string, unknown>;
+    jwks = jwksDoc;
   } catch {
     const res = NextResponse.redirect(new URL("/masuk?error=idp_tidak_terjangkau", oidc.origin));
     res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
@@ -124,22 +144,23 @@ export async function GET(request: NextRequest) {
     return res;
   }
 
-  let jwks: { keys: Array<JsonWebKey & { kid?: string; alg?: string }> };
-  try {
-    const jwksRes = await fetch(oidc.jwksUri, { cache: "no-store" });
-    if (!jwksRes.ok) throw new Error("jwks_error");
-    jwks = (await jwksRes.json()) as typeof jwks;
-  } catch {
-    const res = NextResponse.redirect(new URL("/masuk?error=jwks_gagal", oidc.origin));
-    res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
-    return res;
-  }
-
-  const claims = verifyRs256TokenWithJwks(idToken, jwks, {
+  let claims = verifyRs256TokenWithJwks(idToken, jwks, {
     issuer: oidc.issuer,
     audience: oidc.clientId,
     nonce: flow.nonce,
   });
+  if (!claims) {
+    try {
+      jwks = await fetchJwks(oidc.jwksUri, true);
+      claims = verifyRs256TokenWithJwks(idToken, jwks, {
+        issuer: oidc.issuer,
+        audience: oidc.clientId,
+        nonce: flow.nonce,
+      });
+    } catch {
+      claims = null;
+    }
+  }
   if (!claims || typeof claims.sub !== "string") {
     const res = NextResponse.redirect(new URL("/masuk?error=verifikasi_token_gagal", oidc.origin));
     res.cookies.delete(OIDC_FLOW_COOKIE_NAME);

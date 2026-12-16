@@ -6,7 +6,8 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RobotBackdrop } from "@/components/robot/RobotBackdrop";
 import type { RobotExpression, RobotStamp } from "@/components/robot/robot-types";
-import { TypewriterText, WordStaggerHeading } from "@/components/motion/TextMotion";
+import { WordStaggerHeading } from "@/components/motion/TextMotion";
+import TextType from "@/components/bits/text-type";
 import { EcosystemMarquee } from "@/components/landing/EcosystemMarquee";
 import { SchoolFooter } from "@/components/landing/SchoolFooter";
 
@@ -304,27 +305,46 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
             <div className="sentra-hero-copy">
               <p className="sentra-hero-school">Tata Usaha SMK Tiara Nusa One</p>
 
-              <h1 id="hero-title" className="sentra-hero-title">
-                Ruang kerja Tata Usaha
-              </h1>
+              <div className="sentra-hero-title-slot">
+                <TextType
+                  as="h1"
+                  id="hero-title"
+                  className="sentra-hero-title"
+                  text={[
+                    "Ruang kerja Tata Usaha",
+                    "Kelola data murid & SPP",
+                    "Laporan keuangan sekolah",
+                  ]}
+                  typingSpeed={75}
+                  pauseDuration={1500}
+                  deletingSpeed={50}
+                  deleteMode="backspace"
+                  typeEffect="none"
+                  mistakes={0}
+                  cursorStyle="underscore"
+                  cursorGlide
+                  showCursor
+                  cursorColor="currentColor"
+                  prefixColor="currentColor"
+                  cursorBlinkDuration={0.5}
+                  cursorCharacter="_"
+                  prefix=""
+                />
+              </div>
 
-              <TypewriterText
-                text="Kelola data murid, pembayaran, dan laporan sekolah."
-                className="sentra-hero-lead"
-              />
+              <p className="sentra-hero-lead">
+                Kelola data murid, pembayaran, dan laporan sekolah.
+              </p>
 
               <div className="sentra-hero-actions">
-                <Link
-                  href="/masuk"
+                <a
+                  href="#perjalanan"
                   className="button sentra-cta-primary"
                   onMouseEnter={() => setCtaHovered(true)}
                   onMouseLeave={() => setCtaHovered(false)}
                   onFocus={() => setCtaHovered(true)}
                   onBlur={() => setCtaHovered(false)}
                 >
-                  Masuk ke SENTRA
-                </Link>
-                <a href="#perjalanan" className="sentra-cta-secondary">
                   Lihat alur kerja
                 </a>
               </div>
@@ -455,13 +475,8 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
                 className="sentra-section-title"
               />
               <p className="sentra-summary-lead">
-                Masuk memakai akun sekolah lewat Humanis Insight untuk mengelola data murid, loket pembayaran, tunggakan, surat keluar, dan laporan pembiayaan.
+                Gunakan tombol Masuk ke SENTRA di kanan atas untuk mengelola data murid, loket pembayaran, tunggakan, surat keluar, dan laporan pembiayaan.
               </p>
-              <div className="sentra-hero-actions">
-                <Link href="/masuk" className="button sentra-cta-primary">
-                  Masuk ke SENTRA
-                </Link>
-              </div>
             </div>
 
             <ul className="sentra-summary-list">

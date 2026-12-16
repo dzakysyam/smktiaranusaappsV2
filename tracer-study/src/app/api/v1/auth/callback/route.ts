@@ -25,6 +25,24 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+type JwksDoc = { keys: Array<Record<string, unknown>> };
+const JWKS_TTL_MS = 10 * 60 * 1000;
+let jwksCache: { issuer: string; data: JwksDoc; expiresAt: number } | null = null;
+
+async function getJwks(issuer: string, forceRefresh = false): Promise<JwksDoc | null> {
+  if (!forceRefresh && jwksCache && jwksCache.issuer === issuer && jwksCache.expiresAt > Date.now()) {
+    return jwksCache.data;
+  }
+  const res = await fetch(`${issuer}/api/oidc/jwks`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(5000),
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as JwksDoc;
+  jwksCache = { issuer, data, expiresAt: Date.now() + JWKS_TTL_MS };
+  return data;
+}
+
 function unsealFlow(raw: string | undefined): OidcFlowCookie | null {
   if (!raw) return null;
   const idx = raw.lastIndexOf('.');
@@ -60,49 +78,68 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const tokenRes = await fetch(`${issuer}/api/oidc/token`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({
-        grant_type: 'authorization_code',
-        code,
-        redirect_uri: `${appOrigin}/api/v1/auth/callback`,
-        client_id: clientId,
-        code_verifier: flow.verifier,
+    const [tokenRes, cachedJwks] = await Promise.all([
+      fetch(`${issuer}/api/oidc/token`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code',
+          code,
+          redirect_uri: `${appOrigin}/api/v1/auth/callback`,
+          client_id: clientId,
+          code_verifier: flow.verifier,
+        }),
+        signal: AbortSignal.timeout(5000),
       }),
-      signal: AbortSignal.timeout(5000),
-    });
+      getJwks(issuer),
+    ]);
     if (!tokenRes.ok) return new NextResponse('Penukaran token gagal', { status: 401 });
     const tokens = (await tokenRes.json()) as { access_token: string; id_token: string };
 
-    const jwksRes = await fetch(`${issuer}/api/oidc/jwks`, {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!jwksRes.ok) return new NextResponse('JWKS tidak tersedia', { status: 503 });
-    const jwks = (await jwksRes.json()) as { keys: Array<Record<string, unknown>> };
+    let jwks = cachedJwks;
+    if (!jwks) return new NextResponse('JWKS tidak tersedia', { status: 503 });
 
-    const idClaims = verifyRs256TokenWithJwks(tokens.id_token, jwks, {
+    let idClaims = verifyRs256TokenWithJwks(tokens.id_token, jwks, {
       issuer,
       audience: clientId,
       nonce: flow.nonce,
     });
+    if (!idClaims) {
+      jwks = await getJwks(issuer, true);
+      if (jwks) {
+        idClaims = verifyRs256TokenWithJwks(tokens.id_token, jwks, {
+          issuer,
+          audience: clientId,
+          nonce: flow.nonce,
+        });
+      }
+    }
     if (!idClaims || typeof idClaims.sub !== 'string') {
       return new NextResponse('Verifikasi ID token gagal', { status: 401 });
     }
 
-    const userinfoRes = await fetch(`${issuer}/api/oidc/userinfo`, {
-      headers: { authorization: `Bearer ${tokens.access_token}` },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!userinfoRes.ok) return new NextResponse('Userinfo gagal', { status: 401 });
-    const userinfo = (await userinfoRes.json()) as {
+    let userinfo: {
       sub: string;
       name?: string;
       roles?: string[];
       studentId?: string | null;
     };
+    if (Array.isArray(idClaims.roles)) {
+      userinfo = {
+        sub: idClaims.sub,
+        name: typeof idClaims.name === 'string' ? idClaims.name : undefined,
+        roles: idClaims.roles as string[],
+        studentId: typeof idClaims.studentId === 'string' ? idClaims.studentId : null,
+      };
+    } else {
+      const userinfoRes = await fetch(`${issuer}/api/oidc/userinfo`, {
+        headers: { authorization: `Bearer ${tokens.access_token}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!userinfoRes.ok) return new NextResponse('Userinfo gagal', { status: 401 });
+      userinfo = (await userinfoRes.json()) as typeof userinfo;
+    }
 
     const role = mapOidcRolesToTracerRole(userinfo.roles);
     if (!role) {

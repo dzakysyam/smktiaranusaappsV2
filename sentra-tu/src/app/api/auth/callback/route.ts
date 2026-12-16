@@ -75,8 +75,12 @@ export async function GET(req: NextRequest) {
     const claims = tokens.claims();
     if (!claims?.sub) throw new Error("Subjek OIDC kosong");
 
-    const user = await oidc.fetchUserInfo(cfg, tokens.access_token, claims.sub);
-    const userClaims = user as Record<string, unknown>;
+    // Pakai klaim id_token yang sudah terverifikasi RS256 langsung agar tidak menambah roundtrip HTTP userinfo.
+    let userClaims: Record<string, unknown> = claims as unknown as Record<string, unknown>;
+    if (!Array.isArray(userClaims.roles)) {
+      const user = await oidc.fetchUserInfo(cfg, tokens.access_token, claims.sub);
+      userClaims = user as Record<string, unknown>;
+    }
     const role = roleFromClaims(userClaims, await hasActiveVerifierAssignment(userClaims.nip));
 
     if (!role) {

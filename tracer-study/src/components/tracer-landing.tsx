@@ -179,21 +179,9 @@ export function TracerLandingPage({
               </p>
 
               <div className="tl-hero-actions">
-                {oidcConfigured ? (
-                  <a
-                    href={ssoHref}
-                    aria-busy={redirecting}
-                    onClick={() => setRedirecting(true)}
-                    className="tl-cta-primary"
-                  >
-                    <span>
-                      {redirecting ? 'Mengarahkan ke Humanis Insight...' : 'Masuk lewat SSO Humanis'}
-                    </span>
-                    <span aria-hidden="true">&rarr;</span>
-                  </a>
-                ) : null}
-                <a href="#alur" className="tl-cta-outline">
-                  Lihat Alur Pelacakan
+                <a href="#alur" className="tl-cta-primary">
+                  <span>Lihat Alur Pelacakan</span>
+                  <span aria-hidden="true">&rarr;</span>
                 </a>
               </div>
 
@@ -311,18 +299,10 @@ export function TracerLandingPage({
                   <span className="tl-cta-kicker">SINGLE SIGN-ON SEKOLAH</span>
                   <h2>Siap memantau dan memverifikasi data lulusan?</h2>
                   <p>
-                    Masuk menggunakan akun resmi SMK Tiara Nusa One melalui gerbang SSO Humanis
-                    Insight untuk membuka dasbor Tracer Study.
+                    Gunakan tombol Masuk SSO di pojok kanan atas dengan akun resmi SMK Tiara Nusa
+                    One untuk membuka dasbor Tracer Study.
                   </p>
                 </div>
-                <a
-                  href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
-                  onClick={() => oidcConfigured && setRedirecting(true)}
-                  className="tl-cta-primary"
-                >
-                  <span>Masuk lewat SSO Humanis</span>
-                  <span aria-hidden="true">&rarr;</span>
-                </a>
               </div>
             </AnimatedContent>
           </div>
@@ -340,7 +320,7 @@ export function TracerLandingPage({
           </div>
           <div className="tl-footer-links">
             <a href={`${humanisPortalUrl}/modul`}>Portal Humanis Insight</a>
-            <a href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}>Masuk SSO</a>
+            <a href="#beranda">Kembali ke atas</a>
           </div>
         </div>
       </footer>

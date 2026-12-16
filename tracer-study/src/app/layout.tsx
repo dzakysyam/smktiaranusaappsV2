@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
+import { NavProgress } from '@/components/ui/nav-progress';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -21,7 +22,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" className={plusJakartaSans.variable}>
-      <body>{children}</body>
+      <head>
+        <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
+      </head>
+      <body>
+        <NavProgress />
+        {children}
+      </body>
     </html>
   );
 }

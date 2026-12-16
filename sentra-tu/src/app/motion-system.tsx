@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import Lenis from "lenis";
 import Snap from "lenis/snap";
 import gsap from "gsap";
@@ -35,10 +36,13 @@ export function useLenisInstance() {
   );
 }
 
-/** Satu loop koordinasi Lenis + GSAP ScrollTrigger + MotionConfig */
+/** Satu loop koordinasi Lenis + GSAP ScrollTrigger khusus halaman beranda publik agar ruang kerja tetap ringan */
 export function SmoothScrollProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isLanding = pathname === "/";
+
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!isLanding || typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const instance = new Lenis({
@@ -62,7 +66,7 @@ export function SmoothScrollProvider({ children }: { children: React.ReactNode }
       gsap.ticker.remove(tick);
       instance.destroy();
     };
-  }, []);
+  }, [isLanding]);
 
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
