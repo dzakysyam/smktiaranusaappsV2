@@ -24,7 +24,7 @@ type ReminderItem = {
 type ReminderState = { readonly configured: boolean; readonly items: readonly ReminderItem[]; readonly generatedAt: string | null; readonly error: boolean };
 
 const EMPTY: ReminderState = { configured: true, items: [], generatedAt: null, error: false };
-const POLL_MS = 60_000;
+const POLL_MS = 25_000;
 
 let inflight: Promise<ReminderState> | null = null;
 let lastAt = 0;
@@ -63,10 +63,12 @@ function useReminders(): ReminderState {
       if (document.visibilityState === "visible") void fetchReminders(true);
     };
     document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
     return () => {
       listeners.delete(setState);
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
     };
   }, []);
   return state;
@@ -156,6 +158,9 @@ export function ReminderBell() {
   const state = useReminders();
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState("");
+  const [fbText, setFbText] = useState("");
+  const [fbBusy, setFbBusy] = useState(false);
+  const [fbNotice, setFbNotice] = useState<string | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
@@ -201,6 +206,35 @@ export function ReminderBell() {
     setSeen(sig);
   }
 
+  async function sendFeedback(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = fbText.trim();
+    if (clean.length < 3) {
+      setFbNotice("Tulis minimal 3 karakter.");
+      return;
+    }
+    setFbBusy(true);
+    setFbNotice(null);
+    try {
+      const res = await fetch(REMINDER_API, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ message: clean }),
+      });
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setFbNotice(body?.error || "Gagal mengirim feedback.");
+        return;
+      }
+      setFbText("");
+      setFbNotice("Terkirim ke notifikasi Humanis Insight.");
+      void fetchReminders(true);
+    } finally {
+      setFbBusy(false);
+    }
+  }
+
   return (
     <div className="rr-wrap" ref={wrapRef}>
       <button
@@ -210,17 +244,21 @@ export function ReminderBell() {
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={count > 0 ? `Pengingat laporan, ${count} belum dilaporkan` : "Pengingat laporan, tidak ada"}
-        onClick={() => setOpen(v => !v)}
+        aria-label={count > 0 ? `Pengingat & feedback, ${count} item` : "Pengingat & feedback, tidak ada"}
+        onClick={() => {
+          const next = !open;
+          setOpen(next);
+          if (next) void fetchReminders(true);
+        }}
       >
         <BellIcon />
         <span className="t-badge" data-open={unread ? "true" : "false"} aria-hidden="true">
           <span className="t-badge-dot">{count > 9 ? "9+" : count}</span>
         </span>
       </button>
-      <div id={panelId} className="rr-panel" hidden={!open} role="region" aria-label="Pengingat laporan dari Humanis">
+      <div id={panelId} className="rr-panel" hidden={!open} role="region" aria-label="Pengingat dan feedback Humanis">
         <div className="rr-panel-head">
-          <strong>Pengingat</strong>
+          <strong>Notifikasi &amp; Feedback</strong>
           {count > 0 && unread ? (
             <button type="button" className="rr-read" onClick={markRead}>
               Tandai dibaca
@@ -230,10 +268,59 @@ export function ReminderBell() {
         {!state.configured ? (
           <p className="rr-empty">Belum tersambung ke Humanis Insight.</p>
         ) : count === 0 ? (
-          <p className="rr-empty">{state.error ? "Belum bisa dimuat. Dicoba lagi otomatis." : "Tidak ada laporan yang tertunda."}</p>
+          <p className="rr-empty">{state.error ? "Belum bisa dimuat. Dicoba lagi otomatis." : "Tidak ada pengingat atau feedback tertunda."}</p>
         ) : (
           <ItemList items={state.items} />
         )}
+        {state.configured ? (
+          <form
+            onSubmit={sendFeedback}
+            style={{
+              borderTop: "1px solid rgba(15, 23, 42, 0.1)",
+              padding: "10px 12px",
+              display: "grid",
+              gap: "6px",
+              background: "rgba(248, 250, 252, 0.7)",
+            }}
+          >
+            <textarea
+              rows={2}
+              value={fbText}
+              onChange={e => setFbText(e.target.value)}
+              placeholder="Kirim balasan atau feedback ke Humanis Insight..."
+              style={{
+                width: "100%",
+                padding: "7px 9px",
+                borderRadius: "8px",
+                border: "1px solid rgba(15, 23, 42, 0.16)",
+                fontSize: "12px",
+                resize: "none",
+                background: "#ffffff",
+                color: "#0f172a",
+              }}
+            />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+              <span style={{ fontSize: "11px", color: "#334155" }}>{fbNotice ?? ""}</span>
+              <button
+                type="submit"
+                disabled={fbBusy}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "8px",
+                  border: 0,
+                  background: "#123568",
+                  color: "#fffdf8",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  opacity: fbBusy ? 0.7 : 1,
+                }}
+              >
+                {fbBusy ? "Mengirim..." : "Kirim Feedback"}
+              </button>
+            </div>
+          </form>
+        ) : null}
       </div>
     </div>
   );

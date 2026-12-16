@@ -85,6 +85,44 @@ export async function loadReminders(
   }
 }
 
+/** Kirim feedback / tanggapan ke Humanis Insight (memicu notifikasi Kepala Sekolah secara real-time). */
+export async function sendFeedbackToHumanis(
+  params: { authorName: string; authorRole: string; category?: "ARAHAN" | "REVISI" | "APRESIASI" | "BALASAN"; message: string },
+  config: Config | null = readReminderConfig(),
+  fetcher: typeof fetch = fetch,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!config) return { ok: false, error: "Integrasi Humanis belum dikonfigurasi." };
+  const feedbackUrl = `${config.issuer}/api/v1/integrations/feedback`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5_000);
+  try {
+    const res = await fetcher(feedbackUrl, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${signServiceToken(config)}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        authorName: params.authorName,
+        authorRole: params.authorRole,
+        category: params.category ?? "BALASAN",
+        message: params.message,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      return { ok: false, error: body?.error?.message ?? `Humanis menjawab ${res.status}` };
+    }
+    cache = null;
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "Humanis Insight belum bisa dihubungi." };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Hanya untuk uji. */
 export function resetReminderCache() {
   cache = null;
