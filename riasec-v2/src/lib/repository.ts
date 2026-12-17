@@ -88,7 +88,7 @@ async function ensureSchema(): Promise<void> {
       nama TEXT NOT NULL,
       kelas TEXT NOT NULL,
       jenis_kelamin TEXT NOT NULL,
-      periode TEXT NOT NULL DEFAULT '${DEFAULT_PERIOD_LABEL}',
+      periode TEXT NOT NULL DEFAULT '2026/2027',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (nis, periode)
     )
@@ -96,7 +96,7 @@ async function ensureSchema(): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS riasec.assessments (
       id TEXT PRIMARY KEY,
-      period_label TEXT NOT NULL DEFAULT '${DEFAULT_PERIOD_LABEL}',
+      period_label TEXT NOT NULL DEFAULT '2026/2027',
       nis TEXT NOT NULL,
       nama TEXT NOT NULL,
       kelas TEXT NOT NULL,

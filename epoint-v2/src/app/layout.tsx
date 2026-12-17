@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { SecurityGuard } from "@/components/security-guard";
 import { NavProgress } from "@/components/ui/nav-progress";
 import "./globals.css";
 
@@ -21,6 +22,12 @@ export const metadata: Metadata = {
   title: "E-Point | Kedisiplinan & Prestasi SMK Tiara Nusa One",
   description: "Sistem pemantauan poin kedisiplinan dan prestasi siswa SMK Tiara Nusa One",
   icons: { icon: "/logo-tiara-nusa-sticker.png" },
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -30,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
       </head>
       <body>
+        <SecurityGuard />
         <NavProgress />
         {children}
       </body>

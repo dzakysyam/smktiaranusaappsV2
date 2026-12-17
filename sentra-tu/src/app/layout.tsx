@@ -1,7 +1,8 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SmoothScrollProvider } from "./motion-system";
+import { SecurityGuard } from "@/components/security-guard";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
 import { SentraHeaderNav } from "@/components/landing/SentraHeaderNav";
 import { NavProgress } from "@/components/ui/nav-progress";
@@ -24,6 +25,12 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: "SENTRA | Tata Usaha SMK Tiara Nusa One",
   description: "Ruang kerja Tata Usaha SMK Tiara Nusa One",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -33,6 +40,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
       </head>
       <body>
+        <SecurityGuard />
         <NavProgress />
         <SmoothScrollProvider>
           <a className="skip-link" href="#konten">

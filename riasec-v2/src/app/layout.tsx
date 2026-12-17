@@ -1,5 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Instrument_Sans } from "next/font/google";
+import { SecurityGuard } from "@/components/security-guard";
 import "./globals.css";
 import "./fernly-dashboard.css";
 
@@ -14,6 +15,12 @@ export const metadata: Metadata = {
   title: "RIASEC | SMK Tiara Nusa One",
   description:
     "Asesmen minat, bakat, dan pemetaan karier RIASEC siswa SMK Tiara Nusa One terintegrasi SSO Humanis Insight.",
+  robots: { index: false, follow: false },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({
@@ -23,7 +30,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="id" className={instrumentSans.variable}>
-      <body>{children}</body>
+      <body>
+        <SecurityGuard />
+        {children}
+      </body>
     </html>
   );
 }
