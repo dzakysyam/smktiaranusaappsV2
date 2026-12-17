@@ -2192,8 +2192,8 @@ body:has(.login-shell) .site-footer {
     padding: 0 1rem;
   }
 
-  .site-header { padding: 0 1rem; }
-  .header-inner { min-height: 60px; gap: 0.5rem; }
+  .site-header { padding: 0 1rem; overflow: visible; }
+  .header-inner { min-height: 60px; gap: 0.5rem; position: relative; }
   .brand img { width: 108px; }
   .header-nav a:not(.header-login) { display: none; }
   .media-hero { min-height: min(92svh, 660px); padding-top: 78px; }
@@ -2212,6 +2212,108 @@ body:has(.login-shell) .site-footer {
   .login-frame-body { padding: 1.2rem 0.95rem; gap: 1.15rem; }
   .login-logo-wrap img { width: 185px; }
   .login-relay { display: none; }
+}
+
+.sentra-header-nav {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sentra-desktop-nav {
+  display: inline-flex;
+  align-items: center;
+}
+
+.sentra-mobile-hamburger,
+.sentra-login-mobile-bar {
+  display: none;
+}
+
+.sentra-mobile-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 16px;
+  background: rgba(255, 253, 248, 0.98);
+  border: 1px solid rgba(18, 53, 104, 0.14);
+  box-shadow: 0 18px 40px -16px rgba(18, 53, 104, 0.28);
+  backdrop-filter: blur(14px);
+}
+
+.sentra-mobile-link {
+  display: flex;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #123568;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.sentra-mobile-link:hover {
+  background: rgba(18, 53, 104, 0.08);
+}
+
+.sentra-mobile-link.is-cta {
+  justify-content: center;
+  margin-top: 4px;
+  background: #123568;
+  color: #fffdf8;
+  font-weight: 700;
+}
+
+.sentra-mobile-link.is-cta:hover {
+  background: #0d274d;
+}
+
+@media (max-width: 767px) {
+  .site-header {
+    overflow: visible;
+  }
+
+  .header-inner {
+    position: relative;
+  }
+
+  .sentra-desktop-nav {
+    display: none !important;
+  }
+
+  .sentra-mobile-hamburger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    border: 1px solid rgba(18, 53, 104, 0.16);
+    background: #fffdf8;
+    color: #123568;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+
+  .sentra-mobile-hamburger:hover {
+    background: #f5efe3;
+    border-color: rgba(18, 53, 104, 0.32);
+  }
+
+  .sentra-login-mobile-bar {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 12px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -105,7 +105,7 @@ export function SchoolFooter({ loginHref = "/api/auth/login?returnTo=%2Fdasbor" 
     { label: "Modul", href: "#modul" },
     { label: "Alur sistem", href: "#alur" },
     { label: "Masuk lewat SSO Humanis", href: loginHref },
-    { label: "Portal Humanis Insight", href: process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000/modul" },
+    { label: "Portal Humanis Insight", href: process.env.NEXT_PUBLIC_HUMANIS_URL || "https://humanis-insight-smktn.vercel.app/modul" },
   ];
 
   return (

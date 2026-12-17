@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { EkosistemMarquee } from '@/components/ekosistem-marquee';
+import { SchoolFooter } from '@/components/school-footer';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
 import type { HalftoneMode } from '@/components/bits/halftone-reveal';
 import { AnimatedContent, BlurText, CountUp, SpotlightCard } from '@/components/bits/react-bits';
@@ -96,6 +97,23 @@ export function TracerLandingPage({
 }) {
   const [redirecting, setRedirecting] = useState(false);
   const [halftoneMode, setHalftoneMode] = useState<HalftoneMode>('mono');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 980) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [mobileMenuOpen]);
 
   const ssoHref = '/api/v1/auth/login?returnTo=%2F';
 
@@ -104,7 +122,7 @@ export function TracerLandingPage({
       {/* Editorial Full-Width Topbar (Distinct from Humanis floating pill nav) */}
       <header className="tl-topbar">
         <div className="tl-container tl-topbar-inner">
-          <a href="#beranda" className="tl-brand">
+          <a href="#beranda" className="tl-brand" onClick={() => setMobileMenuOpen(false)}>
             <NavbarLogoSticker size={36} />
             <span className="tl-brand-copy">
               <span className="tl-brand-title">TRACER STUDY</span>
@@ -124,16 +142,54 @@ export function TracerLandingPage({
               href={ssoHref}
               aria-busy={redirecting}
               onClick={() => setRedirecting(true)}
-              className="tl-cta-btn"
+              className="tl-cta-btn tl-desktop-cta"
             >
               {redirecting ? 'Mengarahkan...' : 'Masuk SSO'}
             </a>
           ) : (
-            <a href={`${humanisPortalUrl}/masuk`} className="tl-cta-btn">
+            <a href={`${humanisPortalUrl}/masuk`} className="tl-cta-btn tl-desktop-cta">
               Portal Humanis
             </a>
           )}
+
+          <button
+            type="button"
+            className="tl-mobile-hamburger"
+            aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="tl-mobile-menu"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
+            {mobileMenuOpen ? (
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            )}
+          </button>
         </div>
+
+        {mobileMenuOpen ? (
+          <nav id="tl-mobile-menu" className="tl-mobile-dropdown" aria-label="Navigasi mobile Tracer Study">
+            <a href="#fitur" onClick={() => setMobileMenuOpen(false)}>Fitur</a>
+            <a href="#alur" onClick={() => setMobileMenuOpen(false)}>Alur</a>
+            <a href="#peran" onClick={() => setMobileMenuOpen(false)}>Peran</a>
+            <a href={`${humanisPortalUrl}/modul`} onClick={() => setMobileMenuOpen(false)}>Portal SSO</a>
+            <a
+              href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
+              className="tl-mobile-cta"
+              onClick={() => {
+                if (oidcConfigured) setRedirecting(true);
+                setMobileMenuOpen(false);
+              }}
+            >
+              {oidcConfigured ? (redirecting ? 'Mengarahkan...' : 'Masuk SSO') : 'Portal Humanis'}
+            </a>
+          </nav>
+        ) : null}
       </header>
 
       <main id="beranda">
@@ -319,17 +375,10 @@ export function TracerLandingPage({
         <EkosistemMarquee aktif="alumni" />
       </div>
 
-      <footer className="tl-footer">
-        <div className="tl-container tl-footer-inner">
-          <div>
-            <strong>Tracer Study</strong> &middot; SMK Tiara Nusa One &middot; Jl. Raya Sawangan No. 12, Depok
-          </div>
-          <div className="tl-footer-links">
-            <a href={`${humanisPortalUrl}/modul`}>Portal Humanis Insight</a>
-            <a href="#beranda">Kembali ke atas</a>
-          </div>
-        </div>
-      </footer>
+      <SchoolFooter
+        loginHref={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
+        humanisPortalUrl={humanisPortalUrl}
+      />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { EkosistemMarquee } from '@/components/ekosistem-marquee';
+import { SchoolFooter } from '@/components/school-footer';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
 import FadeContent from '@/components/bits/fade-content';
 import ScrollExpand from '@/components/bits/scroll-expand';
@@ -70,14 +71,31 @@ export function EpointLandingPage({
   oidcConfigured?: boolean;
 }) {
   const [redirecting, setRedirecting] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const ssoHref = '/masuk?returnTo=%2F';
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const onResize = () => {
+      if (window.innerWidth >= 900) setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('resize', onResize);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [mobileMenuOpen]);
 
   return (
     <div className="ep-land">
       {/* Top Header */}
       <header className="ep-nav-bar">
         <div className="ep-container ep-nav-inner">
-          <a href="#beranda" className="ep-brand">
+          <a href="#beranda" className="ep-brand" onClick={() => setMobileMenuOpen(false)}>
             <NavbarLogoSticker size={36} />
             <span className="ep-brand-text">
               <strong>E-Point</strong>
@@ -96,11 +114,49 @@ export function EpointLandingPage({
             href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
             aria-busy={redirecting}
             onClick={() => oidcConfigured && setRedirecting(true)}
-            className="ep-btn-gold"
+            className="ep-btn-gold ep-desktop-cta"
           >
             {redirecting ? 'Mengarahkan...' : 'Masuk lewat SSO'}
           </a>
+
+          <button
+            type="button"
+            className="ep-mobile-hamburger"
+            aria-label={mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="ep-mobile-menu"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+          >
+            {mobileMenuOpen ? (
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <path d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            )}
+          </button>
         </div>
+
+        {mobileMenuOpen ? (
+          <nav id="ep-mobile-menu" className="ep-mobile-dropdown" aria-label="Navigasi mobile E-Point">
+            <a href="#galeri" onClick={() => setMobileMenuOpen(false)}>Galeri</a>
+            <a href="#fitur" onClick={() => setMobileMenuOpen(false)}>Fitur</a>
+            <a href="#skala" onClick={() => setMobileMenuOpen(false)}>Skala Poin</a>
+            <a href={`${humanisPortalUrl}/modul`} onClick={() => setMobileMenuOpen(false)}>Portal SSO</a>
+            <a
+              href={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
+              className="ep-mobile-cta"
+              onClick={() => {
+                if (oidcConfigured) setRedirecting(true);
+                setMobileMenuOpen(false);
+              }}
+            >
+              {redirecting ? 'Mengarahkan...' : 'Masuk lewat SSO'}
+            </a>
+          </nav>
+        ) : null}
       </header>
 
       <main id="beranda">
@@ -272,17 +328,10 @@ export function EpointLandingPage({
 
       <EkosistemMarquee aktif="epoint" />
 
-      <footer className="ep-footer">
-        <div className="ep-container ep-footer-inner">
-          <div>
-            <strong>E-Point</strong> &middot; SMK Tiara Nusa One &middot; Jl. Raya Sawangan No. 12, Depok
-          </div>
-          <div className="ep-footer-links">
-            <a href={`${humanisPortalUrl}/modul`}>Portal Humanis Insight</a>
-            <a href="#beranda">Kembali ke atas</a>
-          </div>
-        </div>
-      </footer>
+      <SchoolFooter
+        loginHref={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
+        humanisPortalUrl={humanisPortalUrl}
+      />
     </div>
   );
 }

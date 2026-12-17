@@ -32,34 +32,86 @@ export function LoginExperience({
 }: LoginExperienceProps) {
   const [redirectingSso, setRedirectingSso] = useState(false);
   const [ctaHovered, setCtaHovered] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const formError = errorNotice;
+
+  const loginNavItems = [
+    { label: "Beranda", href: "/" },
+    { label: "Alur kerja", href: "/#perjalanan" },
+    { label: "Masuk", href: "/masuk" },
+    { label: "Ringkasan", href: "/#ringkasan-akhir" },
+    { label: "Humanis", href: humanisUrl, target: "_blank" as const },
+  ];
 
   return (
     <div className="srikandi-shell">
       <div className="srikandi-panel">
-        <div className="srikandi-top-nav" style={{ display: "flex", justifyContent: "center", paddingBlock: "12px" }}>
-          <GooeyNav
-            items={[
-              { label: "Beranda", href: "/" },
-              { label: "Alur kerja", href: "/#perjalanan" },
-              { label: "Masuk", href: "/masuk" },
-              { label: "Ringkasan", href: "/#ringkasan-akhir" },
-              { label: "Humanis", href: humanisUrl, target: "_blank" },
-            ]}
-            initialActiveIndex={2}
-            theme="light"
-            color="#123568"
-            activeTextColor="#fffdf8"
-            size="sm"
-            frame
-            particleCount={15}
-            spread={56}
-            animationTime={600}
-            timeVariance={300}
-            gooeyness={0.5}
-            wobble={0.5}
-            hoverEffect
-          />
+        <div className="srikandi-top-nav" style={{ display: "flex", justifyContent: "center", paddingBlock: "12px", position: "relative" }}>
+          <div className="sentra-desktop-nav">
+            <GooeyNav
+              items={loginNavItems}
+              initialActiveIndex={2}
+              theme="light"
+              color="#123568"
+              activeTextColor="#fffdf8"
+              size="sm"
+              frame
+              particleCount={15}
+              spread={56}
+              animationTime={600}
+              timeVariance={300}
+              gooeyness={0.5}
+              wobble={0.5}
+              hoverEffect
+            />
+          </div>
+          <div className="sentra-login-mobile-bar">
+            <span style={{ fontSize: "0.9rem", fontWeight: 800, color: "#123568" }}>SENTRA · SMK Tiara Nusa One</span>
+            <button
+              type="button"
+              className="sentra-mobile-hamburger"
+              aria-label={mobileNavOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+              aria-expanded={mobileNavOpen}
+              onClick={() => setMobileNavOpen(v => !v)}
+            >
+              {mobileNavOpen ? (
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              )}
+            </button>
+          </div>
+          {mobileNavOpen ? (
+            <nav className="sentra-mobile-dropdown" aria-label="Navigasi SENTRA">
+              {loginNavItems.map(item =>
+                item.target ? (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="sentra-mobile-link"
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link
+                    key={item.label}
+                    href={item.href}
+                    className={item.href === "/masuk" ? "sentra-mobile-link is-cta" : "sentra-mobile-link"}
+                    onClick={() => setMobileNavOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                ),
+              )}
+            </nav>
+          ) : null}
         </div>
 
         <div className="srikandi-split-body">
