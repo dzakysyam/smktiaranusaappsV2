@@ -1,0 +1,31 @@
+{
+  "name": "riasec-smktn",
+  "private": true,
+  "version": "2.0.0",
+  "description": "Aplikasi RIASEC Minat & Bakat SMK Tiara Nusa One terintegrasi SSO Humanis Insight",
+  "scripts": {
+    "dev": "next dev -p 3203",
+    "build": "next build",
+    "start": "next start -p 3203",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.544.0",
+    "next": "16.4.6",
+    "pg": "^8.16.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.11",
+    "@types/node": "24.19.2",
+    "@types/pg": "^8.15.5",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "^4.1.11",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}

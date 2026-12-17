@@ -33,7 +33,7 @@ function addKop(ws: ExcelJS.Worksheet, title: string, periodLabel: string, print
   const { display } = formatWibNow();
   ws.addRow(["SMK Tiara Nusa"]);
   ws.addRow(["Kompetensi Keahlian: TJKT dan MPLB"]);
-  ws.addRow(["Alamat: Jatijajar, Tapos, Depok"]);
+  ws.addRow(["Alamat: Jl. Situ Jatijajar No. 04, Tapos, Depok 16451"]);
   ws.addRow([title]);
   ws.addRow([`Periode: ${periodLabel} | Waktu cetak: ${display} | Dicetak oleh: ${printedBy}`]);
   ws.addRow([]);

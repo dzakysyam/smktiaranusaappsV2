@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f7f6f1;
+  --surface: #ffffff;
+  --ink: #182820;
+  --muted: #45594f;
+  --pine: #0b5146;
+  --pine-hover: #083e35;
+  --pine-soft: #e7f2ef;
+  --line: #d9e1d9;
+  --sun: #ffe4a3;
+  --sun-ink: #4a3400;
+  --danger: #b42318;
+  --danger-soft: #fef3f2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-instrument-sans), system-ui, -apple-system, sans-serif;
+  line-height: 1.55;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+a,
+[role="button"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 3px solid var(--pine);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Heartbeat green pulse for active SSO badge */
+@keyframes sso-heartbeat {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.55);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+    transform: scale(1.15);
+  }
+}
+
+.sso-pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #16a34a;
+  animation: sso-heartbeat 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .sso-pulse-dot {
+    animation: none;
+  }
+}
+
+/* Print-ready A4 styling for BK student detail & answer sheet */
+@media print {
+  aside,
+  header,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body,
+  main {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

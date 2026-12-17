@@ -118,6 +118,7 @@ export function SchoolFooter({ loginHref = "/api/auth/login?returnTo=%2Fdasbor" 
         <div className="school-footer-brand">
           <h2 id="school-footer-title">SMK Tiara Nusa One</h2>
           <p>PRESTA, presensi QR siswa terintegrasi Humanis Insight</p>
+          <p className="school-footer-address">Jl. Situ Jatijajar No. 04, Tapos, Depok 16451</p>
           <p className="school-footer-copy">&copy; {year} SMK Tiara Nusa</p>
         </div>
         <nav className="school-footer-col school-footer-pages" aria-label="Halaman PRESTA">

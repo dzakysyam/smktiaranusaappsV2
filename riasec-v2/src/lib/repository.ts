@@ -1,0 +1,536 @@
+import { randomUUID } from "node:crypto";
+import { getPgPool } from "./pg-pool";
+import {
+  computeRiasecResult,
+  DEFAULT_PERIOD_LABEL,
+  type BakatScores,
+  type MinatScores,
+  type OpenAnswers,
+  type RiasecCode,
+  type RiasecScores,
+} from "./riasec-instrument";
+
+export type MasterStudentRecord = {
+  readonly id: string;
+  readonly nis: string;
+  readonly nama: string;
+  readonly kelas: string;
+  readonly jenisKelamin: "L" | "P";
+  readonly periode: string;
+  readonly createdAt: string;
+};
+
+export type AssessmentRecord = {
+  readonly id: string;
+  readonly periodLabel: string;
+  readonly nis: string;
+  readonly nama: string;
+  readonly kelas: string;
+  readonly jenisKelamin: "L" | "P";
+  readonly hollandCode: string;
+  readonly dominant: RiasecCode;
+  readonly minatScores: MinatScores;
+  readonly bakatScores: BakatScores;
+  readonly riasecScores: RiasecScores;
+  readonly topTalents: readonly string[];
+  readonly openAnswers: OpenAnswers;
+  readonly rawAnswers: {
+    readonly minat: Record<number, number>;
+    readonly bakat: Record<number, number>;
+    readonly riasec: Record<number, number>;
+  };
+  readonly instrumentVersion: string;
+  readonly submittedBySub: string;
+  readonly createdAt: string;
+};
+
+export type ClassCompletionRow = {
+  readonly kelas: string;
+  readonly totalSiswa: number;
+  readonly sudahAsesmen: number;
+  readonly belumAsesmen: number;
+  readonly persenBelum: number;
+  readonly persenSudah: number;
+};
+
+export type BkDashboardData = {
+  readonly periodLabel: string;
+  readonly availablePeriods: readonly string[];
+  readonly availableClasses: readonly string[];
+  readonly totalSiswa: number;
+  readonly sudahAsesmen: number;
+  readonly belumAsesmen: number;
+  readonly participationPct: number;
+  readonly classProgress: readonly ClassCompletionRow[];
+  readonly typeCounts: Record<RiasecCode, number>;
+  readonly recentAssessments: readonly AssessmentRecord[];
+  readonly assessments: readonly AssessmentRecord[];
+};
+
+const memStudents: MasterStudentRecord[] = [];
+const memAssessments: AssessmentRecord[] = [];
+const memPhotos = new Map<string, { contentType: string; data: Buffer; updatedAt: Date }>();
+
+let schemaReady = false;
+
+async function ensureSchema(): Promise<void> {
+  const pool = getPgPool();
+  if (!pool || schemaReady) return;
+  await pool.query(`CREATE SCHEMA IF NOT EXISTS riasec`);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS riasec.master_students (
+      id TEXT PRIMARY KEY,
+      nis TEXT NOT NULL,
+      nama TEXT NOT NULL,
+      kelas TEXT NOT NULL,
+      jenis_kelamin TEXT NOT NULL,
+      periode TEXT NOT NULL DEFAULT '${DEFAULT_PERIOD_LABEL}',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (nis, periode)
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS riasec.assessments (
+      id TEXT PRIMARY KEY,
+      period_label TEXT NOT NULL DEFAULT '${DEFAULT_PERIOD_LABEL}',
+      nis TEXT NOT NULL,
+      nama TEXT NOT NULL,
+      kelas TEXT NOT NULL,
+      jenis_kelamin TEXT NOT NULL,
+      holland_code TEXT NOT NULL,
+      dominant TEXT NOT NULL,
+      minat_scores JSONB NOT NULL,
+      bakat_scores JSONB NOT NULL,
+      riasec_scores JSONB NOT NULL,
+      top_talents JSONB NOT NULL,
+      open_answers JSONB NOT NULL,
+      raw_answers JSONB NOT NULL,
+      instrument_version TEXT NOT NULL DEFAULT 'v1-smktn-4pt',
+      submitted_by_sub TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (nis, period_label)
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS riasec.profile_photos (
+      subject TEXT PRIMARY KEY,
+      content_type TEXT NOT NULL,
+      data BYTEA NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  schemaReady = true;
+}
+
+export class DuplicateAssessmentError extends Error {
+  constructor(readonly existing: AssessmentRecord) {
+    super("Asesmen untuk NIS ini pada periode berjalan sudah pernah dikirim.");
+  }
+}
+
+export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Promise<MasterStudentRecord[]> {
+  const pool = getPgPool();
+  if (!pool) {
+    return memStudents
+      .filter((s) => !periodLabel || s.periode === periodLabel)
+      .sort((a, b) => a.kelas.localeCompare(b.kelas, "id") || a.nama.localeCompare(b.nama, "id"));
+  }
+  await ensureSchema();
+  const res = await pool.query<{
+    id: string;
+    nis: string;
+    nama: string;
+    kelas: string;
+    jenis_kelamin: "L" | "P";
+    periode: string;
+    created_at: Date;
+  }>(
+    `SELECT id, nis, nama, kelas, jenis_kelamin, periode, created_at
+     FROM riasec.master_students
+     WHERE periode = $1
+     ORDER BY kelas ASC, nama ASC`,
+    [periodLabel],
+  );
+  return res.rows.map((r) => ({
+    id: r.id,
+    nis: r.nis,
+    nama: r.nama,
+    kelas: r.kelas,
+    jenisKelamin: r.jenis_kelamin,
+    periode: r.periode,
+    createdAt: r.created_at.toISOString(),
+  }));
+}
+
+export async function upsertMasterStudent(input: {
+  nis: string;
+  nama: string;
+  kelas: string;
+  jenisKelamin: "L" | "P";
+  periode?: string;
+}): Promise<MasterStudentRecord> {
+  const periode = input.periode?.trim() || DEFAULT_PERIOD_LABEL;
+  const pool = getPgPool();
+  if (!pool) {
+    const existingIdx = memStudents.findIndex((s) => s.nis === input.nis && s.periode === periode);
+    const rec: MasterStudentRecord = {
+      id: existingIdx >= 0 ? memStudents[existingIdx]!.id : randomUUID(),
+      nis: input.nis,
+      nama: input.nama,
+      kelas: input.kelas,
+      jenisKelamin: input.jenisKelamin,
+      periode,
+      createdAt: existingIdx >= 0 ? memStudents[existingIdx]!.createdAt : new Date().toISOString(),
+    };
+    if (existingIdx >= 0) memStudents[existingIdx] = rec;
+    else memStudents.push(rec);
+    return rec;
+  }
+  await ensureSchema();
+  const id = randomUUID();
+  const res = await pool.query<{
+    id: string;
+    nis: string;
+    nama: string;
+    kelas: string;
+    jenis_kelamin: "L" | "P";
+    periode: string;
+    created_at: Date;
+  }>(
+    `INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode)
+     VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (nis, periode) DO UPDATE
+     SET nama = EXCLUDED.nama, kelas = EXCLUDED.kelas, jenis_kelamin = EXCLUDED.jenis_kelamin
+     RETURNING id, nis, nama, kelas, jenis_kelamin, periode, created_at`,
+    [id, input.nis, input.nama, input.kelas, input.jenisKelamin, periode],
+  );
+  const r = res.rows[0]!;
+  return {
+    id: r.id,
+    nis: r.nis,
+    nama: r.nama,
+    kelas: r.kelas,
+    jenisKelamin: r.jenis_kelamin,
+    periode: r.periode,
+    createdAt: r.created_at.toISOString(),
+  };
+}
+
+export async function deleteMasterStudent(id: string): Promise<boolean> {
+  const pool = getPgPool();
+  if (!pool) {
+    const idx = memStudents.findIndex((s) => s.id === id);
+    if (idx < 0) return false;
+    memStudents.splice(idx, 1);
+    return true;
+  }
+  await ensureSchema();
+  const res = await pool.query(`DELETE FROM riasec.master_students WHERE id = $1`, [id]);
+  return (res.rowCount ?? 0) > 0;
+}
+
+function mapAssessmentRow(r: {
+  id: string;
+  period_label: string;
+  nis: string;
+  nama: string;
+  kelas: string;
+  jenis_kelamin: "L" | "P";
+  holland_code: string;
+  dominant: RiasecCode;
+  minat_scores: MinatScores;
+  bakat_scores: BakatScores;
+  riasec_scores: RiasecScores;
+  top_talents: string[];
+  open_answers: OpenAnswers;
+  raw_answers: AssessmentRecord["rawAnswers"];
+  instrument_version: string;
+  submitted_by_sub: string;
+  created_at: Date;
+}): AssessmentRecord {
+  return {
+    id: r.id,
+    periodLabel: r.period_label,
+    nis: r.nis,
+    nama: r.nama,
+    kelas: r.kelas,
+    jenisKelamin: r.jenis_kelamin,
+    hollandCode: r.holland_code,
+    dominant: r.dominant,
+    minatScores: r.minat_scores,
+    bakatScores: r.bakat_scores,
+    riasecScores: r.riasec_scores,
+    topTalents: r.top_talents,
+    openAnswers: r.open_answers,
+    rawAnswers: r.raw_answers,
+    instrumentVersion: r.instrument_version,
+    submittedBySub: r.submitted_by_sub,
+    createdAt: r.created_at.toISOString(),
+  };
+}
+
+export async function findAssessmentByNisAndPeriod(
+  nis: string,
+  periodLabel = DEFAULT_PERIOD_LABEL,
+): Promise<AssessmentRecord | null> {
+  const pool = getPgPool();
+  if (!pool) {
+    return memAssessments.find((a) => a.nis === nis && a.periodLabel === periodLabel) ?? null;
+  }
+  await ensureSchema();
+  const res = await pool.query(
+    `SELECT * FROM riasec.assessments WHERE nis = $1 AND period_label = $2 LIMIT 1`,
+    [nis, periodLabel],
+  );
+  if (res.rows.length === 0) return null;
+  return mapAssessmentRow(res.rows[0]);
+}
+
+export async function findAssessmentById(id: string): Promise<AssessmentRecord | null> {
+  const pool = getPgPool();
+  if (!pool) {
+    return memAssessments.find((a) => a.id === id) ?? null;
+  }
+  await ensureSchema();
+  const res = await pool.query(`SELECT * FROM riasec.assessments WHERE id = $1 LIMIT 1`, [id]);
+  if (res.rows.length === 0) return null;
+  return mapAssessmentRow(res.rows[0]);
+}
+
+export async function submitAssessment(input: {
+  periodLabel?: string;
+  nis: string;
+  nama: string;
+  kelas: string;
+  jenisKelamin: "L" | "P";
+  minatAnswers: Record<number, number>;
+  bakatAnswers: Record<number, number>;
+  riasecAnswers: Record<number, number>;
+  openAnswers: OpenAnswers;
+  submittedBySub: string;
+}): Promise<AssessmentRecord> {
+  const periodLabel = input.periodLabel?.trim() || DEFAULT_PERIOD_LABEL;
+  const existing = await findAssessmentByNisAndPeriod(input.nis, periodLabel);
+  if (existing) {
+    throw new DuplicateAssessmentError(existing);
+  }
+
+  const computed = computeRiasecResult(input.minatAnswers, input.bakatAnswers, input.riasecAnswers);
+  const record: AssessmentRecord = {
+    id: randomUUID(),
+    periodLabel,
+    nis: input.nis,
+    nama: input.nama,
+    kelas: input.kelas,
+    jenisKelamin: input.jenisKelamin,
+    hollandCode: computed.hollandCode,
+    dominant: computed.dominant,
+    minatScores: computed.minatScores,
+    bakatScores: computed.bakatScores,
+    riasecScores: computed.riasecScores,
+    topTalents: computed.topTalents,
+    openAnswers: input.openAnswers,
+    rawAnswers: {
+      minat: input.minatAnswers,
+      bakat: input.bakatAnswers,
+      riasec: input.riasecAnswers,
+    },
+    instrumentVersion: computed.instrumentVersion,
+    submittedBySub: input.submittedBySub,
+    createdAt: new Date().toISOString(),
+  };
+
+  // Sinkronkan siswa ke master_students agar penyebut populasi selalu konsisten.
+  await upsertMasterStudent({
+    nis: input.nis,
+    nama: input.nama,
+    kelas: input.kelas,
+    jenisKelamin: input.jenisKelamin,
+    periode: periodLabel,
+  });
+
+  const pool = getPgPool();
+  if (!pool) {
+    memAssessments.unshift(record);
+    return record;
+  }
+
+  await ensureSchema();
+  try {
+    await pool.query(
+      `INSERT INTO riasec.assessments (
+        id, period_label, nis, nama, kelas, jenis_kelamin,
+        holland_code, dominant, minat_scores, bakat_scores, riasec_scores,
+        top_talents, open_answers, raw_answers, instrument_version, submitted_by_sub
+      ) VALUES (
+        $1, $2, $3, $4, $5, $6,
+        $7, $8, $9::jsonb, $10::jsonb, $11::jsonb,
+        $12::jsonb, $13::jsonb, $14::jsonb, $15, $16
+      )`,
+      [
+        record.id,
+        record.periodLabel,
+        record.nis,
+        record.nama,
+        record.kelas,
+        record.jenisKelamin,
+        record.hollandCode,
+        record.dominant,
+        JSON.stringify(record.minatScores),
+        JSON.stringify(record.bakatScores),
+        JSON.stringify(record.riasecScores),
+        JSON.stringify(record.topTalents),
+        JSON.stringify(record.openAnswers),
+        JSON.stringify(record.rawAnswers),
+        record.instrumentVersion,
+        record.submittedBySub,
+      ],
+    );
+    return record;
+  } catch (err: unknown) {
+    const pgErr = err as { code?: string };
+    if (pgErr?.code === "23505") {
+      const latest = await findAssessmentByNisAndPeriod(input.nis, periodLabel);
+      if (latest) throw new DuplicateAssessmentError(latest);
+    }
+    throw err;
+  }
+}
+
+export async function listAssessments(periodLabel = DEFAULT_PERIOD_LABEL): Promise<AssessmentRecord[]> {
+  const pool = getPgPool();
+  if (!pool) {
+    return memAssessments
+      .filter((a) => !periodLabel || a.periodLabel === periodLabel)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  }
+  await ensureSchema();
+  const res = await pool.query(
+    `SELECT * FROM riasec.assessments WHERE period_label = $1 ORDER BY created_at DESC LIMIT 1000`,
+    [periodLabel],
+  );
+  return res.rows.map(mapAssessmentRow);
+}
+
+export async function getBkDashboardData(options?: {
+  periodLabel?: string;
+  kelas?: string;
+}): Promise<BkDashboardData> {
+  const periodLabel = options?.periodLabel?.trim() || DEFAULT_PERIOD_LABEL;
+  const kelasFilter = options?.kelas?.trim() || "";
+
+  const [students, allAssessments] = await Promise.all([
+    listMasterStudents(periodLabel),
+    listAssessments(periodLabel),
+  ]);
+
+  // Gabungkan populasi unik berdasarkan NIS agar Total = Sudah + Belum selalu konsisten.
+  const studentMap = new Map<string, { nis: string; nama: string; kelas: string }>();
+  for (const s of students) {
+    studentMap.set(s.nis, { nis: s.nis, nama: s.nama, kelas: s.kelas });
+  }
+  for (const a of allAssessments) {
+    if (!studentMap.has(a.nis)) {
+      studentMap.set(a.nis, { nis: a.nis, nama: a.nama, kelas: a.kelas });
+    }
+  }
+
+  const allPopulation = Array.from(studentMap.values());
+  const availableClasses = Array.from(new Set(allPopulation.map((s) => s.kelas))).sort((a, b) =>
+    a.localeCompare(b, "id"),
+  );
+
+  const filteredPopulation = kelasFilter
+    ? allPopulation.filter((s) => s.kelas === kelasFilter)
+    : allPopulation;
+  const filteredAssessments = kelasFilter
+    ? allAssessments.filter((a) => a.kelas === kelasFilter)
+    : allAssessments;
+
+  const submittedNisSet = new Set(filteredAssessments.map((a) => a.nis));
+  const totalSiswa = filteredPopulation.length;
+  const sudahAsesmen = filteredPopulation.filter((s) => submittedNisSet.has(s.nis)).length;
+  const belumAsesmen = Math.max(0, totalSiswa - sudahAsesmen);
+  const participationPct = totalSiswa > 0 ? Math.round((sudahAsesmen / totalSiswa) * 1000) / 10 : 0;
+
+  // Hitung % Belum Asesmen per Kelas (seluruh kelas atau kelas terpilih)
+  const classBuckets = new Map<string, { total: number; sudah: number }>();
+  for (const s of filteredPopulation) {
+    const cur = classBuckets.get(s.kelas) ?? { total: 0, sudah: 0 };
+    cur.total += 1;
+    if (submittedNisSet.has(s.nis)) cur.sudah += 1;
+    classBuckets.set(s.kelas, cur);
+  }
+  const classProgress: ClassCompletionRow[] = Array.from(classBuckets.entries())
+    .sort(([a], [b]) => a.localeCompare(b, "id"))
+    .map(([kelas, stats]) => {
+      const belum = Math.max(0, stats.total - stats.sudah);
+      const persenBelum = stats.total > 0 ? Math.round((belum / stats.total) * 1000) / 10 : 0;
+      const persenSudah = stats.total > 0 ? Math.round((stats.sudah / stats.total) * 1000) / 10 : 0;
+      return {
+        kelas,
+        totalSiswa: stats.total,
+        sudahAsesmen: stats.sudah,
+        belumAsesmen: belum,
+        persenBelum,
+        persenSudah,
+      };
+    });
+
+  const typeCounts: Record<RiasecCode, number> = { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 };
+  for (const a of filteredAssessments) {
+    typeCounts[a.dominant] = (typeCounts[a.dominant] ?? 0) + 1;
+  }
+
+  return {
+    periodLabel,
+    availablePeriods: [DEFAULT_PERIOD_LABEL],
+    availableClasses,
+    totalSiswa,
+    sudahAsesmen,
+    belumAsesmen,
+    participationPct,
+    classProgress,
+    typeCounts,
+    recentAssessments: filteredAssessments.slice(0, 5),
+    assessments: filteredAssessments,
+  };
+}
+
+export async function getProfilePhoto(subject: string): Promise<{ contentType: string; data: Buffer } | null> {
+  const pool = getPgPool();
+  if (!pool) {
+    const found = memPhotos.get(subject);
+    return found ? { contentType: found.contentType, data: found.data } : null;
+  }
+  await ensureSchema();
+  const res = await pool.query<{ content_type: string; data: Buffer }>(
+    `SELECT content_type, data FROM riasec.profile_photos WHERE subject = $1 LIMIT 1`,
+    [subject],
+  );
+  if (res.rows.length === 0) return null;
+  return { contentType: res.rows[0]!.content_type, data: res.rows[0]!.data };
+}
+
+export async function saveProfilePhoto(subject: string, contentType: string, data: Buffer): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) {
+    memPhotos.set(subject, { contentType, data, updatedAt: new Date() });
+    return;
+  }
+  await ensureSchema();
+  await pool.query(
+    `INSERT INTO riasec.profile_photos (subject, content_type, data, updated_at)
+     VALUES ($1, $2, $3, NOW())
+     ON CONFLICT (subject) DO UPDATE
+     SET content_type = EXCLUDED.content_type, data = EXCLUDED.data, updated_at = NOW()`,
+    [subject, contentType, data],
+  );
+}
+
+/** Khusus unit test offline. */
+export function _resetMemoryStoreForTests(): void {
+  memStudents.length = 0;
+  memAssessments.length = 0;
+  memPhotos.clear();
+}
