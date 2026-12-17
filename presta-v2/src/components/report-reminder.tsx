@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-const GLASS_POPUP_KEY = "presta-glass-reminder-v1";
+const GLASS_POPUP_KEY = "presta-glass-reminder-v2";
 const APP_LABEL = "PRESTA";
 const ACCENT_HEX = "#123568";
 const REPORT_HREF = "/laporan";
@@ -185,13 +185,22 @@ export function ReminderBell() {
       if (window.sessionStorage.getItem(GLASS_POPUP_KEY)) return;
       const timer = window.setTimeout(() => {
         setGlassOpen(true);
-        window.sessionStorage.setItem(GLASS_POPUP_KEY, "1");
-      }, 650);
+      }, 550);
       return () => window.clearTimeout(timer);
     } catch {
       return undefined;
     }
   }, []);
+
+  function dismissGlass() {
+    try {
+      window.sessionStorage.setItem(GLASS_POPUP_KEY, "1");
+    } catch {
+      /* abaikan bila storage tidak tersedia */
+    }
+    setGlassOpen(false);
+    setGlassReplyOpen(false);
+  }
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -282,11 +291,23 @@ export function ReminderBell() {
       <div id={panelId} className="rr-panel" hidden={!open} role="region" aria-label="Pengingat dan feedback Humanis">
         <div className="rr-panel-head">
           <strong>Notifikasi &amp; Feedback</strong>
-          {count > 0 && unread ? (
-            <button type="button" className="rr-read" onClick={markRead}>
-              Tandai dibaca
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button
+              type="button"
+              className="rr-read"
+              onClick={() => {
+                setOpen(false);
+                setGlassOpen(true);
+              }}
+            >
+              Pengingat
             </button>
-          ) : null}
+            {count > 0 && unread ? (
+              <button type="button" className="rr-read" onClick={markRead}>
+                Tandai dibaca
+              </button>
+            ) : null}
+          </div>
         </div>
         {!state.configured ? (
           <p className="rr-empty">Belum tersambung ke Humanis Insight.</p>
@@ -383,7 +404,7 @@ export function ReminderBell() {
                   <button
                     type="button"
                     aria-label="Tutup pengingat"
-                    onClick={() => setGlassOpen(false)}
+                    onClick={dismissGlass}
                     style={{
                       position: "absolute",
                       top: "14px",
@@ -507,7 +528,7 @@ export function ReminderBell() {
                   </button>
                   <a
                     href={REPORT_HREF}
-                    onClick={() => setGlassOpen(false)}
+                    onClick={dismissGlass}
                     style={{
                       minHeight: "48px",
                       display: "flex",
@@ -524,7 +545,7 @@ export function ReminderBell() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setGlassOpen(false)}
+                  onClick={dismissGlass}
                   style={{
                     width: "100%",
                     minHeight: "40px",

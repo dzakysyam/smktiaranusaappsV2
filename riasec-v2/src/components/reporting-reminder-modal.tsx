@@ -46,12 +46,11 @@ export function ReportingReminderModal({
 
   useEffect(() => {
     try {
-      const seen = window.sessionStorage.getItem(storageKey);
-      if (!seen) {
+      const dismissed = window.sessionStorage.getItem(storageKey);
+      if (!dismissed) {
         const timer = window.setTimeout(() => {
           setOpen(true);
-          window.sessionStorage.setItem(storageKey, "1");
-        }, 650);
+        }, 550);
         return () => window.clearTimeout(timer);
       }
     } catch {
@@ -63,6 +62,11 @@ export function ReportingReminderModal({
   const visible = open || Boolean(externalOpen);
 
   function closeModal() {
+    try {
+      window.sessionStorage.setItem(storageKey, "1");
+    } catch {
+      // Abaikan jika sessionStorage tidak aktif.
+    }
     setOpen(false);
     setReplyOpen(false);
     setSentNote(null);

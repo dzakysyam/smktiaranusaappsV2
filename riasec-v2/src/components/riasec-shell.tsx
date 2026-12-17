@@ -55,6 +55,7 @@ export function RiasecShell({
   const [moreSheetOpen, setMoreSheetOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [glassManualOpen, setGlassManualOpen] = useState(false);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
   const [feedbackMsg, setFeedbackMsg] = useState("");
   const [sendingFb, setSendingFb] = useState(false);
@@ -401,18 +402,30 @@ export function RiasecShell({
                     }}
                   >
                     <div
-                      className="flex items-center justify-between border-b pb-2"
+                      className="flex items-center justify-between gap-2 border-b pb-2"
                       style={{ borderColor: "var(--fy-line)" }}
                     >
                       <span className="text-sm font-bold">Notifikasi &amp; Feedback</span>
-                      <button
-                        type="button"
-                        onClick={() => setNotifOpen(false)}
-                        aria-label="Tutup panel notifikasi"
-                        className="rounded-lg p-1 opacity-75 hover:opacity-100"
-                      >
-                        <X size={16} />
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNotifOpen(false);
+                            setGlassManualOpen(true);
+                          }}
+                          className="rounded-full bg-[#1D7347]/12 px-2.5 py-1 text-[11px] font-semibold text-[#1D7347] hover:bg-[#1D7347]/20"
+                        >
+                          Pengingat
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setNotifOpen(false)}
+                          aria-label="Tutup panel notifikasi"
+                          className="rounded-lg p-1 opacity-75 hover:opacity-100"
+                        >
+                          <X size={16} />
+                        </button>
+                      </div>
                     </div>
                     <div className="mt-3 max-h-52 space-y-2 overflow-y-auto">
                       {reminders.length === 0 ? (
@@ -507,12 +520,14 @@ export function RiasecShell({
       {staff ? (
         <ReportingReminderModal
           appName="RIASEC BK"
-          storageKey="riasec-glass-reminder-v1"
+          storageKey="riasec-glass-reminder-v2"
           reminders={reminders}
           actionHref="/bk"
           actionLabel="Cek Rekap BK"
           defaultMessage="Pastikan data master siswa dan hasil asesmen RIASEC periode aktif selalu terbarui agar laporan ke Humanis Insight tetap akurat."
           onSendFeedback={sendFeedbackMessage}
+          externalOpen={glassManualOpen}
+          onExternalClose={() => setGlassManualOpen(false)}
         />
       ) : null}
 

@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Compass } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Crosshair from "@/components/bits/crosshair";
 import PillNav, { type PillNavItem } from "@/components/bits/pill-nav";
 import StickerPeel from "@/components/sticker-peel";
@@ -167,9 +167,9 @@ export function RiasecLanding({
         {/* Hero Panduan Karier Sekolah dengan Foto Gedung SMK Tiara Nusa (WebP) + Crosshair */}
         <section
           ref={heroRef}
-          className="relative overflow-hidden border-b border-[#D9E1D9]/70 bg-[#EEF2EE]"
+          className="relative min-h-[520px] overflow-hidden border-b border-[#D9E1D9]/70 bg-[#0d2219] sm:min-h-[580px] lg:min-h-[620px]"
         >
-          {/* Background foto gedung SMK Tiara Nusa (WebP teroptimasi) */}
+          {/* Background foto gedung SMK Tiara Nusa tampil jelas & tajam */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -183,17 +183,17 @@ export function RiasecLanding({
               className="absolute inset-0"
               style={{
                 background:
-                  "linear-gradient(108deg, rgba(247, 246, 241, 0.93) 0%, rgba(247, 246, 241, 0.84) 48%, rgba(243, 246, 242, 0.62) 100%)",
+                  "linear-gradient(98deg, rgba(9, 24, 18, 0.72) 0%, rgba(9, 24, 18, 0.44) 48%, rgba(9, 24, 18, 0.1) 100%)",
               }}
             />
           </div>
 
           <Crosshair
             containerRef={heroRef}
-            color="#1D7347"
+            color="#ffffff"
             targetEffect="lock"
             thickness={1}
-            opacity={0.85}
+            opacity={0.78}
             smoothing={0.35}
             showCoordinates
             lineStyle="solid"
@@ -203,87 +203,50 @@ export function RiasecLanding({
             clickPulse
             hideCursor={false}
           />
-          <div className="relative z-10 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
-            <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
-              <div className="lg:col-span-7">
-                <p className="inline-flex items-center gap-2 rounded-full border border-[#1D7347]/20 bg-white/85 px-3.5 py-1 text-xs font-semibold tracking-wide text-[#0B5146] backdrop-blur-xs">
-                  <span className="sso-pulse-dot" aria-hidden="true" />
-                  Bimbingan &amp; Konseling · SMK Tiara Nusa One
-                </p>
-                <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#182820] sm:text-4xl lg:text-5xl">
-                  Kenali minat kariermu
-                </h1>
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#2D4036] sm:text-lg">
-                  Asesmen RIASEC membantu siswa SMK Tiara Nusa One memetakan minat, bakat, dan kecenderungan lingkungan kerja sebagai bahan refleksi bersama Guru BK untuk merencanakan PKL, studi lanjut, dan karier.
-                </p>
+          <div className="relative z-10 mx-auto flex min-h-[520px] max-w-6xl items-center px-4 py-14 sm:min-h-[580px] sm:px-6 sm:py-16 lg:min-h-[620px] lg:py-20">
+            <div className="max-w-2xl">
+              <p className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/30 px-3.5 py-1 text-xs font-semibold tracking-wide text-white backdrop-blur-md">
+                <span className="sso-pulse-dot" aria-hidden="true" />
+                Bimbingan &amp; Konseling · SMK Tiara Nusa One
+              </p>
+              <h1 className="mt-4 text-3xl font-bold tracking-tight text-white drop-shadow-sm sm:text-4xl lg:text-5xl">
+                Kenali minat kariermu
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-white/90 drop-shadow-xs sm:text-lg">
+                Asesmen RIASEC membantu siswa SMK Tiara Nusa One memetakan minat, bakat, dan kecenderungan lingkungan kerja sebagai bahan refleksi bersama Guru BK untuk merencanakan PKL, studi lanjut, dan karier.
+              </p>
 
-                <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <Link
-                    href={primaryHref}
-                    data-crosshair-target
-                    className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#1D7347] px-7 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-[#155936]"
-                  >
-                    <span>{primaryLabel}</span>
-                    <ArrowRight size={18} aria-hidden="true" />
-                  </Link>
-                  <span className="rounded-full bg-white/75 px-3.5 py-1.5 text-sm font-medium text-[#2D4036] backdrop-blur-xs">
-                    Masuk dengan akun sekolah (SSO) · ±15 menit
-                  </span>
-                </div>
-
-                <dl className="mt-10 grid grid-cols-2 gap-3.5 border-t border-[#182820]/12 pt-6 sm:grid-cols-4">
-                  {[
-                    { dt: "Aspek Minat", dd: "40 soal" },
-                    { dt: "Aspek Bakat", dd: "8 soal" },
-                    { dt: "Skala RIASEC", dd: "36 soal" },
-                    { dt: "Refleksi Diri", dd: "5 isian" },
-                  ].map((item) => (
-                    <div
-                      key={item.dt}
-                      data-crosshair-target
-                      className="rounded-xl border border-white/80 bg-white/82 px-3.5 py-3 shadow-xs backdrop-blur-md"
-                    >
-                      <dt className="text-xs font-medium text-[#45594F]">{item.dt}</dt>
-                      <dd className="tabular mt-1 text-xl font-bold text-[#182820]">{item.dd}</dd>
-                    </div>
-                  ))}
-                </dl>
+              <div className="mt-8 flex flex-wrap items-center gap-3.5">
+                <Link
+                  href={primaryHref}
+                  data-crosshair-target
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#1D7347] px-7 py-3 text-base font-semibold text-white shadow-lg ring-1 ring-white/20 transition hover:bg-[#155936]"
+                >
+                  <span>{primaryLabel}</span>
+                  <ArrowRight size={18} aria-hidden="true" />
+                </Link>
+                <span className="rounded-full border border-white/25 bg-black/30 px-4 py-2 text-xs font-medium text-white/95 backdrop-blur-md sm:text-sm">
+                  Masuk dengan akun sekolah (SSO) · ±15 menit
+                </span>
               </div>
 
-              <aside className="lg:col-span-5">
-                <div
-                  data-crosshair-target
-                  className="rounded-2xl border border-white/80 bg-white/88 p-6 shadow-lg backdrop-blur-md"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFE4A3] text-[#4A3400]">
-                      <Compass size={20} aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h2 className="text-base font-bold text-[#182820]">Alur pengisian siswa</h2>
-                      <p className="text-xs text-[#45594F]">Tersimpan rapi untuk konseling BK</p>
-                    </div>
+              <dl className="mt-10 grid grid-cols-2 gap-3 pt-4 sm:grid-cols-4">
+                {[
+                  { dt: "Aspek Minat", dd: "40 soal" },
+                  { dt: "Aspek Bakat", dd: "8 soal" },
+                  { dt: "Skala RIASEC", dd: "36 soal" },
+                  { dt: "Refleksi Diri", dd: "5 isian" },
+                ].map((item) => (
+                  <div
+                    key={item.dt}
+                    data-crosshair-target
+                    className="rounded-2xl border border-white/25 bg-black/32 px-3.5 py-3 text-white shadow-sm backdrop-blur-md"
+                  >
+                    <dt className="text-xs font-medium text-white/75">{item.dt}</dt>
+                    <dd className="tabular mt-1 text-xl font-bold text-white">{item.dd}</dd>
                   </div>
-                  <ol className="mt-5 space-y-3 text-sm">
-                    {[
-                      "Masuk dengan akun SSO sekolah dan konfirmasi data kelas.",
-                      "Isi pernyataan Minat, Bakat, RIASEC (skala 1–4), dan Refleksi.",
-                      "Tinjau kembali kelengkapan jawaban pada halaman Review.",
-                      "Lihat kode Holland, enam skor minat, dan langkah eksplorasi.",
-                    ].map((step, idx) => (
-                      <li key={step} className="flex items-start gap-3">
-                        <span className="tabular mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#E7F2EF] text-xs font-bold text-[#0B5146]">
-                          {idx + 1}
-                        </span>
-                        <span className="text-[#182820]">{step}</span>
-                      </li>
-                    ))}
-                  </ol>
-                  <div className="mt-5 rounded-xl bg-[#F7F6F1] p-3.5 text-xs leading-relaxed text-[#45594F]">
-                    Hasil asesmen bersifat panduan refleksi dan diskusi bersama Guru BK, bukan penentu tunggal pilihan karier.
-                  </div>
-                </div>
-              </aside>
+                ))}
+              </dl>
             </div>
           </div>
         </section>
