@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
+import "./fernly-dashboard.css";
 
 const instrumentSans = Instrument_Sans({
   subsets: ["latin"],

@@ -13,8 +13,11 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Moon,
+  MoreHorizontal,
   Send,
   Settings,
+  Sun,
   Users,
   X,
 } from "lucide-react";
@@ -29,6 +32,8 @@ type ReminderItem = {
   feedback: string | null;
   sourceLabel: string;
 };
+
+const DARK_STORAGE_KEY = "riasec-workspace-dark";
 
 export function RiasecShell({
   session,
@@ -46,6 +51,8 @@ export function RiasecShell({
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [moreSheetOpen, setMoreSheetOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [reminders, setReminders] = useState<ReminderItem[]>([]);
   const [feedbackMsg, setFeedbackMsg] = useState("");
@@ -55,6 +62,27 @@ export function RiasecShell({
   const [photoError, setPhotoError] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
   const staff = isBkStaff(session.role);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(DARK_STORAGE_KEY);
+      if (saved === "1") setDarkMode(true);
+    } catch {
+      // Abaikan jika storage tidak tersedia.
+    }
+  }, []);
+
+  function toggleDarkMode() {
+    setDarkMode((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(DARK_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Abaikan jika storage tidak tersedia.
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!staff) return;
@@ -124,12 +152,15 @@ export function RiasecShell({
 
   const navItems = staff
     ? [
-        { label: "Dashboard BK", href: "/bk", icon: LayoutDashboard },
-        { label: "Master Siswa", href: "/bk/master", icon: Users },
-        { label: "Asesmen Siswa", href: "/asesmen", icon: ClipboardCheck },
-        { label: "Pengaturan", href: "/pengaturan", icon: Settings },
+        { label: "Dashboard BK", short: "Dashboard", href: "/bk", icon: LayoutDashboard },
+        { label: "Master Siswa", short: "Master", href: "/bk/master", icon: Users },
+        { label: "Asesmen Siswa", short: "Asesmen", href: "/asesmen", icon: ClipboardCheck },
+        { label: "Pengaturan", short: "Atur", href: "/pengaturan", icon: Settings },
       ]
-    : [{ label: "Asesmen RIASEC", href: "/asesmen", icon: ClipboardCheck }];
+    : [{ label: "Asesmen RIASEC", short: "Asesmen", href: "/asesmen", icon: ClipboardCheck }];
+
+  const isNavActive = (href: string) =>
+    href === "/bk" ? pathname === "/bk" || pathname.startsWith("/bk/siswa") : pathname.startsWith(href);
 
   const initials = session.name
     .split(/\s+/)
@@ -138,7 +169,7 @@ export function RiasecShell({
     .join("");
 
   const sidebarContent = (
-    <div className="flex h-full flex-col bg-[#182820] text-[#F7F6F1]">
+    <div className="flex h-full flex-col bg-[#12231B] text-[#F4F7F5]">
       {/* Header sidebar dengan pola tutup-buka konsisten Humanis Insight */}
       <div
         className={`flex border-b border-white/10 p-3.5 ${
@@ -160,7 +191,7 @@ export function RiasecShell({
           {!collapsed ? (
             <div className="min-w-0">
               <span className="block truncate text-sm font-bold text-white">RIASEC</span>
-              <span className="block truncate text-[11px] text-white/70">SMK Tiara Nusa One</span>
+              <span className="block truncate text-[11px] text-white/65">SMK Tiara Nusa One</span>
             </div>
           ) : null}
         </Link>
@@ -184,10 +215,10 @@ export function RiasecShell({
         </button>
       </div>
 
-      {/* Profil & Avatar sinkron dua arah */}
+      {/* Profil & Avatar sinkron dua arah dengan Humanis Insight */}
       <div className="border-b border-white/10 px-3 py-4 text-center">
         <div className="relative mx-auto inline-block">
-          <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-[#FFE4A3]/60 bg-[#0B5146] text-sm font-bold text-white">
+          <div className="relative flex h-13 w-13 items-center justify-center overflow-hidden rounded-full border-2 border-[#7DE0A8]/55 bg-[#1D7347] text-sm font-bold text-white shadow-sm">
             {photoUrl && !photoError ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -205,7 +236,7 @@ export function RiasecShell({
             onClick={() => fileRef.current?.click()}
             title="Perbarui foto profil (sinkron ke Humanis Insight)"
             aria-label="Perbarui foto profil"
-            className="absolute -bottom-1 -right-1 inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#182820] bg-[#FFE4A3] text-[#182820]"
+            className="absolute -bottom-0.5 -right-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#12231B] bg-[#FFE4A3] text-[#12231B] shadow"
           >
             <Camera size={12} />
           </button>
@@ -220,7 +251,11 @@ export function RiasecShell({
         {!collapsed ? (
           <div className="mt-2.5">
             <p className="truncate text-sm font-semibold text-white">{session.name}</p>
-            <p className="truncate text-xs text-white/70">{roleLabel(session.role)}</p>
+            <p className="truncate text-xs text-white/65">{roleLabel(session.role)}</p>
+            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/8 px-2.5 py-0.5 text-[11px] font-medium text-[#93F0BC]">
+              <span className="sso-pulse-dot" aria-hidden="true" />
+              SSO Aktif
+            </span>
           </div>
         ) : null}
       </div>
@@ -229,10 +264,7 @@ export function RiasecShell({
       <nav aria-label="Navigasi aplikasi RIASEC" className="flex-1 space-y-1 p-2.5">
         {navItems.map((item) => {
           const Icon = item.icon;
-          const active =
-            item.href === "/bk"
-              ? pathname === "/bk" || pathname.startsWith("/bk/siswa")
-              : pathname.startsWith(item.href);
+          const active = isNavActive(item.href);
           return (
             <Link
               key={item.href}
@@ -241,8 +273,8 @@ export function RiasecShell({
               title={collapsed ? item.label : undefined}
               className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${
                 active
-                  ? "bg-[#0B5146] text-white"
-                  : "text-white/80 hover:bg-white/10 hover:text-white"
+                  ? "bg-[#1D7347] text-white shadow-sm"
+                  : "text-white/78 hover:bg-white/10 hover:text-white"
               } ${collapsed ? "justify-center px-0" : ""}`}
             >
               <Icon size={18} className="shrink-0" aria-hidden="true" />
@@ -254,7 +286,7 @@ export function RiasecShell({
         <a
           href={`${humanisPortalUrl}/modul`}
           title={collapsed ? "Portal Humanis Insight" : undefined}
-          className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/75 transition hover:bg-white/10 hover:text-white ${
+          className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/72 transition hover:bg-white/10 hover:text-white ${
             collapsed ? "justify-center px-0" : ""
           }`}
         >
@@ -268,8 +300,8 @@ export function RiasecShell({
         <form action="/api/auth/logout" method="POST">
           <button
             type="submit"
-            title={collapsed ? "Keluar" : undefined}
-            className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/80 transition hover:bg-white/10 hover:text-white ${
+            title={collapsed ? "Keluar SSO" : undefined}
+            className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-sm font-medium text-white/78 transition hover:bg-white/10 hover:text-white ${
               collapsed ? "justify-center px-0" : ""
             }`}
           >
@@ -282,11 +314,14 @@ export function RiasecShell({
   );
 
   return (
-    <div className="flex min-h-screen bg-[#F7F6F1] text-[#182820]">
+    <div
+      className="fy-workspace flex min-h-screen transition-colors duration-200"
+      data-fy-dark={darkMode ? "true" : "false"}
+    >
       {/* Sidebar Desktop */}
       <aside
         className={`no-print hidden shrink-0 transition-all duration-200 lg:block ${
-          collapsed ? "w-[74px]" : "w-[250px]"
+          collapsed ? "w-[74px]" : "w-[252px]"
         }`}
       >
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
@@ -295,88 +330,147 @@ export function RiasecShell({
       {/* Drawer Mobile */}
       {mobileOpen ? (
         <div className="no-print fixed inset-0 z-50 flex lg:hidden">
-          <div className="w-[260px] max-w-[85vw] shadow-2xl">{sidebarContent}</div>
+          <div className="w-[264px] max-w-[85vw] shadow-2xl">{sidebarContent}</div>
           <button
             type="button"
             aria-label="Tutup latar belakang menu"
             onClick={() => setMobileOpen(false)}
-            className="flex-1 bg-black/45"
+            className="flex-1 bg-black/45 backdrop-blur-xs"
           />
         </div>
       ) : null}
 
       {/* Konten Utama */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[#D9E1D9] bg-white/95 px-4 py-3 backdrop-blur-sm sm:px-6">
+        <header
+          className="no-print sticky top-0 z-30 flex items-center justify-between gap-3 border-b px-4 py-3 backdrop-blur-md sm:px-6"
+          style={{
+            backgroundColor: "color-mix(in srgb, var(--fy-surface) 90%, transparent)",
+            borderColor: "var(--fy-line)",
+          }}
+        >
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Buka menu navigasi"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#D9E1D9] bg-[#F7F6F1] text-[#182820] lg:hidden"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border lg:hidden"
+              style={{
+                borderColor: "var(--fy-line-2)",
+                backgroundColor: "var(--fy-card)",
+                color: "var(--fy-ink)",
+              }}
             >
-              <Menu size={20} />
+              <Menu size={18} />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate text-lg font-bold text-[#182820] sm:text-xl">{title}</h1>
-              {subtitle ? <p className="truncate text-xs text-[#45594F]">{subtitle}</p> : null}
+              <h1
+                className="truncate text-lg font-bold tracking-tight sm:text-2xl"
+                style={{ color: "var(--fy-ink)" }}
+              >
+                {title}
+              </h1>
+              {subtitle ? (
+                <p className="truncate text-xs sm:text-[13px]" style={{ color: "var(--fy-muted)" }}>
+                  {subtitle}
+                </p>
+              ) : null}
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2">
+            {/* Tombol mode Terang/Gelap bergaya Fernly */}
+            <button
+              type="button"
+              onClick={toggleDarkMode}
+              aria-label={darkMode ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
+              title={darkMode ? "Mode terang" : "Mode gelap"}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition hover:scale-[1.03]"
+              style={{
+                borderColor: "var(--fy-line-2)",
+                backgroundColor: "var(--fy-card)",
+                color: "var(--fy-ink)",
+              }}
+            >
+              {darkMode ? <Sun size={17} /> : <Moon size={17} />}
+            </button>
+
             {staff ? (
               <div className="relative">
                 <button
                   type="button"
                   onClick={() => setNotifOpen((v) => !v)}
                   aria-label="Buka notifikasi dan feedback Humanis"
-                  className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#D9E1D9] bg-[#F7F6F1] text-[#182820] hover:bg-[#E7F2EF]"
+                  className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border transition hover:scale-[1.03]"
+                  style={{
+                    borderColor: "var(--fy-line-2)",
+                    backgroundColor: "var(--fy-card)",
+                    color: "var(--fy-ink)",
+                  }}
                 >
-                  <Bell size={18} />
+                  <Bell size={17} />
                   {reminders.length > 0 ? (
-                    <span className="tabular absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[#0B5146] px-1 text-[11px] font-bold text-white">
+                    <span className="tabular absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-[#1D7347] px-1 text-[11px] font-bold text-white shadow">
                       {reminders.length}
                     </span>
                   ) : null}
                 </button>
 
                 {notifOpen ? (
-                  <div className="absolute right-0 mt-2 w-[320px] max-w-[90vw] rounded-2xl border border-[#D9E1D9] bg-white p-4 shadow-xl">
-                    <div className="flex items-center justify-between border-b border-[#D9E1D9] pb-2">
-                      <span className="text-sm font-bold text-[#182820]">
-                        Notifikasi &amp; Feedback
-                      </span>
+                  <div
+                    className="absolute right-0 mt-2 w-[320px] max-w-[90vw] rounded-2xl border p-4 shadow-2xl"
+                    style={{
+                      backgroundColor: "var(--fy-card)",
+                      borderColor: "var(--fy-line-2)",
+                      color: "var(--fy-ink)",
+                    }}
+                  >
+                    <div
+                      className="flex items-center justify-between border-b pb-2"
+                      style={{ borderColor: "var(--fy-line)" }}
+                    >
+                      <span className="text-sm font-bold">Notifikasi &amp; Feedback</span>
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
                         aria-label="Tutup panel notifikasi"
-                        className="rounded-lg p-1 text-[#45594F] hover:bg-[#F7F6F1]"
+                        className="rounded-lg p-1 opacity-75 hover:opacity-100"
                       >
                         <X size={16} />
                       </button>
                     </div>
                     <div className="mt-3 max-h-52 space-y-2 overflow-y-auto">
                       {reminders.length === 0 ? (
-                        <p className="text-xs text-[#45594F]">
+                        <p className="text-xs" style={{ color: "var(--fy-muted)" }}>
                           Belum ada pengingat atau arahan baru dari Humanis Insight.
                         </p>
                       ) : (
                         reminders.map((r, i) => (
                           <div
                             key={`${r.title}-${i}`}
-                            className="rounded-xl border border-[#D9E1D9] bg-[#F7F6F1] p-2.5 text-xs"
+                            className="rounded-xl border p-2.5 text-xs"
+                            style={{
+                              borderColor: "var(--fy-line)",
+                              backgroundColor: "var(--fy-soft)",
+                            }}
                           >
-                            <p className="font-semibold text-[#182820]">{r.title}</p>
-                            <p className="mt-0.5 text-[#45594F]">{r.detail}</p>
+                            <p className="font-semibold">{r.title}</p>
+                            <p className="mt-0.5" style={{ color: "var(--fy-muted)" }}>
+                              {r.detail}
+                            </p>
                             {r.feedback ? (
-                              <p className="mt-1 font-medium text-[#0B5146]">{r.feedback}</p>
+                              <p className="mt-1 font-medium text-[#1D7347]">{r.feedback}</p>
                             ) : null}
                           </div>
                         ))
                       )}
                     </div>
-                    <form onSubmit={handleSendFeedback} className="mt-3 border-t border-[#D9E1D9] pt-3">
-                      <label className="block text-xs font-semibold text-[#182820]">
+                    <form
+                      onSubmit={handleSendFeedback}
+                      className="mt-3 border-t pt-3"
+                      style={{ borderColor: "var(--fy-line)" }}
+                    >
+                      <label className="block text-xs font-semibold">
                         Kirim catatan ke Humanis Insight
                       </label>
                       <div className="mt-1.5 flex gap-1.5">
@@ -385,18 +479,25 @@ export function RiasecShell({
                           value={feedbackMsg}
                           onChange={(e) => setFeedbackMsg(e.target.value)}
                           placeholder="Tulis laporan singkat atau balasan..."
-                          className="min-w-0 flex-1 rounded-lg border border-[#D9E1D9] px-2.5 py-2 text-xs text-[#182820]"
+                          className="min-w-0 flex-1 rounded-xl border px-3 py-2 text-xs"
+                          style={{
+                            borderColor: "var(--fy-line-2)",
+                            backgroundColor: "var(--fy-soft)",
+                            color: "var(--fy-ink)",
+                          }}
                         />
                         <button
                           type="submit"
                           disabled={sendingFb || feedbackMsg.trim().length < 3}
                           aria-label="Kirim catatan"
-                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#0B5146] text-white disabled:opacity-50"
+                          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1D7347] text-white disabled:opacity-50"
                         >
                           <Send size={14} />
                         </button>
                       </div>
-                      {fbStatus ? <p className="mt-1.5 text-[11px] text-[#0B5146]">{fbStatus}</p> : null}
+                      {fbStatus ? (
+                        <p className="mt-1.5 text-[11px] font-medium text-[#1D7347]">{fbStatus}</p>
+                      ) : null}
                     </form>
                   </div>
                 ) : null}
@@ -405,8 +506,117 @@ export function RiasecShell({
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">{children}</main>
+        <main className="mx-auto w-full max-w-[1220px] flex-1 px-4 py-6 pb-28 sm:px-6 lg:pb-8">
+          {children}
+        </main>
       </div>
+
+      {/* Fernly-style Floating Pill Bottom Tab Bar di Mobile & Tablet (< lg) */}
+      {staff ? (
+        <>
+          <nav
+            aria-label="Navigasi cepat bawah"
+            className="no-print fy-dock fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5 lg:hidden"
+          >
+            {navItems.slice(0, 3).map((item) => {
+              const Icon = item.icon;
+              const active = isNavActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex min-w-[74px] flex-col items-center justify-center gap-0.5 rounded-full px-3.5 py-2 text-[11px] font-semibold transition ${
+                    active ? "bg-[#1D7347] text-white shadow-sm" : ""
+                  }`}
+                  style={active ? undefined : { color: "var(--fy-ink-2)" }}
+                >
+                  <Icon size={17} aria-hidden="true" />
+                  <span>{item.short}</span>
+                </Link>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setMoreSheetOpen((v) => !v)}
+              aria-expanded={moreSheetOpen}
+              aria-label="Menu lainnya"
+              className={`flex min-w-[68px] flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
+                moreSheetOpen || pathname.startsWith("/pengaturan")
+                  ? "bg-[#1D7347] text-white shadow-sm"
+                  : ""
+              }`}
+              style={
+                moreSheetOpen || pathname.startsWith("/pengaturan")
+                  ? undefined
+                  : { color: "var(--fy-ink-2)" }
+              }
+            >
+              <MoreHorizontal size={17} aria-hidden="true" />
+              <span>Lainnya</span>
+            </button>
+          </nav>
+
+          {moreSheetOpen ? (
+            <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-xs lg:hidden">
+              <button
+                type="button"
+                aria-label="Tutup panel lainnya"
+                onClick={() => setMoreSheetOpen(false)}
+                className="absolute inset-0"
+              />
+              <div
+                className="relative z-10 w-full max-w-sm rounded-3xl border p-4 shadow-2xl"
+                style={{
+                  backgroundColor: "var(--fy-card)",
+                  borderColor: "var(--fy-line-2)",
+                  color: "var(--fy-ink)",
+                }}
+              >
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-sm font-bold">Menu Lainnya</span>
+                  <button
+                    type="button"
+                    onClick={() => setMoreSheetOpen(false)}
+                    aria-label="Tutup"
+                    className="rounded-full p-1.5 opacity-75 hover:opacity-100"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+                <div className="space-y-1.5">
+                  <Link
+                    href="/pengaturan"
+                    onClick={() => setMoreSheetOpen(false)}
+                    className="flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 text-sm font-medium"
+                    style={{ backgroundColor: "var(--fy-soft)" }}
+                  >
+                    <Settings size={17} />
+                    <span>Pengaturan Sistem</span>
+                  </Link>
+                  <a
+                    href={`${humanisPortalUrl}/modul`}
+                    className="flex min-h-[44px] items-center gap-3 rounded-2xl px-3.5 text-sm font-medium"
+                    style={{ backgroundColor: "var(--fy-soft)" }}
+                  >
+                    <ExternalLink size={17} />
+                    <span>Portal Humanis Insight</span>
+                  </a>
+                  <form action="/api/auth/logout" method="POST">
+                    <button
+                      type="submit"
+                      className="flex min-h-[44px] w-full items-center gap-3 rounded-2xl px-3.5 text-sm font-medium text-[#b42318]"
+                      style={{ backgroundColor: "var(--fy-soft)" }}
+                    >
+                      <LogOut size={17} />
+                      <span>Keluar SSO</span>
+                    </button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </>
+      ) : null}
     </div>
   );
 }

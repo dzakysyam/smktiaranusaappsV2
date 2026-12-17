@@ -189,22 +189,29 @@ export function SchoolFooter({
         </div>
         <div className="school-footer-hill" aria-hidden="true" />
         <div className="school-footer-robot" aria-hidden="true">
-          <SentraRobotPoster expression="wave" size="md" />
+          <SentraRobotPoster expression={night ? "idle" : "wave"} size="md" />
         </div>
-        <div className="school-footer-switch-wrap">
+        <div className="theme-toggle">
+          <span className="theme-toggle-label" aria-hidden="true">
+            {night ? "Malam" : "Siang"}
+          </span>
           <button
             type="button"
-            className="school-footer-switch"
             role="switch"
+            className="theme-switch"
             aria-checked={night}
             aria-label={night ? "Ganti suasana ke siang" : "Ganti suasana ke malam"}
             onClick={() => setNight((v) => !v)}
           >
-            <span className="school-footer-switch-label">{night ? "Malam" : "Siang"}</span>
-            <span className="school-footer-switch-track" aria-hidden="true">
-              <span className="school-footer-switch-cloud" />
-              <span className="school-footer-switch-stars" />
-              <span className="school-footer-switch-thumb" />
+            <span className="theme-switch-track" aria-hidden="true">
+              <span className="theme-switch-cloud" />
+              <span className="theme-switch-star s1" />
+              <span className="theme-switch-star s2" />
+              <span className="theme-switch-star s3" />
+            </span>
+            <span className="theme-switch-thumb" aria-hidden="true">
+              <span className="theme-switch-crater c1" />
+              <span className="theme-switch-crater c2" />
             </span>
           </button>
         </div>

@@ -151,8 +151,8 @@ export async function fetchPhotoFromHumanis(params: {
     const res = await fetch(`${config.issuer}/api/v1/integrations/profile-photo`, {
       headers: {
         authorization: `Bearer ${signServiceToken(config, "profile:sync")}`,
-        "x-user-subject": params.subject,
-        ...(params.username ? { "x-user-username": params.username } : {}),
+        "x-profile-subject": params.subject,
+        ...(params.username ? { "x-profile-username": params.username } : {}),
       },
       cache: "no-store",
       signal: AbortSignal.timeout(4000),
@@ -181,8 +181,8 @@ export async function syncPhotoToHumanis(params: {
       method: params.method,
       headers: {
         authorization: `Bearer ${signServiceToken(config, "profile:sync")}`,
-        "x-user-subject": params.subject,
-        ...(params.username ? { "x-user-username": params.username } : {}),
+        "x-profile-subject": params.subject,
+        ...(params.username ? { "x-profile-username": params.username } : {}),
         ...(params.mime ? { "content-type": params.mime } : {}),
       },
       body: params.method === "PUT" && params.bytes ? new Uint8Array(params.bytes) : undefined,

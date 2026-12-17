@@ -1,0 +1,223 @@
+/* Fernly-inspired calm forest design tokens & surfaces for RIASEC BK Workspace */
+
+.fy-workspace {
+  --fy-accent: #1d7347;
+  --fy-accent-2: #0f4f2f;
+  --fy-accent-3: #0c3520;
+  --fy-canvas: #e9ebe9;
+  --fy-surface: #f6f7f6;
+  --fy-card: #fdfdfc;
+  --fy-ink: #111613;
+  --fy-ink-2: #3a423d;
+  --fy-muted: #66706a;
+  --fy-line: rgba(17, 22, 19, 0.08);
+  --fy-line-2: rgba(17, 22, 19, 0.14);
+  --fy-soft: #eef0ee;
+  --fy-soft-2: #e4e8e5;
+  --fy-badge-bg: #eef7f1;
+  --fy-badge-fg: #1d7347;
+  --fy-warn-bg: #fdf1ec;
+  --fy-warn-fg: #9a4a2e;
+  --fy-hatch-a: rgba(17, 22, 19, 0.055);
+  --fy-hatch-b: rgba(17, 22, 19, 0.015);
+  --fy-shadow: 0 1px 2px rgba(17, 22, 19, 0.04), 0 10px 26px -18px rgba(17, 22, 19, 0.14);
+  background-color: var(--fy-canvas);
+  color: var(--fy-ink);
+}
+
+.fy-workspace[data-fy-dark="true"] {
+  --fy-canvas: #0c100e;
+  --fy-surface: #121714;
+  --fy-card: #171d1a;
+  --fy-ink: #eef2ef;
+  --fy-ink-2: #c6d0c9;
+  --fy-muted: #8a968f;
+  --fy-line: rgba(255, 255, 255, 0.08);
+  --fy-line-2: rgba(255, 255, 255, 0.15);
+  --fy-soft: #1e2622;
+  --fy-soft-2: #25302a;
+  --fy-badge-bg: rgba(29, 115, 71, 0.22);
+  --fy-badge-fg: #7de0a8;
+  --fy-warn-bg: rgba(180, 83, 50, 0.22);
+  --fy-warn-fg: #f8b39a;
+  --fy-hatch-a: rgba(255, 255, 255, 0.08);
+  --fy-hatch-b: rgba(255, 255, 255, 0.02);
+  --fy-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 14px 32px -18px rgba(0, 0, 0, 0.55);
+}
+
+.fy-card {
+  background: var(--fy-card);
+  border: 1px solid var(--fy-line);
+  border-radius: 20px;
+  box-shadow: var(--fy-shadow);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease;
+}
+
+.fy-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--fy-line-2);
+}
+
+/* Fernly signature deep forest hero KPI card */
+.fy-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: linear-gradient(
+    155deg,
+    color-mix(in srgb, var(--fy-accent) 92%, #55c488) 0%,
+    var(--fy-accent) 38%,
+    var(--fy-accent-2) 72%,
+    var(--fy-accent-3) 100%
+  );
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 34px -20px color-mix(in srgb, var(--fy-accent) 75%, #000000);
+}
+
+.fy-hero::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20% auto auto;
+  width: 240px;
+  height: 240px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(167, 255, 206, 0.26) 0%, transparent 68%);
+  pointer-events: none;
+}
+
+.fy-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto auto -55% -15%;
+  width: 210px;
+  height: 210px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(11, 36, 22, 0.55) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Fernly organic dark forest swirl card */
+.fy-swirl {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  color: #ffffff;
+  background:
+    radial-gradient(120% 90% at 88% 12%, color-mix(in srgb, var(--fy-accent) 80%, #8ff0ba) 0%, transparent 56%),
+    radial-gradient(95% 85% at 10% 95%, #081e12 0%, transparent 65%),
+    linear-gradient(145deg, #134a2d 0%, #0b2c1a 55%, #071b10 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 34px -20px rgba(7, 27, 16, 0.65);
+}
+
+/* Diagonal hatch pattern for bar chart & gauge empty tracks */
+.fy-hatch {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    var(--fy-hatch-a) 0px,
+    var(--fy-hatch-a) 4px,
+    var(--fy-hatch-b) 4px,
+    var(--fy-hatch-b) 9px
+  );
+}
+
+/* Fernly pill buttons */
+.fy-primary {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fy-accent) 92%, #47b378) 0%, var(--fy-accent-2) 100%);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--fy-accent) 75%, #000000);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.18s ease;
+}
+
+.fy-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 12px 24px -10px color-mix(in srgb, var(--fy-accent) 85%, #000000);
+}
+
+.fy-primary:active:not(:disabled) {
+  transform: translateY(0) scale(0.98);
+}
+
+.fy-primary:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.fy-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  border: 1px solid var(--fy-line-2);
+  background: var(--fy-card);
+  color: var(--fy-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.fy-ghost:hover {
+  transform: translateY(-1px);
+  border-color: var(--fy-accent);
+  background: var(--fy-soft);
+}
+
+/* Circular diagonal arrow icon button on KPI cards */
+.fy-arrow-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.fy-arrow-btn svg {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fy-card-interactive:hover .fy-arrow-btn svg,
+.fy-hero:hover .fy-arrow-btn svg {
+  transform: rotate(45deg);
+}
+
+/* Floating mobile/tablet pill tab bar (Fernly signature) */
+.fy-dock {
+  background: color-mix(in srgb, var(--fy-card) 92%, transparent);
+  border: 1px solid var(--fy-line-2);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 14px 36px -12px rgba(17, 22, 19, 0.28), 0 4px 12px -4px rgba(17, 22, 19, 0.12);
+}
+
+@media print {
+  .fy-workspace {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .fy-dock {
+    display: none !important;
+  }
+}
