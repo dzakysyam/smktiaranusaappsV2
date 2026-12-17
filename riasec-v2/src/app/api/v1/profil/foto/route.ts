@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { fetchPhotoFromHumanis, syncPhotoToHumanis } from "@/lib/humanis-integration";
-import { getProfilePhoto, saveProfilePhoto } from "@/lib/repository";
+import { deleteProfilePhoto, getProfilePhoto, saveProfilePhoto } from "@/lib/repository";
 import { getSession, isSameOriginRequest } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -68,4 +68,22 @@ export async function PUT(request: Request) {
     { photoVersion: synced?.photoVersion ?? Date.now() },
     { headers: { "cache-control": "no-store" } },
   );
+}
+
+export async function DELETE(request: Request) {
+  if (!isSameOriginRequest(request)) {
+    return NextResponse.json({ error: "Asal permintaan tidak cocok" }, { status: 403 });
+  }
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Sesi diperlukan" }, { status: 401 });
+
+  const username = session.username || session.nip || session.nis;
+  await deleteProfilePhoto(session.sub).catch(() => undefined);
+  await syncPhotoToHumanis({
+    method: "DELETE",
+    subject: session.sub,
+    username,
+  }).catch(() => undefined);
+
+  return NextResponse.json({ removed: true }, { headers: { "cache-control": "no-store" } });
 }

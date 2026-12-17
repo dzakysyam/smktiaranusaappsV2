@@ -532,6 +532,16 @@ export async function saveProfilePhoto(subject: string, contentType: string, dat
   );
 }
 
+export async function deleteProfilePhoto(subject: string): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) {
+    memPhotos.delete(subject);
+    return;
+  }
+  await ensureSchema();
+  await pool.query(`DELETE FROM riasec.profile_photos WHERE subject = $1`, [subject]);
+}
+
 /** Khusus unit test offline. */
 export function _resetMemoryStoreForTests(): void {
   memStudents.length = 0;

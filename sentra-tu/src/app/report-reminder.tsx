@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
+const GLASS_POPUP_KEY = "sentra-glass-reminder-v1";
+const APP_LABEL = "SENTRA";
+const ACCENT_HEX = "#123568";
+const REPORT_HREF = "/laporan";
+const REPORT_CTA = "Buka Laporan";
+const DEFAULT_HEADLINE = "Cek kelengkapan laporan TU";
+const DEFAULT_COPY = "Pastikan rekap SPP, biaya tahunan, dan surat-menyurat bulan ini sudah rapi agar langsung terbaca di Humanis Insight.";
 
 /**
  * Pengingat laporan dari Humanis Insight (dihitung dari data nyata di Humanis):
@@ -157,6 +166,8 @@ function ItemList({ items }: { items: readonly ReminderItem[] }) {
 export function ReminderBell() {
   const state = useReminders();
   const [open, setOpen] = useState(false);
+  const [glassOpen, setGlassOpen] = useState(false);
+  const [glassReplyOpen, setGlassReplyOpen] = useState(false);
   const [seen, setSeen] = useState("");
   const [fbText, setFbText] = useState("");
   const [fbBusy, setFbBusy] = useState(false);
@@ -169,6 +180,18 @@ export function ReminderBell() {
   const unread = count > 0 && seen !== sig;
 
   useEffect(() => setSeen(readSeen()), []);
+  useEffect(() => {
+    try {
+      if (window.sessionStorage.getItem(GLASS_POPUP_KEY)) return;
+      const timer = window.setTimeout(() => {
+        setGlassOpen(true);
+        window.sessionStorage.setItem(GLASS_POPUP_KEY, "1");
+      }, 650);
+      return () => window.clearTimeout(timer);
+    } catch {
+      return undefined;
+    }
+  }, []);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -322,6 +345,205 @@ export function ReminderBell() {
           </form>
         ) : null}
       </div>
+      {glassOpen && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Pengingat pelaporan ${APP_LABEL}`}
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 9999,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: "16px",
+                background: "rgba(10, 15, 24, 0.34)",
+                backdropFilter: "blur(8px)",
+                WebkitBackdropFilter: "blur(8px)",
+              }}
+            >
+              <div
+                style={{
+                  position: "relative",
+                  width: "100%",
+                  maxWidth: "390px",
+                  borderRadius: "28px",
+                  overflow: "hidden",
+                  color: "#0f172a",
+                  background: "linear-gradient(160deg, rgba(255,255,255,0.88) 0%, rgba(246,249,255,0.78) 100%)",
+                  backdropFilter: "blur(28px) saturate(190%)",
+                  WebkitBackdropFilter: "blur(28px) saturate(190%)",
+                  border: "1px solid rgba(255,255,255,0.8)",
+                  boxShadow: "0 28px 60px -18px rgba(10,20,38,0.38), inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 1px rgba(15,23,42,0.06)",
+                }}
+              >
+                <div style={{ padding: "24px 22px 18px", textAlign: "center" }}>
+                  <button
+                    type="button"
+                    aria-label="Tutup pengingat"
+                    onClick={() => setGlassOpen(false)}
+                    style={{
+                      position: "absolute",
+                      top: "14px",
+                      right: "14px",
+                      width: "30px",
+                      height: "30px",
+                      borderRadius: "999px",
+                      border: 0,
+                      background: "rgba(15,23,42,0.07)",
+                      color: "#475569",
+                      fontSize: "16px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                    }}
+                  >
+                    ×
+                  </button>
+                  <div
+                    style={{
+                      width: "46px",
+                      height: "46px",
+                      margin: "0 auto",
+                      borderRadius: "14px",
+                      display: "grid",
+                      placeItems: "center",
+                      background: "rgba(18,53,104,0.1)",
+                      color: ACCENT_HEX,
+                    }}
+                  >
+                    <BellIcon />
+                  </div>
+                  <p style={{ margin: "12px 0 0", fontSize: "11px", fontWeight: 700, letterSpacing: "0.11em", textTransform: "uppercase", color: ACCENT_HEX }}>
+                    Pengingat Pelaporan · {APP_LABEL}
+                  </p>
+                  <h2 style={{ margin: "6px 0 0", fontSize: "18px", fontWeight: 700, letterSpacing: "-0.02em", color: "#0f172a" }}>
+                    {count > 0 ? "Ada laporan perlu ditindaklanjuti" : DEFAULT_HEADLINE}
+                  </h2>
+                  {count > 0 ? (
+                    <div style={{ marginTop: "12px", display: "grid", gap: "8px", textAlign: "left" }}>
+                      {state.items.slice(0, 2).map((item, idx) => (
+                        <div
+                          key={`${item.title}-${idx}`}
+                          style={{
+                            padding: "10px 12px",
+                            borderRadius: "16px",
+                            background: "rgba(255,255,255,0.75)",
+                            border: "1px solid rgba(15,23,42,0.08)",
+                            fontSize: "12px",
+                          }}
+                        >
+                          <div style={{ fontWeight: 700, color: "#0f172a" }}>{item.title}</div>
+                          <div style={{ marginTop: "2px", color: "#475569" }}>{item.detail}</div>
+                          {item.feedback ? <div style={{ marginTop: "4px", fontWeight: 600, color: ACCENT_HEX }}>Catatan: {item.feedback}</div> : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p style={{ margin: "8px 0 0", fontSize: "13.5px", lineHeight: 1.55, color: "#475569" }}>
+                      {DEFAULT_COPY}
+                    </p>
+                  )}
+
+                  {glassReplyOpen && state.configured ? (
+                    <form onSubmit={sendFeedback} style={{ marginTop: "14px", textAlign: "left" }}>
+                      <div style={{ display: "flex", gap: "8px" }}>
+                        <input
+                          type="text"
+                          value={fbText}
+                          onChange={e => setFbText(e.target.value)}
+                          placeholder="Tulis kabar progres ke Kepala Sekolah..."
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            padding: "9px 12px",
+                            borderRadius: "14px",
+                            border: "1px solid rgba(15,23,42,0.14)",
+                            background: "rgba(255,255,255,0.9)",
+                            fontSize: "12px",
+                            color: "#0f172a",
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={fbBusy}
+                          style={{
+                            padding: "0 14px",
+                            borderRadius: "14px",
+                            border: 0,
+                            background: ACCENT_HEX,
+                            color: "#ffffff",
+                            fontSize: "12px",
+                            fontWeight: 700,
+                            cursor: "pointer",
+                            opacity: fbBusy ? 0.6 : 1,
+                          }}
+                        >
+                          Kirim
+                        </button>
+                      </div>
+                      {fbNotice ? <p style={{ margin: "6px 0 0", fontSize: "11.5px", fontWeight: 600, color: ACCENT_HEX }}>{fbNotice}</p> : null}
+                    </form>
+                  ) : null}
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", borderTop: "1px solid rgba(15,23,42,0.09)", background: "rgba(255,255,255,0.45)" }}>
+                  <button
+                    type="button"
+                    onClick={() => setGlassReplyOpen(v => !v)}
+                    style={{
+                      minHeight: "48px",
+                      border: 0,
+                      borderRight: "1px solid rgba(15,23,42,0.09)",
+                      background: "transparent",
+                      fontSize: "13.5px",
+                      fontWeight: 600,
+                      color: "#334155",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {glassReplyOpen ? "Batal" : "Kirim Catatan"}
+                  </button>
+                  <a
+                    href={REPORT_HREF}
+                    onClick={() => setGlassOpen(false)}
+                    style={{
+                      minHeight: "48px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      fontSize: "13.5px",
+                      fontWeight: 700,
+                      color: ACCENT_HEX,
+                      textDecoration: "none",
+                    }}
+                  >
+                    {REPORT_CTA}
+                  </a>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGlassOpen(false)}
+                  style={{
+                    width: "100%",
+                    minHeight: "40px",
+                    border: 0,
+                    borderTop: "1px solid rgba(15,23,42,0.08)",
+                    background: "rgba(255,255,255,0.35)",
+                    fontSize: "12px",
+                    fontWeight: 500,
+                    color: "#64748b",
+                    cursor: "pointer",
+                  }}
+                >
+                  Ingatkan nanti
+                </button>
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

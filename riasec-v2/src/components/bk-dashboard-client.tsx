@@ -83,6 +83,7 @@ export function BkDashboardClient({
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const [loadingFilter, setLoadingFilter] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [csvNote, setCsvNote] = useState<string | null>(null);
 
   const animTotal = useCountUp(data.totalSiswa);
   const animSudah = useCountUp(data.sudahAsesmen);
@@ -179,6 +180,12 @@ export function BkDashboardClient({
     a.download = `riasec-${selectedPeriod.replace("/", "-")}${selectedClass ? `-${selectedClass.replace(/\s+/g, "_")}` : ""}.csv`;
     a.click();
     URL.revokeObjectURL(url);
+    setCsvNote(
+      filteredAssessments.length > 0
+        ? `Berhasil mengunduh ${filteredAssessments.length} data asesmen CSV.`
+        : "Berkas CSV template (0 data pada filter aktif) berhasil diunduh.",
+    );
+    window.setTimeout(() => setCsvNote(null), 4000);
   }
 
   const belumPct =
@@ -272,7 +279,6 @@ export function BkDashboardClient({
           <button
             type="button"
             onClick={handleExportCsv}
-            disabled={filteredAssessments.length === 0}
             className="fy-primary"
           >
             <Download size={16} aria-hidden="true" />
@@ -280,6 +286,15 @@ export function BkDashboardClient({
           </button>
         </div>
       </section>
+
+      {csvNote ? (
+        <div
+          role="status"
+          className="rounded-2xl border border-[#b7e4c7] bg-[#eef7f1] px-4 py-3 text-xs font-semibold text-[#145534]"
+        >
+          {csvNote}
+        </div>
+      ) : null}
 
       {errorMsg ? (
         <div

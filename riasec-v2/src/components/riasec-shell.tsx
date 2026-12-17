@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Bell,
-  Camera,
   ChevronsLeft,
   ChevronsRight,
   ClipboardCheck,
@@ -21,6 +20,8 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { ReportingReminderModal } from "@/components/reporting-reminder-modal";
+import { RiasecProfileMenu } from "@/components/riasec-profile-menu";
 import StickerPeel from "@/components/sticker-peel";
 import { isBkStaff, roleLabel, type RiasecRole } from "@/lib/rbac";
 
@@ -60,8 +61,21 @@ export function RiasecShell({
   const [fbStatus, setFbStatus] = useState<string | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(`/api/v1/profil/foto?v=${Date.now()}`);
   const [photoError, setPhotoError] = useState(false);
-  const fileRef = useRef<HTMLInputElement | null>(null);
   const staff = isBkStaff(session.role);
+
+  async function sendFeedbackMessage(message: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await fetch("/api/v1/pengingat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+      if (res.ok) return { ok: true };
+      return { ok: false, error: "Gagal mengirim catatan ke Humanis Insight." };
+    } catch {
+      return { ok: false, error: "Koneksi terputus." };
+    }
+  }
 
   useEffect(() => {
     try {
@@ -105,46 +119,19 @@ export function RiasecShell({
     };
   }, [staff]);
 
-  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const res = await fetch("/api/v1/profil/foto", {
-        method: "PUT",
-        headers: { "content-type": file.type || "image/jpeg" },
-        body: file,
-      });
-      if (res.ok) {
-        const body = (await res.json().catch(() => null)) as { photoVersion?: number } | null;
-        setPhotoError(false);
-        setPhotoUrl(`/api/v1/profil/foto?v=${body?.photoVersion ?? Date.now()}`);
-      }
-    } catch {
-      // Abaikan jika gagal unggah sementara.
-    } finally {
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
-
   async function handleSendFeedback(e: React.FormEvent) {
     e.preventDefault();
     if (feedbackMsg.trim().length < 3) return;
     setSendingFb(true);
     setFbStatus(null);
     try {
-      const res = await fetch("/api/v1/pengingat", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: feedbackMsg.trim() }),
-      });
-      if (res.ok) {
+      const result = await sendFeedbackMessage(feedbackMsg.trim());
+      if (result.ok) {
         setFeedbackMsg("");
         setFbStatus("Terkirim ke notifikasi Humanis Insight.");
       } else {
-        setFbStatus("Gagal mengirim feedback.");
+        setFbStatus(result.error || "Gagal mengirim feedback.");
       }
-    } catch {
-      setFbStatus("Koneksi terputus.");
     } finally {
       setSendingFb(false);
     }
@@ -218,7 +205,7 @@ export function RiasecShell({
       {/* Profil & Avatar sinkron dua arah dengan Humanis Insight */}
       <div className="border-b border-white/10 px-3 py-4 text-center">
         <div className="relative mx-auto inline-block">
-          <div className="relative flex h-13 w-13 items-center justify-center overflow-hidden rounded-full border-2 border-[#7DE0A8]/55 bg-[#1D7347] text-sm font-bold text-white shadow-sm">
+          <div className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-full border-2 border-[#7DE0A8]/55 bg-[#1D7347] text-sm font-bold text-white shadow-sm">
             {photoUrl && !photoError ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -231,21 +218,9 @@ export function RiasecShell({
               <span>{initials || "RN"}</span>
             )}
           </div>
-          <button
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            title="Perbarui foto profil (sinkron ke Humanis Insight)"
-            aria-label="Perbarui foto profil"
-            className="absolute -bottom-0.5 -right-0.5 inline-flex h-6 w-6 items-center justify-center rounded-full border border-[#12231B] bg-[#FFE4A3] text-[#12231B] shadow"
-          >
-            <Camera size={12} />
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={handlePhotoUpload}
-            className="hidden"
+          <span
+            className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#12231B] bg-[#22c55e]"
+            aria-hidden="true"
           />
         </div>
         {!collapsed ? (
@@ -503,6 +478,23 @@ export function RiasecShell({
                 ) : null}
               </div>
             ) : null}
+
+            {/* Menu Profil & Kartu Lanyard Kanan Atas */}
+            <RiasecProfileMenu
+              name={session.name}
+              role={roleLabel(session.role)}
+              photoUrl={photoUrl}
+              photoError={photoError}
+              onPhotoUpdated={(nextUrl, removed) => {
+                if (removed || !nextUrl) {
+                  setPhotoUrl(null);
+                  setPhotoError(true);
+                } else {
+                  setPhotoError(false);
+                  setPhotoUrl(nextUrl);
+                }
+              }}
+            />
           </div>
         </header>
 
@@ -510,6 +502,19 @@ export function RiasecShell({
           {children}
         </main>
       </div>
+
+      {/* Pop-up Pengingat Pelaporan Tengah Layar bergaya iPhone Glass */}
+      {staff ? (
+        <ReportingReminderModal
+          appName="RIASEC BK"
+          storageKey="riasec-glass-reminder-v1"
+          reminders={reminders}
+          actionHref="/bk"
+          actionLabel="Cek Rekap BK"
+          defaultMessage="Pastikan data master siswa dan hasil asesmen RIASEC periode aktif selalu terbarui agar laporan ke Humanis Insight tetap akurat."
+          onSendFeedback={sendFeedbackMessage}
+        />
+      ) : null}
 
       {/* Fernly-style Floating Pill Bottom Tab Bar di Mobile & Tablet (< lg) */}
       {staff ? (

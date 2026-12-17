@@ -76,10 +76,8 @@ export function RiasecLanding({
       { label: "Beranda", href: "#beranda" },
       { label: "Yang diukur", href: "#tentang" },
       { label: "6 Tipe Holland", href: "#tipe" },
-      { label: "Humanis Insight", href: `${humanisPortalUrl}/modul` },
-      { label: isSignedIn ? userName || "Ruang Kerja" : "Masuk SSO", href: ssoNavHref },
     ],
-    [humanisPortalUrl, isSignedIn, userName, ssoNavHref],
+    [],
   );
 
   const errorMessage =
@@ -93,7 +91,7 @@ export function RiasecLanding({
 
   return (
     <div id="beranda" className="min-h-screen bg-[#F7F6F1] text-[#182820]">
-      {/* Header navigasi PillNav responsif (auto-collapse hamburger di mobile) */}
+      {/* Header navigasi PillNav responsif + tombol Masuk SSO berwarna berbeda */}
       <header className="sticky top-0 z-40 border-b border-[#D9E1D9]/80 bg-[#F7F6F1]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5 text-left no-underline">
@@ -114,33 +112,42 @@ export function RiasecLanding({
             </div>
           </Link>
 
-          <div className="min-w-0 flex-1 flex justify-end">
-            <PillNav
-              logo="/logo-tiara-nusa-sticker.png"
-              logoAlt="SMK Tiara Nusa One"
-              logoHref="#beranda"
-              items={navItems}
-              activeHref={activeHref}
-              onItemClick={(item) => {
-                if (item.href?.startsWith("#")) {
-                  setActiveHref(item.href);
-                }
-              }}
-              theme="light"
-              layout="split"
-              itemStyle="pill"
-              hoverEffect="fill"
-              indicator="dot"
-              surface="glass"
-              size="md"
-              highlightColor="#1D7347"
-              highlightTextColor="#ffffff"
-              bounce={0.3}
-              stretch={0.5}
-              collapse="auto"
-              intro
-              ariaLabel="Navigasi utama RIASEC"
-            />
+          <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
+            <div className="min-w-0">
+              <PillNav
+                logo="/logo-tiara-nusa-sticker.png"
+                logoAlt="SMK Tiara Nusa One"
+                logoHref="#beranda"
+                items={navItems}
+                activeHref={activeHref}
+                onItemClick={(item) => {
+                  if (item.href?.startsWith("#")) {
+                    setActiveHref(item.href);
+                  }
+                }}
+                theme="light"
+                layout="split"
+                itemStyle="pill"
+                hoverEffect="fill"
+                indicator="dot"
+                surface="glass"
+                size="md"
+                highlightColor="#1D7347"
+                highlightTextColor="#ffffff"
+                bounce={0.3}
+                stretch={0.5}
+                collapse="auto"
+                intro
+                ariaLabel="Navigasi utama RIASEC"
+              />
+            </div>
+
+            <Link
+              href={ssoNavHref}
+              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-[#0F2547] px-4 py-2 text-xs font-bold text-white shadow-sm ring-1 ring-[#0F2547]/15 transition hover:bg-[#193B70] sm:px-5 sm:text-sm"
+            >
+              <span>{isSignedIn ? userName || "Ruang Kerja" : "Masuk SSO"}</span>
+            </Link>
           </div>
         </div>
       </header>
@@ -157,11 +164,30 @@ export function RiasecLanding({
           </div>
         ) : null}
 
-        {/* Hero Panduan Karier Sekolah dengan React Bits Crosshair */}
+        {/* Hero Panduan Karier Sekolah dengan Foto Gedung SMK Tiara Nusa (WebP) + Crosshair */}
         <section
           ref={heroRef}
-          className="relative overflow-hidden border-b border-[#D9E1D9]/70 bg-gradient-to-b from-[#F7F6F1] via-[#F3F5F1] to-[#EEF2EE]"
+          className="relative overflow-hidden border-b border-[#D9E1D9]/70 bg-[#EEF2EE]"
         >
+          {/* Background foto gedung SMK Tiara Nusa (WebP teroptimasi) */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/hero-sekolah-riasec.webp"
+              alt=""
+              fetchPriority="high"
+              decoding="async"
+              className="h-full w-full object-cover object-center"
+            />
+            <div
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(108deg, rgba(247, 246, 241, 0.93) 0%, rgba(247, 246, 241, 0.84) 48%, rgba(243, 246, 242, 0.62) 100%)",
+              }}
+            />
+          </div>
+
           <Crosshair
             containerRef={heroRef}
             color="#1D7347"
@@ -180,14 +206,14 @@ export function RiasecLanding({
           <div className="relative z-10 mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
             <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7">
-                <p className="inline-flex items-center gap-2 rounded-full border border-[#1D7347]/20 bg-white/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-[#0B5146]">
+                <p className="inline-flex items-center gap-2 rounded-full border border-[#1D7347]/20 bg-white/85 px-3.5 py-1 text-xs font-semibold tracking-wide text-[#0B5146] backdrop-blur-xs">
                   <span className="sso-pulse-dot" aria-hidden="true" />
                   Bimbingan &amp; Konseling · SMK Tiara Nusa One
                 </p>
                 <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#182820] sm:text-4xl lg:text-5xl">
                   Kenali minat kariermu
                 </h1>
-                <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#45594F] sm:text-lg">
+                <p className="mt-4 max-w-2xl text-base leading-relaxed text-[#2D4036] sm:text-lg">
                   Asesmen RIASEC membantu siswa SMK Tiara Nusa One memetakan minat, bakat, dan kecenderungan lingkungan kerja sebagai bahan refleksi bersama Guru BK untuk merencanakan PKL, studi lanjut, dan karier.
                 </p>
 
@@ -200,12 +226,12 @@ export function RiasecLanding({
                     <span>{primaryLabel}</span>
                     <ArrowRight size={18} aria-hidden="true" />
                   </Link>
-                  <span className="text-sm text-[#45594F]">
-                    Masuk dengan akun sekolah (SSO Humanis Insight) · ±15 menit
+                  <span className="rounded-full bg-white/75 px-3.5 py-1.5 text-sm font-medium text-[#2D4036] backdrop-blur-xs">
+                    Masuk dengan akun sekolah (SSO) · ±15 menit
                   </span>
                 </div>
 
-                <dl className="mt-10 grid grid-cols-2 gap-3.5 border-t border-[#D9E1D9] pt-6 sm:grid-cols-4">
+                <dl className="mt-10 grid grid-cols-2 gap-3.5 border-t border-[#182820]/12 pt-6 sm:grid-cols-4">
                   {[
                     { dt: "Aspek Minat", dd: "40 soal" },
                     { dt: "Aspek Bakat", dd: "8 soal" },
@@ -215,7 +241,7 @@ export function RiasecLanding({
                     <div
                       key={item.dt}
                       data-crosshair-target
-                      className="rounded-xl border border-[#D9E1D9]/90 bg-white/75 px-3.5 py-3 backdrop-blur-xs"
+                      className="rounded-xl border border-white/80 bg-white/82 px-3.5 py-3 shadow-xs backdrop-blur-md"
                     >
                       <dt className="text-xs font-medium text-[#45594F]">{item.dt}</dt>
                       <dd className="tabular mt-1 text-xl font-bold text-[#182820]">{item.dd}</dd>
@@ -227,7 +253,7 @@ export function RiasecLanding({
               <aside className="lg:col-span-5">
                 <div
                   data-crosshair-target
-                  className="rounded-2xl border border-[#D9E1D9] bg-white/95 p-6 shadow-sm"
+                  className="rounded-2xl border border-white/80 bg-white/88 p-6 shadow-lg backdrop-blur-md"
                 >
                   <div className="flex items-center gap-3">
                     <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFE4A3] text-[#4A3400]">
