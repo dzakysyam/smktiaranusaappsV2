@@ -76,7 +76,11 @@ let schemaReady = false;
 async function ensureSchema(): Promise<void> {
   const pool = getPgPool();
   if (!pool || schemaReady) return;
-  await pool.query(`CREATE SCHEMA IF NOT EXISTS riasec`);
+  try {
+    await pool.query(`CREATE SCHEMA IF NOT EXISTS riasec`);
+  } catch {
+    // Skema riasec sudah dibuat sebelumnya oleh administrator database.
+  }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS riasec.master_students (
       id TEXT PRIMARY KEY,

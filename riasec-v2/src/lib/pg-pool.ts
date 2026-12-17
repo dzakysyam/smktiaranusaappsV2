@@ -2,16 +2,26 @@ import { Pool } from "pg";
 
 const globalForPg = globalThis as unknown as { riasecPgPool?: Pool | null };
 
-function normalizePgUrl(rawUrl: string): string {
-  if (!process.env.VERCEL) return rawUrl;
+function normalizePgUrl(rawUrl: string): { connectionString: string; needsSsl: boolean } {
+  let needsSsl =
+    rawUrl.includes(".supabase.com") ||
+    rawUrl.includes("sslmode=require") ||
+    Boolean(process.env.VERCEL);
   try {
     const parsed = new URL(rawUrl);
-    if (parsed.hostname.endsWith(".pooler.supabase.com") && (parsed.port === "" || parsed.port === "5432")) {
+    if (
+      process.env.VERCEL &&
+      parsed.hostname.endsWith(".pooler.supabase.com") &&
+      (parsed.port === "" || parsed.port === "5432")
+    ) {
       parsed.port = "6543";
     }
-    return parsed.toString();
+    if (needsSsl) {
+      parsed.searchParams.delete("sslmode");
+    }
+    return { connectionString: parsed.toString(), needsSsl };
   } catch {
-    return rawUrl;
+    return { connectionString: rawUrl, needsSsl };
   }
 }
 
@@ -24,11 +34,7 @@ export function getPgPool(): Pool | null {
     globalForPg.riasecPgPool = null;
     return null;
   }
-  const connectionString = normalizePgUrl(raw);
-  const needsSsl =
-    connectionString.includes(".supabase.com") ||
-    connectionString.includes("sslmode=require") ||
-    Boolean(process.env.VERCEL);
+  const { connectionString, needsSsl } = normalizePgUrl(raw);
 
   const pool = new Pool({
     connectionString,
