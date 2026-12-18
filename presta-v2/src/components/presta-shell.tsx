@@ -22,6 +22,7 @@ import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
 import { ReminderBell } from "./report-reminder";
 import { useReveal } from "./use-reveal";
 import { useJamWib } from "./use-jam";
+import { DashboardThemeToggle } from "@/components/theme-toggle";
 
 export { useReveal, useJamWib };
 
@@ -227,6 +228,7 @@ export function PrestaShell({
           </div>
           <div className="topbar-right">
             {aksi}
+            <DashboardThemeToggle />
             <ReminderBell />
             <AccountMenu name={nama} role={peran} preview={false} profile={profile} setProfile={setProfile} presence={presence} />
           </div>

@@ -680,3 +680,33 @@ footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 480px;
 }
+
+/* === Tombol tema beranimasi (AnimatedThemeToggler) === */
+.theme-toggler {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  border: 1px solid var(--tt-border, rgba(15, 23, 42, 0.14));
+  background: var(--tt-bg, #ffffff);
+  color: var(--tt-ink, #0f172a);
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.2s ease;
+}
+.theme-toggler:hover { transform: scale(1.04); }
+.theme-toggler:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.dark { color-scheme: dark; }
+html.dark .theme-toggler { --tt-bg: #1e293b; --tt-ink: #f8fafc; --tt-border: rgba(255, 255, 255, 0.16); }
+
+/* Palet mode gelap dashboard */
+html.dark {
+  --bg: #0f172a; --bg-surface: #162033; --bg-subtle: #1b263b; --border: #2a3650; --border-strong: #3a4766;
+  --ink: #e5e9f2; --ink-soft: #c5cddb; --muted: #a3adbf; --navy: #9fc3ff; --navy-wash: #1c2a44;
+  --hadir-wash: #12301f; --telat-wash: #3a2212; --izin-wash: #2a1f45; --sakit-wash: #102d36; --tk-wash: #3a1616; --belum-wash: #1f2937;
+}
+html.dark body { background: var(--bg); color: var(--ink); }

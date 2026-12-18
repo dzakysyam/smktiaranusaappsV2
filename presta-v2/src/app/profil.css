@@ -401,3 +401,12 @@ h1 { text-align: left; text-justify: auto; word-spacing: normal; }
     hyphens: manual;
   }
 }
+
+/* Dialog foto & kartu profil selalu di tengah layar (reset margin global menimpa margin:auto bawaan dialog) */
+.photo-dialog[open] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}

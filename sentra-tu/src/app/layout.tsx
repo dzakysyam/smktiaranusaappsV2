@@ -5,6 +5,7 @@ import { SmoothScrollProvider } from "./motion-system";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
 import { SentraHeaderNav } from "@/components/landing/SentraHeaderNav";
 import { NavProgress } from "@/components/ui/nav-progress";
+import { ThemeProvider } from "@/components/theme-toggle";
 import "./style.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -34,11 +35,12 @@ export const viewport: Viewport = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${plusJakarta.variable} ${inter.variable}`}>
+    <html lang="id" suppressHydrationWarning className={`${plusJakarta.variable} ${inter.variable}`}>
       <head>
         <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
       </head>
       <body>
+        <ThemeProvider>
         <NavProgress />
         <SmoothScrollProvider>
           <a className="skip-link" href="#konten">
@@ -78,6 +80,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </span>
           </footer>
         </SmoothScrollProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

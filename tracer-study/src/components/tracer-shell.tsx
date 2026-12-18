@@ -7,6 +7,7 @@ import { TRACER_ROLE_LABELS, type TracerActor } from '@/lib/tracer-domain';
 import { AccountMenu, SidebarProfile, useProfileShell } from './profile-menu';
 import { ReminderBell } from './report-reminder';
 import { NavbarLogoSticker } from './sticker-peel';
+import { DashboardThemeToggle } from '@/components/theme-toggle';
 
 function ChevronsLeftIcon() {
   return (
@@ -231,6 +232,7 @@ export function TracerShell({
           </div>
 
           <div className="row">
+            <DashboardThemeToggle />
             <ReminderBell />
             <AccountMenu
               name={actor.displayName}

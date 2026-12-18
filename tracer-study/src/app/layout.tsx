@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { NavProgress } from '@/components/ui/nav-progress';
+import { ThemeProvider } from '@/components/theme-toggle';
 import './globals.css';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -26,13 +27,15 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={plusJakartaSans.variable}>
+    <html lang="id" suppressHydrationWarning className={plusJakartaSans.variable}>
       <head>
         <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
       </head>
       <body>
+        <ThemeProvider>
         <NavProgress />
         {children}
+        </ThemeProvider>
       </body>
     </html>
   );

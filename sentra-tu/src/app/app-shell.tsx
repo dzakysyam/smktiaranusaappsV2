@@ -10,6 +10,7 @@ import { formatActorName } from "@/lib/ui-labels";
 import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
 import { ReminderBell } from "./report-reminder";
+import { DashboardThemeToggle } from "@/components/theme-toggle";
 import {
   ChartBar,
   CreditCard,
@@ -259,6 +260,7 @@ export function AppShell({
           <div className="app-topbar-center" />
 
           <div className="app-account">
+            <DashboardThemeToggle />
             {preview ? null : <ReminderBell />}
             <AccountMenu
               name={displayName}

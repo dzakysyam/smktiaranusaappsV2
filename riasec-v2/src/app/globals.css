@@ -164,3 +164,6 @@ footer {
   content-visibility: auto;
   contain-intrinsic-size: auto 480px;
 }
+
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { BellRing, CheckCircle2, Send, X } from "lucide-react";
+import { BellRing, CheckCircle2, Send } from "lucide-react";
 
 export type GlassReminderItem = {
   title: string;
@@ -122,14 +122,6 @@ export function ReportingReminderModal({
         }}
       >
         <div className="px-6 pb-5 pt-6 text-center">
-          <button
-            type="button"
-            onClick={closeModal}
-            aria-label="Tutup pengingat"
-            className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/[0.06] text-slate-600 transition hover:bg-black/[0.11]"
-          >
-            <X size={15} />
-          </button>
 
           <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#1D7347]/12 text-[#1D7347] ring-1 ring-[#1D7347]/20">
             <BellRing size={22} aria-hidden="true" />

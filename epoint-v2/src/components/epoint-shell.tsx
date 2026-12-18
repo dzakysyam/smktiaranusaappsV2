@@ -8,6 +8,7 @@ import type { EpointSession } from "@/lib/session";
 import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
 import { ReminderBell } from "./report-reminder";
 import { NavbarLogoSticker } from "./sticker-peel";
+import { DashboardThemeToggle } from "@/components/theme-toggle";
 
 function ChevronsLeftIcon() {
   return (
@@ -195,6 +196,7 @@ export function EpointShell({
           </div>
 
           <div className="topbar-right">
+            <DashboardThemeToggle />
             <ReminderBell />
             <AccountMenu
               name={session.name}

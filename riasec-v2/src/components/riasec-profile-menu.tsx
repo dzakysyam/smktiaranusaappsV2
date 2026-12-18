@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Camera, LogOut, Trash2, X } from "lucide-react";
+import dynamic from "next/dynamic";
+
+const KartuLanyard = dynamic(() => import("./kartu-lanyard").then((m) => m.KartuLanyard), { ssr: false });
+import { Camera, Trash2 } from "lucide-react";
 
 /** Peran tidak ditampilkan ulang bila sama dengan nama (mis. akun bernama "Kepala Sekolah"). */
 function distinctRole(name: string, role: string): string {
@@ -50,193 +53,6 @@ async function shrinkToWebp(file: File): Promise<Blob> {
   return jpeg;
 }
 
-/** Kartu Lanyard interaktif ringan (seret untuk mengayun, klik untuk membalik, tanpa beban Three.js). */
-function InteractiveLanyardCard({
-  name,
-  role,
-  siteLabel,
-  photoSrc,
-  hasPhoto,
-}: {
-  name: string;
-  role: string;
-  siteLabel: string;
-  photoSrc: string | null;
-  hasPhoto: boolean;
-}) {
-  const [flipped, setFlipped] = useState(false);
-  const [drag, setDrag] = useState({ x: 0, y: 0, rot: -4 });
-  const [dragging, setDragging] = useState(false);
-  const startRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
-
-  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    startRef.current = { x: e.clientX, y: e.clientY, moved: false };
-    setDragging(true);
-  }
-
-  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    if (!startRef.current) return;
-    const dx = e.clientX - startRef.current.x;
-    const dy = e.clientY - startRef.current.y;
-    if (Math.hypot(dx, dy) > 6) startRef.current.moved = true;
-    const cx = Math.max(-68, Math.min(68, dx * 0.65));
-    const cy = Math.max(-24, Math.min(48, dy * 0.55));
-    const rot = Math.max(-18, Math.min(18, -4 + dx * 0.14));
-    setDrag({ x: cx, y: cy, rot });
-  }
-
-  function onPointerUp() {
-    const moved = startRef.current?.moved ?? false;
-    startRef.current = null;
-    setDragging(false);
-    setDrag({ x: 0, y: 0, rot: -4 });
-    if (!moved) setFlipped((v) => !v);
-  }
-
-  return (
-    <div
-      className="relative flex h-[370px] w-full select-none flex-col items-center justify-center overflow-hidden rounded-2xl sm:h-[420px]"
-      style={{
-        background:
-          "radial-gradient(120% 70% at 50% 0%, rgba(59, 130, 246, 0.34) 0%, transparent 60%), radial-gradient(80% 60% at 50% 100%, rgba(14, 165, 233, 0.16) 0%, transparent 70%), linear-gradient(180deg, #0f1d3d 0%, #0a1430 100%)",
-        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.08)",
-      }}
-    >
-      {/* Tali Lanyard */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 flex flex-col items-center"
-        style={{
-          transform: `translate3d(${drag.x * 0.35}px, 0, 0) rotate(${drag.rot * 0.4}deg)`,
-          transformOrigin: "top center",
-          transition: dragging ? "none" : "transform 0.55s cubic-bezier(0.22, 1.35, 0.36, 1)",
-        }}
-      >
-        <div className="flex h-20 w-7 flex-col items-center justify-around bg-gradient-to-b from-[#0b1b3a] to-[#1a3c7c] py-1 shadow-md ring-1 ring-white/15">
-          <span className="text-[7px] font-bold tracking-widest text-white/80 [writing-mode:vertical-rl]">
-            TIARA NUSA ONE
-          </span>
-        </div>
-        <div className="h-4 w-5 rounded-sm bg-gradient-to-b from-slate-200 to-slate-400 shadow" />
-      </div>
-
-      {/* Kartu 3D Interaktif */}
-      <div
-        role="button"
-        tabIndex={0}
-        aria-label="Kartu identitas warga sekolah. Seret untuk mengayun atau klik untuk membalik."
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            setFlipped((v) => !v);
-          }
-        }}
-        className="mt-12 cursor-grab active:cursor-grabbing"
-        style={{
-          perspective: "900px",
-          transform: `translate3d(${drag.x}px, ${drag.y}px, 0) rotate(${drag.rot}deg)`,
-          transition: dragging ? "none" : "transform 0.58s cubic-bezier(0.22, 1.35, 0.36, 1)",
-        }}
-      >
-        <div
-          className="relative h-[268px] w-[190px] rounded-2xl shadow-2xl"
-          style={{
-            transformStyle: "preserve-3d",
-            transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)",
-            transition: "transform 0.55s cubic-bezier(0.22, 1, 0.36, 1)",
-          }}
-        >
-          {/* Sisi Depan */}
-          <div
-            className="absolute inset-0 flex flex-col overflow-hidden rounded-2xl bg-white text-[#0f2547] ring-1 ring-white/25"
-            style={{ backfaceVisibility: "hidden" }}
-          >
-            {/* Header Biru Identitas */}
-            <div className="relative bg-gradient-to-r from-[#0f2547] to-[#1d4ed8] px-3 pb-3 pt-4 text-white">
-              <div className="mx-auto mb-2 h-1.5 w-9 rounded-full bg-[#09152b]/80" />
-              <div className="flex items-center justify-between gap-1.5">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src="/logo-tiara-nusa-sticker.png"
-                    alt=""
-                    className="h-6 w-6 shrink-0 rounded-full bg-white p-0.5 object-contain"
-                  />
-                  <div className="min-w-0">
-                    <p className="truncate text-[8px] font-extrabold tracking-wide">
-                      SMK TIARA NUSA ONE
-                    </p>
-                    <p className="truncate text-[7px] text-white/75">Kartu Warga Sekolah</p>
-                  </div>
-                </div>
-                <span className="shrink-0 rounded bg-white/15 px-1.5 py-0.5 text-[7px] font-bold uppercase tracking-wider">
-                  {siteLabel}
-                </span>
-              </div>
-            </div>
-
-            {/* Foto Profil */}
-            <div className="flex flex-1 flex-col items-center justify-center px-3 py-2.5 text-center">
-              <div className="h-[112px] w-[98px] overflow-hidden rounded-xl border-2 border-white bg-[#e8efff] shadow-md">
-                {photoSrc && hasPhoto ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={photoSrc} alt={name} className="h-full w-full object-cover" />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#e8efff] to-[#c7d7fe] text-2xl font-extrabold text-[#1d4ed8]">
-                    {initialsOf(name)}
-                  </div>
-                )}
-              </div>
-              <p className="mt-2.5 line-clamp-1 text-xs font-extrabold text-[#0f2547]">{name}</p>
-              {distinctRole(name, role) ? <p className="line-clamp-1 text-[10px] font-medium text-[#475467]">{distinctRole(name, role)}</p> : null}
-            </div>
-
-            {/* Footer Kartu */}
-            <div className="border-t-2 border-[#1d4ed8] bg-[#0f2547] px-2 py-1.5 text-center text-[7.5px] font-semibold text-white/90">
-              {siteLabel} · SSO Humanis Insight
-            </div>
-          </div>
-
-          {/* Sisi Belakang */}
-          <div
-            className="absolute inset-0 flex flex-col items-center justify-between overflow-hidden rounded-2xl p-4 text-center text-white ring-1 ring-white/25"
-            style={{
-              backfaceVisibility: "hidden",
-              transform: "rotateY(180deg)",
-              background: "linear-gradient(155deg, #1d4ed8 0%, #0f2547 58%, #091833 100%)",
-            }}
-          >
-            <div className="h-1.5 w-9 rounded-full bg-black/35" />
-            <div className="flex flex-col items-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white p-1.5 shadow-lg">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/logo-tiara-nusa-sticker.png"
-                  alt="SMK Tiara Nusa One"
-                  className="h-full w-full object-contain"
-                />
-              </div>
-              <p className="mt-3 text-xs font-bold">SMK Tiara Nusa One</p>
-              <p className="mt-0.5 text-[10px] text-white/75">{siteLabel}</p>
-            </div>
-            <p className="text-[8.5px] leading-snug text-white/60">
-              Kartu identitas digital terhubung langsung dengan SSO Humanis Insight.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <span className="pointer-events-none absolute bottom-2.5 text-[11px] font-semibold text-white/65">
-        Seret kartunya · klik untuk membalik
-      </span>
-    </div>
-  );
-}
 
 export function RiasecProfileMenu({
   name,
@@ -480,17 +296,6 @@ export function RiasecProfileMenu({
                 <Camera size={16} className="shrink-0 opacity-75" aria-hidden="true" />
                 <span>Foto &amp; kartu profil</span>
               </button>
-
-              <form action="/api/auth/logout" method="POST">
-                <button
-                  type="submit"
-                  className="flex min-h-[46px] w-full items-center gap-3 px-4 text-sm font-medium text-[#0f2547] transition hover:bg-black/[0.04]"
-                  style={{ color: "var(--fy-ink)" }}
-                >
-                  <LogOut size={16} className="shrink-0 opacity-75" aria-hidden="true" />
-                  <span>Keluar</span>
-                </button>
-              </form>
             </div>
           </div>
         ) : null}
@@ -509,21 +314,19 @@ export function RiasecProfileMenu({
             className="relative grid w-full max-w-[740px] grid-cols-1 gap-5 overflow-hidden rounded-3xl border bg-white p-5 text-[#182820] shadow-2xl md:grid-cols-[310px_1fr] md:p-6"
             style={{ borderColor: "rgba(15,37,71,0.12)" }}
           >
-            <button
-              type="button"
-              onClick={closeDialog}
-              aria-label="Tutup dialog foto profil"
-              className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100"
-            >
-              <X size={16} />
-            </button>
 
-            <InteractiveLanyardCard
-              name={name}
-              role={role}
-              siteLabel="RIASEC"
-              photoSrc={effectiveSrc}
-              hasPhoto={hasVisiblePhoto}
+            <KartuLanyard
+
+              nama={name}
+
+              peran={distinctRole(name, role) || role}
+
+              situs="RIASEC"
+
+              fotoUrl={hasVisiblePhoto ? effectiveSrc : null}
+
+              logoUrl="/logo-tiara-nusa.jpg"
+
             />
 
             <div className="flex flex-col justify-between py-1">

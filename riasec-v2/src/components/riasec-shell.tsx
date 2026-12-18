@@ -12,11 +12,9 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
-  Moon,
   MoreHorizontal,
   Send,
   Settings,
-  Sun,
   Users,
   X,
 } from "lucide-react";
@@ -24,6 +22,7 @@ import { ReportingReminderModal } from "@/components/reporting-reminder-modal";
 import { RiasecProfileMenu } from "@/components/riasec-profile-menu";
 import StickerPeel from "@/components/sticker-peel";
 import { isBkStaff, roleLabel, type RiasecRole } from "@/lib/rbac";
+import { AnimatedThemeToggler } from "./animated-theme-toggler";
 
 type ReminderItem = {
   kind: string;
@@ -357,21 +356,14 @@ export function RiasecShell({
           </div>
 
           <div className="flex items-center gap-2">
-            {/* Tombol mode Terang/Gelap bergaya Fernly */}
-            <button
-              type="button"
-              onClick={toggleDarkMode}
-              aria-label={darkMode ? "Ganti ke tema terang" : "Ganti ke tema gelap"}
-              title={darkMode ? "Mode terang" : "Mode gelap"}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border transition hover:scale-[1.03]"
-              style={{
-                borderColor: "var(--fy-line-2)",
-                backgroundColor: "var(--fy-card)",
-                color: "var(--fy-ink)",
+            {/* Tombol tema beranimasi (seragam dengan seluruh website bidang) */}
+            <AnimatedThemeToggler
+              theme={darkMode ? "dark" : "light"}
+              onThemeChange={(next) => {
+                if ((next === "dark") !== darkMode) toggleDarkMode();
               }}
-            >
-              {darkMode ? <Sun size={17} /> : <Moon size={17} />}
-            </button>
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[var(--fy-line-2)] bg-[var(--fy-card)] text-[var(--fy-ink)] transition hover:scale-[1.03]"
+            />
 
             {staff ? (
               <div className="relative">

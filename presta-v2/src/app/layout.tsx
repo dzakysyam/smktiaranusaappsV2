@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { ToastHost } from "@/components/ui";
 import { NavProgress } from "@/components/ui/nav-progress";
+import { ThemeProvider } from "@/components/theme-toggle";
 import "./presta.css";
 import "./profil.css";
 
@@ -19,13 +20,15 @@ export const viewport: Viewport = { themeColor: "#1d4ed8", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${jakarta.variable} ${inter.variable}`}>
+    <html lang="id" suppressHydrationWarning className={`${jakarta.variable} ${inter.variable}`}>
       <head>
         <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
       </head>
       <body>
+        <ThemeProvider>
         <NavProgress />
         <ToastHost>{children}</ToastHost>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -411,27 +411,6 @@ export function ReminderBell() {
                 }}
               >
                 <div style={{ padding: "24px 22px 18px", textAlign: "center" }}>
-                  <button
-                    type="button"
-                    aria-label="Tutup pengingat"
-                    onClick={dismissGlass}
-                    style={{
-                      position: "absolute",
-                      top: "14px",
-                      right: "14px",
-                      width: "30px",
-                      height: "30px",
-                      borderRadius: "999px",
-                      border: 0,
-                      background: "rgba(15,23,42,0.07)",
-                      color: "#475569",
-                      fontSize: "16px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    ×
-                  </button>
                   <div
                     style={{
                       width: "46px",
