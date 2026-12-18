@@ -478,3 +478,10 @@
     animation: none;
   }
 }
+
+/* Mode gelap halaman pindai */
+html.dark .pindai-mode-bar { background: #18243b; }
+html.dark .pindai-mode-btn.is-active { background: #26344f; color: #fff; }
+html.dark .pindai-overlay-card { background: #131d31; color: #eef2f9; }
+html.dark .pindai-overlay-icon.is-info { background: #1a2944; color: #9fc3ff; }
+html.dark .pindai-overlay-icon.is-load { background: #18243b; color: #cdd6e6; }

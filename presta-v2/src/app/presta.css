@@ -727,3 +727,44 @@ html.dark .sidebar-foot { background: #132037; border-color: #22314d; color: #a9
 html.dark .sidebar-foot a { color: #9fc3ff; }
 html.dark .topbar { background: rgba(15, 23, 42, .88); border-bottom-color: #22314d; }
 @media (max-width: 1023px) { html.dark .sidebar { background: #0b1322; } }
+
+/* Mode gelap PRESTA: komponen yang warnanya ditulis langsung ikut gelap, teks tetap kontras. */
+html.dark {
+  --bg: #0b1220; --bg-surface: #131d31; --bg-subtle: #18243b; --border: #26344f; --border-strong: #36476a;
+  --ink: #eef2f9; --ink-soft: #cdd6e6; --muted: #9eabc2; --navy: #a9c7ff; --navy-wash: #1a2944;
+  --hadir: #4ade80; --telat: #fdba74; --izin: #c4b5fd; --sakit: #67e8f9; --tk: #fca5a5; --belum: #cbd5e1;
+}
+html.dark .btn-primary { background: #3b6fe0; color: #fff; }
+html.dark .btn-primary:hover:not(:disabled) { background: #2f5fcc; }
+html.dark .btn-secondary { background: var(--bg-surface); border-color: var(--border-strong); color: var(--ink); }
+html.dark .btn-secondary:hover:not(:disabled),
+html.dark .btn-ghost:hover:not(:disabled) { background: var(--bg-subtle); color: #fff; }
+html.dark .btn-ghost { color: var(--ink-soft); }
+html.dark :focus-visible { outline-color: #9fc3ff; }
+html.dark .input, html.dark .select, html.dark .textarea { background: var(--bg-subtle); color: var(--ink); border-color: var(--border-strong); }
+html.dark .input::placeholder, html.dark .textarea::placeholder { color: #7f8ca5; }
+html.dark .input:focus, html.dark .select:focus, html.dark .textarea:focus { border-color: #7aa7ff; box-shadow: 0 0 0 3px rgba(122, 167, 255, .2); }
+html.dark .card, html.dark .kpi, html.dark .table-wrap, html.dark .dialog, html.dark .saran { background: var(--bg-surface); border-color: var(--border); color: var(--ink); }
+html.dark .card-title, html.dark .kpi-value, html.dark .empty b, html.dark h1, html.dark h2, html.dark h3, html.dark h4 { color: var(--ink); }
+html.dark .hero-band h2, html.dark .hero-band h3 { color: #fff; }
+html.dark .table th { color: var(--muted); background: var(--bg-subtle); }
+html.dark .table td { border-bottom-color: var(--border); color: var(--ink-soft); }
+html.dark .table tbody tr:hover { background: #1a2740; }
+html.dark .chip { background: var(--bg-subtle); border-color: var(--border); color: var(--ink-soft); }
+html.dark .chip-warn { background: #3a2212; border-color: #7c3d12; color: #fdba74; }
+html.dark .alert-info { background: #1a2944; border-color: #2f4a7a; color: #cfe0ff; }
+html.dark .alert-ok { background: #12301f; border-color: #1f6b43; color: #a7f3d0; }
+html.dark .skeleton { background: linear-gradient(90deg, var(--bg-subtle), #22314d, var(--bg-subtle)); background-size: 200% 100%; }
+html.dark .hero-band { background: radial-gradient(90% 120% at 100% 0%, rgba(59, 111, 224, .35) 0%, transparent 55%), linear-gradient(150deg, #101a2e 0%, #1a2742 100%); border: 1px solid var(--border); }
+html.dark .dash-scan { background: #eef2f9; color: #1d4ed8; }
+html.dark .dash-scan:hover { background: #ffffff; }
+html.dark .kontak-qr { background: #ffffff; }
+html.dark .toast { background: #1f2f4f; color: #fff; }
+html.dark .login-card { background: var(--bg-surface); border-color: var(--border); }
+html.dark .login-head h1 { color: var(--ink); }
+html.dark .login-head p, html.dark .login-meta { color: var(--muted); }
+html.dark .login-shell { background: radial-gradient(80% 60% at 50% 0%, #15233d 0%, transparent 70%), var(--bg); }
+html.dark .ortu-shell { background: radial-gradient(70% 50% at 15% 0%, #15233d 0%, transparent 70%), var(--bg); }
+html.dark .dialog::backdrop { background: rgba(2, 6, 15, .6); }
+html.dark .photo-dialog-msg.is-error { background: #3a1616; color: #fecaca; }
+html.dark .photo-dialog-msg.is-ok { background: #12301f; color: #bbf7d0; }
