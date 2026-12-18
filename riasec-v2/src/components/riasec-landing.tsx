@@ -172,6 +172,8 @@ export function RiasecLanding({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/hero-sekolah-riasec.webp"
+              srcSet="/hero-sekolah-riasec-960.webp 960w, /hero-sekolah-riasec.webp 1600w"
+              sizes="100vw"
               alt=""
               fetchPriority="high"
               decoding="async"

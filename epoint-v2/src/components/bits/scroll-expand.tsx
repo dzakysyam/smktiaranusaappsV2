@@ -5,6 +5,8 @@ import './scroll-expand.css';
 
 export interface ScrollExpandProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   src?: string;
+  /** Varian responsif, mis. "/a-960.webp 960w, /a.webp 1600w". */
+  srcSet?: string;
   mediaType?: 'image' | 'video';
   poster?: string;
   alt?: string;
@@ -35,6 +37,7 @@ const smoothstep = (edge0: number, edge1: number, x: number) => {
 
 export default function ScrollExpand({
   src = '',
+  srcSet,
   mediaType = 'image',
   poster = '',
   alt = '',
@@ -243,6 +246,8 @@ export default function ScrollExpand({
         }}
         className="scroll-expand__media"
         src={src}
+        srcSet={srcSet}
+        sizes={srcSet ? "100vw" : undefined}
         alt={alt}
         draggable={false}
         fetchPriority="high"

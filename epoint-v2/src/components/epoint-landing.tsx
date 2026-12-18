@@ -164,6 +164,7 @@ export function EpointLandingPage({
         <section className="ep-scroll-hero" aria-label="Pengantar E-Point">
           <ScrollExpand
             src="/epoint-banner.webp"
+            srcSet="/epoint-banner-960.webp 960w, /epoint-banner.webp 1425w"
             alt="Dewan Guru dan Pembina Karakter SMK Tiara Nusa One"
             title="E-Point SMK Tiara Nusa One"
             startWidth={42}
