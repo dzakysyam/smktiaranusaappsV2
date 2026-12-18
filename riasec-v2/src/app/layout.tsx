@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans } from "next/font/google";
+import { SecurityGuard } from "@/components/security-guard";
 import "./globals.css";
 import "./fernly-dashboard.css";
 
@@ -30,6 +31,7 @@ export default function RootLayout({
   return (
     <html lang="id" className={instrumentSans.variable}>
       <body>
+        <SecurityGuard />
         {children}
       </body>
     </html>
