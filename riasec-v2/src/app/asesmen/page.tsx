@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { RiasecShell } from "@/components/riasec-shell";
 import { StudentAssessmentFlow } from "@/components/student-assessment-flow";
 import { DEFAULT_PERIOD_LABEL } from "@/lib/riasec-instrument";
-import { findAssessmentByNisAndPeriod } from "@/lib/repository";
+import { findAssessmentByNisAndPeriod, findAssessmentDraft } from "@/lib/repository";
 import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +24,10 @@ export default async function AsesmenPage() {
     isStudent && studentNis
       ? await findAssessmentByNisAndPeriod(studentNis, DEFAULT_PERIOD_LABEL).catch(() => null)
       : null;
+  const existingDraft =
+    !existingRecord && isStudent && studentNis
+      ? await findAssessmentDraft(studentNis, DEFAULT_PERIOD_LABEL).catch(() => null)
+      : null;
 
   return (
     <RiasecShell
@@ -35,6 +39,7 @@ export default async function AsesmenPage() {
       <StudentAssessmentFlow
         session={{ name: session.name, nis: studentNis || undefined, role: session.role }}
         existingRecord={existingRecord}
+        existingDraft={existingDraft}
         isProfileUnlinked={isStudent && !studentNis}
       />
     </RiasecShell>

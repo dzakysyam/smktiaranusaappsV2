@@ -93,6 +93,9 @@ export function Dasbor({ awal, nama, bisaPindai }: { awal: Ringkasan; nama: stri
                 {tersambung ? "Terhubung" : "Koneksi terputus, mencoba lagi"}
               </span>
               <span className="hero-pill">Diperbarui {diperbarui}{memuat ? " ·" : ""}</span>
+              <span className="hero-pill">Total {t.total.toLocaleString("id-ID")} siswa · {data.perKelas.length} kelas</span>
+              <span className="hero-pill">Petugas aktif: {data.jumlahPetugas}</span>
+              {data.tahunAktif ? <span className="hero-pill">Tahun Pelajaran {data.tahunAktif}</span> : null}
               {data.jadwal && data.hariEfektif ? (
                 <span className="hero-pill">Masuk {data.jadwal.masukMulai}–{data.jadwal.batasMasuk} · Pulang {data.jadwal.pulangMulai}</span>
               ) : null}
@@ -103,7 +106,8 @@ export function Dasbor({ awal, nama, bisaPindai }: { awal: Ringkasan; nama: stri
               <div className="dash-progress">
                 <div className="dash-progress-row">
                   <span>
-                    <b className="tabular"><Angka nilai={tercatat} /></b> dari <span className="tabular">{t.total.toLocaleString("id-ID")}</span> siswa sudah tercatat
+                    <b className="tabular"><Angka nilai={tercatat} /></b> dari <span className="tabular">{t.total.toLocaleString("id-ID")}</span> siswa tercatat ·{" "}
+                    <b className="tabular">{data.kelasTerverifikasi}</b>/{data.perKelas.length} kelas selesai diverifikasi
                   </span>
                   <span className="tabular">{pctTercatat}%</span>
                 </div>
@@ -313,19 +317,23 @@ export function KelasGrid({ baris, tanggal }: { baris: BarisKelas[]; tanggal: st
               <span>TK <b>{h.tanpaKeterangan}</b></span>
               <span>Belum <b>{h.belum}</b></span>
             </div>
-            <div className="steps" aria-label="Tahap presensi">
+            <div className="steps" aria-label="Tahap verifikasi kelas">
               <div className={`step${pct === 100 ? " is-done" : ""}`}>
-                <span>Pindai {pct}%</span>
+                <span>Sekretaris · {pct}%</span>
                 <span className="step-bar"><span style={{ width: `${pct}%` }} /></span>
               </div>
               <div className={`step${k.tahap.pengajuanMenunggu ? " is-warn" : " is-done"}`}>
-                <span>{k.tahap.pengajuanMenunggu ? `${k.tahap.pengajuanMenunggu} menunggu` : "Wali kelas"}</span>
+                <span>{k.tahap.pengajuanMenunggu ? `${k.tahap.pengajuanMenunggu} pengajuan` : "Walas / Guru"}</span>
                 <span className="step-bar"><span style={{ width: k.tahap.pengajuanMenunggu ? "45%" : "100%" }} /></span>
               </div>
               <div className={`step${k.tahap.final ? " is-done" : ""}`}>
-                <span>{k.tahap.final ? "Final" : "Finalisasi"}</span>
+                <span>{k.tahap.final ? "Piket Final" : "Guru Piket"}</span>
                 <span className="step-bar"><span style={{ width: k.tahap.final ? "100%" : "0%" }} /></span>
               </div>
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12px", color: "var(--muted)", borderTop: "1px dashed var(--border)", paddingTop: "8px" }}>
+              <span>{h.total} siswa</span>
+              <span style={{ fontWeight: 700, color: "var(--blue-500)" }}>Lihat detail →</span>
             </div>
           </Link>
         );

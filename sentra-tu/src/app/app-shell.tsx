@@ -165,13 +165,13 @@ export function AppShell({
               <span style={{ display: "inline-flex", alignItems: "center", gap: "10px" }}>
                 <NavbarLogoSticker size={40} />
                 <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15, textAlign: "left" }}>
-                  <span style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
+                  <span className="sentra-brand-title" style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
                     SENTRA
                   </span>
-                  <span style={{ fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.03em", textTransform: "uppercase", color: "#434b59" }}>
+                  <span className="sentra-brand-sub" style={{ fontSize: "0.66rem", fontWeight: 700, letterSpacing: "0.03em", textTransform: "uppercase", color: "#434b59" }}>
                     Sistem Tata Usaha
                   </span>
-                  <span style={{ fontSize: "0.6rem", fontWeight: 600, color: "#8c6d46" }}>
+                  <span className="sentra-brand-school" style={{ fontSize: "0.6rem", fontWeight: 600, color: "#8c6d46" }}>
                     SMK Tiara Nusa One
                   </span>
                 </span>

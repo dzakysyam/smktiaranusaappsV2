@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { RiasecShell } from "@/components/riasec-shell";
 import { StudentDetailView } from "@/components/student-detail-view";
-import { isBkStaff } from "@/lib/rbac";
+import { hasPermission, isBkStaff } from "@/lib/rbac";
 import { findAssessmentById } from "@/lib/repository";
 import { getSession } from "@/lib/session";
 
@@ -18,6 +18,9 @@ export default async function BkStudentDetailPage({
   }
   if (!isBkStaff(session.role)) {
     redirect("/asesmen");
+  }
+  if (!hasPermission(session.role, "bk:detail")) {
+    redirect("/bk");
   }
 
   const { id } = await params;

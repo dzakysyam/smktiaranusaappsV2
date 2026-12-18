@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import Crosshair from "@/components/bits/crosshair";
 import PillNav, { type PillNavItem } from "@/components/bits/pill-nav";
 import StickerPeel from "@/components/sticker-peel";
+import { EkosistemMarquee } from "@/components/ekosistem-marquee";
 import { SchoolFooter } from "@/components/school-footer";
 import { RIASEC_META, type RiasecCode } from "@/lib/riasec-instrument";
 
@@ -321,6 +322,8 @@ export function RiasecLanding({
           </div>
         </section>
       </main>
+
+      <EkosistemMarquee aktif="riasec" />
 
       <SchoolFooter humanisPortalUrl={humanisPortalUrl} ssoEntryHref={primaryHref} />
     </div>

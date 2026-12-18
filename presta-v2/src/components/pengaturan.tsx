@@ -5,6 +5,7 @@ import type { Jadwal } from "@/domain/presensi";
 import { NAMA_HARI, formatTanggalPanjang } from "@/domain/waktu";
 import type { HariLibur, Petugas, TahunAjaran } from "@/lib/store/types";
 import { api, Dialog, useToast } from "./ui";
+import { ImporDialog, type JenisImporUi } from "./impor-dialog";
 import { PanelNotifikasi } from "./panel-notifikasi";
 import { HoldButton } from "./bits/hold-button";
 import { StackSettingsNav, type StackSettingsScreen } from "./ui/stack-settings";
@@ -57,7 +58,7 @@ export function Pengaturan({ awal }: { awal: Data }) {
       title: "Petugas Piket & Akses",
       subtitle: "Kelola guru piket, wali kelas, dan kewenangan pemindaian QR",
       badge: `${d.petugas.length} petugas`,
-      render: () => <PetugasPanel petugas={d.petugas} kelas={d.kelas} kirim={kirim} />,
+      render: () => <PetugasPanel petugas={d.petugas} kelas={d.kelas} kirim={kirim} onRefresh={muat} />,
     },
     {
       id: "kelas",
@@ -65,7 +66,15 @@ export function Pengaturan({ awal }: { awal: Data }) {
       title: "Kelas & Wali Kelas",
       subtitle: "Penugasan rombongan belajar serta wali kelas aktif",
       badge: `${d.kelas.length} kelas`,
-      render: () => <KelasPanel kelas={d.kelas} kirim={kirim} />,
+      render: () => <KelasPanel kelas={d.kelas} kirim={kirim} onRefresh={muat} />,
+    },
+    {
+      id: "impor-sql",
+      group: "Migrasi Data Sekolah",
+      title: "Import Data PRESTA Lama (.sql)",
+      subtitle: "Impor data kelas, siswa, guru piket, sekretaris, tahun pelajaran, dan riwayat presensi dari presta.smktiaranusa.sch.id",
+      badge: "CSV & SQL",
+      render: () => <ImporSekolahPanel onRefresh={muat} />,
     },
     {
       id: "tahun",
@@ -141,7 +150,27 @@ function JadwalPanel({ jadwal, kirim }: { jadwal: Jadwal[]; kirim: Kirim }) {
           </div>
         ))}
       </div>
+      <div className="alert" style={{ marginTop: 14, background: "var(--bg-subtle)", borderColor: "var(--border)" }}>
+        <strong>Informasi Sistem:</strong> Hari Sabtu dan Minggu otomatis dianggap libur total oleh sistem sehingga pemindaian dan pengisian sekretaris terkunci otomatis.
+      </div>
       <div className="dialog-foot" style={{ marginTop: 16 }}>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={sibuk}
+          onClick={() =>
+            setJ((prev) =>
+              prev.map((r) => ({
+                ...r,
+                aktif: r.hari <= 5,
+                masukMulai: "06:00",
+                batasMasuk: r.hari === 1 || r.hari === 5 ? "07:40" : "07:10",
+              })),
+            )
+          }
+        >
+          Terapkan Jam Sekolah (07:40 / 07:10)
+        </button>
         <button type="button" className="btn btn-primary" disabled={sibuk} onClick={() => void jalan(() => kirim({ aksi: "jadwal", jadwal: j }, "Jadwal presensi tersimpan."))}>
           {sibuk ? "Menyimpan…" : "Simpan jadwal"}
         </button>
@@ -191,8 +220,9 @@ function LiburPanel({ libur, kirim }: { libur: HariLibur[]; kirim: Kirim }) {
   );
 }
 
-function PetugasPanel({ petugas, kelas, kirim }: { petugas: Petugas[]; kelas: KelasP[]; kirim: Kirim }) {
+function PetugasPanel({ petugas, kelas, kirim, onRefresh }: { petugas: Petugas[]; kelas: KelasP[]; kirim: Kirim; onRefresh: () => Promise<void> }) {
   const [edit, setEdit] = useState<Petugas | null>(null);
+  const [imporBuka, setImporBuka] = useState(false);
   const { sibuk, jalan } = useAksi();
   const namaKelas = new Map(kelas.map((k) => [k.id, k.nama]));
   return (
@@ -202,7 +232,11 @@ function PetugasPanel({ petugas, kelas, kirim }: { petugas: Petugas[]; kelas: Ke
           <h2 className="card-title">Petugas Presta</h2>
           <p className="card-sub">Tugas yang tidak ada di Humanis: Admin Presta, Guru Piket, dan Sekretaris Kelas. Isi dengan nama pengguna Humanis. Wali kelas diatur di tab Kelas & wali.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setEdit({ username: "", nama: "", admin: false, piket: true, sekretarisKelasId: null, aktif: true })}>Tambah petugas</button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <a className="btn btn-secondary" href="/api/v1/impor?template=petugas">Download Template</a>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporBuka(true)}>Import Data</button>
+          <button type="button" className="btn btn-primary" onClick={() => setEdit({ username: "", nama: "", admin: false, piket: true, sekretarisKelasId: null, aktif: true })}>Tambah petugas</button>
+        </div>
       </div>
       <div className="table-wrap">
         <table className="table table-plain">
@@ -257,12 +291,14 @@ function PetugasPanel({ petugas, kelas, kirim }: { petugas: Petugas[]; kelas: Ke
           </form>
         ) : null}
       </Dialog>
+      <ImporDialog buka={imporBuka} jenis="petugas" onTutup={() => setImporBuka(false)} onSelesai={() => void onRefresh()} />
     </section>
   );
 }
 
-function KelasPanel({ kelas, kirim }: { kelas: KelasP[]; kirim: Kirim }) {
+function KelasPanel({ kelas, kirim, onRefresh }: { kelas: KelasP[]; kirim: Kirim; onRefresh: () => Promise<void> }) {
   const [edit, setEdit] = useState<Partial<KelasP> | null>(null);
+  const [imporBuka, setImporBuka] = useState(false);
   const { sibuk, jalan } = useAksi();
   return (
     <section className="card">
@@ -271,7 +307,11 @@ function KelasPanel({ kelas, kirim }: { kelas: KelasP[]; kirim: Kirim }) {
           <h2 className="card-title">Kelas dan wali kelas</h2>
           <p className="card-sub">Wali kelas diisi nama pengguna Humanis. Wali kelas melihat dan memverifikasi kelas binaannya.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={() => setEdit({ nama: "", waliUsername: null, aktif: true })}>Tambah kelas</button>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <a className="btn btn-secondary" href="/api/v1/impor?template=kelas">Download Template</a>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporBuka(true)}>Import Data</button>
+          <button type="button" className="btn btn-primary" onClick={() => setEdit({ nama: "", waliUsername: null, aktif: true })}>Tambah kelas</button>
+        </div>
       </div>
       <div className="table-wrap">
         <table className="table table-plain">
@@ -311,6 +351,45 @@ function KelasPanel({ kelas, kirim }: { kelas: KelasP[]; kirim: Kirim }) {
           </form>
         ) : null}
       </Dialog>
+      <ImporDialog buka={imporBuka} jenis="kelas" onTutup={() => setImporBuka(false)} onSelesai={() => void onRefresh()} />
+    </section>
+  );
+}
+
+function ImporSekolahPanel({ onRefresh }: { onRefresh: () => Promise<void> }) {
+  const [imporJenis, setImporJenis] = useState<JenisImporUi | null>(null);
+  return (
+    <section className="card">
+      <div className="card-head">
+        <div>
+          <h2 className="card-title">Impor Data Langsung (CSV &amp; Backup SQL PRESTA Lama)</h2>
+          <p className="card-sub">Unggah data asli SMK Tiara Nusa One dari presta.smktiaranusa.sch.id tanpa data demo atau sintetis.</p>
+        </div>
+      </div>
+      <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <button type="button" className="btn btn-primary" onClick={() => setImporJenis("sql-lama")}>
+            Import Dump MySQL (.sql)
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporJenis("siswa")}>
+            Import Siswa (CSV)
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporJenis("petugas")}>
+            Import Guru &amp; Petugas (CSV)
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporJenis("kelas")}>
+            Import Kelas &amp; Wali (CSV)
+          </button>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=siswa">Template Siswa</a>
+          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=petugas">Template Petugas</a>
+          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=kelas">Template Kelas</a>
+        </div>
+      </div>
+      {imporJenis ? (
+        <ImporDialog buka jenis={imporJenis} onTutup={() => setImporJenis(null)} onSelesai={() => void onRefresh()} />
+      ) : null}
     </section>
   );
 }

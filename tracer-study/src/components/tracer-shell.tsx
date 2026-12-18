@@ -226,7 +226,7 @@ export function TracerShell({
             >
               <HamburgerIcon />
             </button>
-            <span className={`badge ${isBk ? 'badge-green' : 'badge-blue'}`}>
+            <span className={`badge ${isBk ? 'badge-green' : 'badge-role-head'}`}>
               {TRACER_ROLE_LABELS[actor.role]}
             </span>
           </div>

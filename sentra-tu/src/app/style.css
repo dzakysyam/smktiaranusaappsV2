@@ -6090,8 +6090,11 @@ footer {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  line-height: 1;
   flex: 0 0 auto;
   border-radius: 999px;
   border: 1px solid var(--tt-border, rgba(15, 23, 42, 0.14));
@@ -6100,28 +6103,53 @@ footer {
   cursor: pointer;
   transition: transform 0.15s ease, background-color 0.2s ease;
 }
-.theme-toggler:hover { transform: scale(1.04); }
+.theme-toggler svg { width: 20px; height: 20px; flex-shrink: 0; display: block; }
+.theme-toggler:hover { transform: scale(1.04); background: var(--tt-bg, #ffffff); }
 .theme-toggler:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 ::view-transition-old(root),
 ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-html.dark { color-scheme: dark; }
-html.dark .theme-toggler { --tt-bg: #1e293b; --tt-ink: #f8fafc; --tt-border: rgba(255, 255, 255, 0.16); }
+
+/* Mode gelap hanya berlaku pada ruang kerja dashboard (.app-shell); halaman landing tetap terang (footer memakai sakelar Siang/Malam sendiri). */
+html.dark:has(.app-shell) { color-scheme: dark; }
+html.dark:has(.app-shell) .theme-toggler { --tt-bg: #1e293b; --tt-ink: #f8fafc; --tt-border: rgba(255, 255, 255, 0.16); }
 
 /* Palet mode gelap dashboard */
-html.dark {
+html.dark:has(.app-shell) {
   --color-cream: #0f172a; --color-surface: #162033; --color-border: #2a3650; --color-text: #e5e9f2; --color-muted: #a3adbf;
   --surface-secondary: #1b263b; --border-strong: #3a4766; --ink-soft: #c5cddb; --hi-blue-wash: #1c2a44; --hi-blue-tint: #20324f;
+  --pm-border-strong: #3a4766; --pm-ink-soft: #c5cddb; --pm-hover: #1e293b;
 }
-html.dark body { background: var(--surface-page); color: var(--ink); }
+html.dark:has(.app-shell) body { background: var(--surface-page); color: var(--ink); }
 
-/* Toggle tema SENTRA disamakan dengan lonceng notifikasi (44px, ikon 20px). */
+html.dark:has(.app-shell) .app-sidebar nav a { color: #cbd5e1; }
+html.dark:has(.app-shell) .app-sidebar nav a .nav-icon { color: #94a3b8; }
+html.dark:has(.app-shell) .app-sidebar nav a:hover { background: #1e293b; color: #f8fafc; }
+html.dark:has(.app-shell) .app-sidebar nav a:hover .nav-icon { color: #93c5fd; }
+html.dark:has(.app-shell) .app-sidebar nav a[aria-current="page"] { background: #1e3a5f; color: #ffffff; font-weight: 600; }
+html.dark:has(.app-shell) .app-sidebar nav a[aria-current="page"] .nav-icon { color: #93c5fd; }
+html.dark:has(.app-shell) .app-bottom-nav a[aria-current="page"] { background: #1e3a5f; color: #93c5fd; }
+html.dark:has(.app-shell) .sentra-brand-title { color: #f8fafc !important; }
+html.dark:has(.app-shell) .sentra-brand-sub { color: #cbd5e1 !important; }
+html.dark:has(.app-shell) .sentra-brand-school { color: #e2c799 !important; }
+html.dark:has(.app-shell) .app-topbar-heading { color: #f8fafc; }
+html.dark:has(.app-shell) .app-account-role { color: #cbd5e1; }
+html.dark:has(.app-shell) .photo-dialog h2,
+html.dark:has(.app-shell) .account-item:hover,
+html.dark:has(.app-shell) .account-item-out,
+html.dark:has(.app-shell) .account-item-out:hover,
+html.dark:has(.app-shell) .rr-read,
+html.dark:has(.app-shell) .button-secondary { color: #f8fafc; }
+html.dark:has(.app-shell) a:not(.button):not(.app-sidebar nav a):not(.app-bottom-nav a):not(.app-sidebar-brand) { color: #93c5fd; }
+
+/* Toggle tema SENTRA disamakan dengan lonceng notifikasi (44px, ikon 20px, padding 0). */
 .app-account .theme-toggler {
   width: 44px;
   height: 44px;
   min-height: 44px;
+  padding: 0;
   border: 1px solid var(--pm-border);
   background: var(--pm-surface);
   color: var(--pm-ink-soft);
 }
 .app-account .theme-toggler:hover { transform: none; color: var(--pm-ink); background: var(--pm-hover); }
-.app-account .theme-toggler svg { width: 20px; height: 20px; }
+.app-account .theme-toggler svg { width: 20px; height: 20px; flex-shrink: 0; }

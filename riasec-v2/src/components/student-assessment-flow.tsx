@@ -17,7 +17,7 @@ import {
   type OpenAnswers,
   type RiasecCode,
 } from "@/lib/riasec-instrument";
-import type { AssessmentRecord } from "@/lib/repository";
+import type { AssessmentDraftRecord, AssessmentRecord } from "@/lib/repository";
 
 type StepId = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -207,33 +207,41 @@ function ResultReflectionView({ record }: { record: AssessmentRecord }) {
 export function StudentAssessmentFlow({
   session,
   existingRecord,
+  existingDraft = null,
   isProfileUnlinked,
 }: {
   session: { name: string; nis?: string; role: string };
   existingRecord: AssessmentRecord | null;
+  existingDraft?: AssessmentDraftRecord | null;
   isProfileUnlinked: boolean;
 }) {
   const [savedRecord, setSavedRecord] = useState<AssessmentRecord | null>(existingRecord);
-  const [step, setStep] = useState<StepId>(1);
+  const [step, setStep] = useState<StepId>((existingDraft?.currentStep as StepId) || 1);
   const isStudent = session.role === "SISWA";
 
-  const [nama, setNama] = useState(isStudent ? session.name : "");
-  const [nis, setNis] = useState(isStudent ? session.nis || "" : "");
-  const [kelas, setKelas] = useState("");
-  const [jenisKelamin, setJenisKelamin] = useState<"L" | "P">("L");
+  const [nama, setNama] = useState(existingDraft?.nama || (isStudent ? session.name : ""));
+  const [nis, setNis] = useState(existingDraft?.nis || (isStudent ? session.nis || "" : ""));
+  const [kelas, setKelas] = useState(existingDraft?.kelas || "");
+  const [jenisKelamin, setJenisKelamin] = useState<"L" | "P">(existingDraft?.jenisKelamin || "L");
 
-  const [minatAnswers, setMinatAnswers] = useState<Record<number, number>>({});
-  const [bakatAnswers, setBakatAnswers] = useState<Record<number, number>>({});
-  const [riasecAnswers, setRiasecAnswers] = useState<Record<number, number>>({});
-  const [openAnswers, setOpenAnswers] = useState<OpenAnswers>({
-    citaCita: "",
-    kegiatanFavorit: "",
-    prestasi: "",
-    keterampilan: "",
-    dukungan: "",
-  });
+  const [minatAnswers, setMinatAnswers] = useState<Record<number, number>>(existingDraft?.minatAnswers ?? {});
+  const [bakatAnswers, setBakatAnswers] = useState<Record<number, number>>(existingDraft?.bakatAnswers ?? {});
+  const [riasecAnswers, setRiasecAnswers] = useState<Record<number, number>>(existingDraft?.riasecAnswers ?? {});
+  const [openAnswers, setOpenAnswers] = useState<OpenAnswers>(
+    existingDraft?.openAnswers ?? {
+      citaCita: "",
+      kegiatanFavorit: "",
+      prestasi: "",
+      keterampilan: "",
+      dukungan: "",
+    },
+  );
 
   const [submitting, setSubmitting] = useState(false);
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [draftNote, setDraftNote] = useState<string | null>(
+    existingDraft ? "Draf pengisian sebelumnya dipulihkan." : null,
+  );
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   if (savedRecord) {
@@ -307,6 +315,45 @@ export function StudentAssessmentFlow({
     }
     if (step < 6) {
       goToStep((step + 1) as StepId);
+    }
+  }
+
+  async function handleSaveDraft() {
+    if (savingDraft || submitting) return;
+    if (!nis.trim()) {
+      setErrorBanner("Isi NIS terlebih dahulu sebelum menyimpan draf.");
+      return;
+    }
+    setSavingDraft(true);
+    setErrorBanner(null);
+    setDraftNote(null);
+    try {
+      const res = await fetch("/api/v1/assessments/draft", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          periodLabel: DEFAULT_PERIOD_LABEL,
+          nama: nama.trim(),
+          nis: nis.trim(),
+          kelas: kelas.trim(),
+          jenisKelamin,
+          currentStep: step,
+          minatAnswers,
+          bakatAnswers,
+          riasecAnswers,
+          openAnswers,
+        }),
+      });
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        setErrorBanner(body?.error ?? "Draf belum berhasil disimpan.");
+        return;
+      }
+      setDraftNote("Draf tersimpan (khusus Anda & Guru BK, belum masuk hasil final).");
+    } catch {
+      setErrorBanner("Gagal terhubung ke server saat menyimpan draf.");
+    } finally {
+      setSavingDraft(false);
     }
   }
 
@@ -412,6 +459,14 @@ export function StudentAssessmentFlow({
         >
           <AlertCircle size={18} className="mt-0.5 shrink-0" />
           <span>{errorBanner}</span>
+        </div>
+      ) : null}
+      {draftNote ? (
+        <div
+          role="status"
+          className="mb-5 rounded-xl border border-[#b7e4c7] bg-[#eef7f1] px-4 py-3 text-xs font-semibold text-[#145534]"
+        >
+          {draftNote}
         </div>
       ) : null}
 
@@ -831,25 +886,38 @@ export function StudentAssessmentFlow({
             <span />
           )}
 
-          {step < 6 ? (
-            <button
-              type="button"
-              onClick={handleNext}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0B5146] px-6 text-sm font-semibold text-white hover:bg-[#083E35]"
-            >
-              <span>Selanjutnya</span>
-              <ArrowRight size={16} />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={submitting || missingSteps.length > 0}
-              onClick={handleFinalSubmit}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0B5146] px-7 text-sm font-semibold text-white hover:bg-[#083E35] disabled:opacity-50"
-            >
-              <span>{submitting ? "Menyimpan asesmen..." : "Kirim asesmen"}</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {session.role !== "KEPALA_SEKOLAH" ? (
+              <button
+                type="button"
+                disabled={savingDraft || submitting}
+                onClick={handleSaveDraft}
+                className="inline-flex min-h-[44px] items-center rounded-full border border-[#D9E1D9] bg-white px-4 text-xs font-semibold text-[#0B5146] hover:bg-[#E7F2EF] disabled:opacity-50"
+              >
+                <span>{savingDraft ? "Menyimpan draf..." : "Simpan Draf"}</span>
+              </button>
+            ) : null}
+
+            {step < 6 ? (
+              <button
+                type="button"
+                onClick={handleNext}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#0B5146] px-6 text-sm font-semibold text-white hover:bg-[#083E35]"
+              >
+                <span>Selanjutnya</span>
+                <ArrowRight size={16} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={submitting || missingSteps.length > 0}
+                onClick={handleFinalSubmit}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0B5146] px-7 text-sm font-semibold text-white hover:bg-[#083E35] disabled:opacity-50"
+              >
+                <span>{submitting ? "Menyimpan asesmen..." : "Kirim asesmen"}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

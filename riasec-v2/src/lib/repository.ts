@@ -44,6 +44,21 @@ export type AssessmentRecord = {
   readonly createdAt: string;
 };
 
+export type AssessmentDraftRecord = {
+  readonly nis: string;
+  readonly periodLabel: string;
+  readonly nama: string;
+  readonly kelas: string;
+  readonly jenisKelamin: "L" | "P";
+  readonly currentStep: number;
+  readonly minatAnswers: Record<number, number>;
+  readonly bakatAnswers: Record<number, number>;
+  readonly riasecAnswers: Record<number, number>;
+  readonly openAnswers: OpenAnswers;
+  readonly ownerSub: string;
+  readonly updatedAt: string;
+};
+
 export type ClassCompletionRow = {
   readonly kelas: string;
   readonly totalSiswa: number;
@@ -69,6 +84,7 @@ export type BkDashboardData = {
 
 const memStudents: MasterStudentRecord[] = [];
 const memAssessments: AssessmentRecord[] = [];
+const memDrafts = new Map<string, AssessmentDraftRecord>();
 const memPhotos = new Map<string, { contentType: string; data: Buffer; updatedAt: Date }>();
 
 let schemaReady = false;
@@ -113,6 +129,23 @@ async function ensureSchema(): Promise<void> {
       submitted_by_sub TEXT NOT NULL,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (nis, period_label)
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS riasec.assessment_drafts (
+      nis TEXT NOT NULL,
+      period_label TEXT NOT NULL DEFAULT '2026/2027',
+      nama TEXT NOT NULL,
+      kelas TEXT NOT NULL,
+      jenis_kelamin TEXT NOT NULL,
+      current_step INTEGER NOT NULL DEFAULT 1,
+      minat_answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+      bakat_answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+      riasec_answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+      open_answers JSONB NOT NULL DEFAULT '{}'::jsonb,
+      owner_sub TEXT NOT NULL,
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (nis, period_label)
     )
   `);
   await pool.query(`
@@ -356,6 +389,7 @@ export async function submitAssessment(input: {
   const pool = getPgPool();
   if (!pool) {
     memAssessments.unshift(record);
+    await deleteAssessmentDraft(input.nis, periodLabel);
     return record;
   }
 
@@ -390,6 +424,7 @@ export async function submitAssessment(input: {
         record.submittedBySub,
       ],
     );
+    await deleteAssessmentDraft(input.nis, periodLabel);
     return record;
   } catch (err: unknown) {
     const pgErr = err as { code?: string };
@@ -542,9 +577,149 @@ export async function deleteProfilePhoto(subject: string): Promise<void> {
   await pool.query(`DELETE FROM riasec.profile_photos WHERE subject = $1`, [subject]);
 }
 
+/**
+ * Draf pengisian terisolasi: hanya milik siswa terkait dan dapat ditinjau Guru BK berwenang.
+ * Tidak pernah dihitung pada hasil final atau statistik dashboard.
+ */
+export async function findAssessmentDraft(
+  nis: string,
+  periodLabel = DEFAULT_PERIOD_LABEL,
+): Promise<AssessmentDraftRecord | null> {
+  const key = `${nis}::${periodLabel}`;
+  const pool = getPgPool();
+  if (!pool) {
+    return memDrafts.get(key) ?? null;
+  }
+  await ensureSchema();
+  const res = await pool.query<{
+    nis: string;
+    period_label: string;
+    nama: string;
+    kelas: string;
+    jenis_kelamin: "L" | "P";
+    current_step: number;
+    minat_answers: Record<number, number>;
+    bakat_answers: Record<number, number>;
+    riasec_answers: Record<number, number>;
+    open_answers: OpenAnswers;
+    owner_sub: string;
+    updated_at: Date;
+  }>(
+    `SELECT nis, period_label, nama, kelas, jenis_kelamin, current_step,
+            minat_answers, bakat_answers, riasec_answers, open_answers, owner_sub, updated_at
+     FROM riasec.assessment_drafts
+     WHERE nis = $1 AND period_label = $2 LIMIT 1`,
+    [nis, periodLabel],
+  );
+  if (res.rows.length === 0) return null;
+  const r = res.rows[0]!;
+  return {
+    nis: r.nis,
+    periodLabel: r.period_label,
+    nama: r.nama,
+    kelas: r.kelas,
+    jenisKelamin: r.jenis_kelamin,
+    currentStep: r.current_step,
+    minatAnswers: r.minat_answers,
+    bakatAnswers: r.bakat_answers,
+    riasecAnswers: r.riasec_answers,
+    openAnswers: r.open_answers,
+    ownerSub: r.owner_sub,
+    updatedAt: r.updated_at.toISOString(),
+  };
+}
+
+export async function saveAssessmentDraft(input: {
+  nis: string;
+  periodLabel?: string;
+  nama: string;
+  kelas: string;
+  jenisKelamin: "L" | "P";
+  currentStep: number;
+  minatAnswers: Record<number, number>;
+  bakatAnswers: Record<number, number>;
+  riasecAnswers: Record<number, number>;
+  openAnswers: OpenAnswers;
+  ownerSub: string;
+}): Promise<AssessmentDraftRecord> {
+  const periodLabel = input.periodLabel?.trim() || DEFAULT_PERIOD_LABEL;
+  const record: AssessmentDraftRecord = {
+    nis: input.nis,
+    periodLabel,
+    nama: input.nama,
+    kelas: input.kelas,
+    jenisKelamin: input.jenisKelamin,
+    currentStep: Math.min(6, Math.max(1, Math.trunc(input.currentStep || 1))),
+    minatAnswers: input.minatAnswers,
+    bakatAnswers: input.bakatAnswers,
+    riasecAnswers: input.riasecAnswers,
+    openAnswers: input.openAnswers,
+    ownerSub: input.ownerSub,
+    updatedAt: new Date().toISOString(),
+  };
+  const pool = getPgPool();
+  if (!pool) {
+    memDrafts.set(`${input.nis}::${periodLabel}`, record);
+    return record;
+  }
+  await ensureSchema();
+  const res = await pool.query<{ updated_at: Date }>(
+    `INSERT INTO riasec.assessment_drafts (
+      nis, period_label, nama, kelas, jenis_kelamin, current_step,
+      minat_answers, bakat_answers, riasec_answers, open_answers, owner_sub, updated_at
+    ) VALUES (
+      $1, $2, $3, $4, $5, $6,
+      $7::jsonb, $8::jsonb, $9::jsonb, $10::jsonb, $11, NOW()
+    )
+    ON CONFLICT (nis, period_label) DO UPDATE SET
+      nama = EXCLUDED.nama,
+      kelas = EXCLUDED.kelas,
+      jenis_kelamin = EXCLUDED.jenis_kelamin,
+      current_step = EXCLUDED.current_step,
+      minat_answers = EXCLUDED.minat_answers,
+      bakat_answers = EXCLUDED.bakat_answers,
+      riasec_answers = EXCLUDED.riasec_answers,
+      open_answers = EXCLUDED.open_answers,
+      owner_sub = EXCLUDED.owner_sub,
+      updated_at = NOW()
+    RETURNING updated_at`,
+    [
+      record.nis,
+      record.periodLabel,
+      record.nama,
+      record.kelas,
+      record.jenisKelamin,
+      record.currentStep,
+      JSON.stringify(record.minatAnswers),
+      JSON.stringify(record.bakatAnswers),
+      JSON.stringify(record.riasecAnswers),
+      JSON.stringify(record.openAnswers),
+      record.ownerSub,
+    ],
+  );
+  return { ...record, updatedAt: res.rows[0]?.updated_at.toISOString() ?? record.updatedAt };
+}
+
+export async function deleteAssessmentDraft(
+  nis: string,
+  periodLabel = DEFAULT_PERIOD_LABEL,
+): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) {
+    memDrafts.delete(`${nis}::${periodLabel}`);
+    return;
+  }
+  await ensureSchema();
+  await pool.query(`DELETE FROM riasec.assessment_drafts WHERE nis = $1 AND period_label = $2`, [
+    nis,
+    periodLabel,
+  ]);
+}
+
 /** Khusus unit test offline. */
 export function _resetMemoryStoreForTests(): void {
   memStudents.length = 0;
   memAssessments.length = 0;
+  memDrafts.clear();
   memPhotos.clear();
 }

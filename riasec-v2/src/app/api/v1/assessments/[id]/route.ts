@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isBkStaff } from "@/lib/rbac";
+import { hasPermission } from "@/lib/rbac";
 import { findAssessmentById } from "@/lib/repository";
 import { getSession } from "@/lib/session";
 
@@ -18,10 +18,13 @@ export async function GET(
   if (!record) {
     return NextResponse.json({ error: "Data asesmen tidak ditemukan." }, { status: 404 });
   }
-  if (!isBkStaff(session.role)) {
+  if (!hasPermission(session.role, "bk:detail")) {
     const ownNis = session.nis || session.username || "";
     if (!ownNis || record.nis !== ownNis) {
-      return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+      return NextResponse.json(
+        { error: "Rincian jawaban individu hanya dapat diakses oleh Guru BK berwenang." },
+        { status: 403 },
+      );
     }
   }
   return NextResponse.json({ data: { record } }, { headers: { "cache-control": "no-store" } });

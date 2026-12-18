@@ -71,9 +71,13 @@ function getInitials(name: string) {
 export function BkDashboardClient({
   initialData,
   canManageMaster,
+  canViewDetails = true,
+  canExportCsv = true,
 }: {
   initialData: BkDashboardData;
   canManageMaster: boolean;
+  canViewDetails?: boolean;
+  canExportCsv?: boolean;
 }) {
   const [data, setData] = useState<BkDashboardData>(initialData);
   const [selectedPeriod, setSelectedPeriod] = useState(initialData.periodLabel);
@@ -276,14 +280,16 @@ export function BkDashboardClient({
               <span>Master Siswa</span>
             </Link>
           ) : null}
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            className="fy-primary"
-          >
-            <Download size={16} aria-hidden="true" />
-            <span>Unduh CSV ({filteredAssessments.length})</span>
-          </button>
+          {canExportCsv ? (
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="fy-primary"
+            >
+              <Download size={16} aria-hidden="true" />
+              <span>Unduh CSV ({filteredAssessments.length})</span>
+            </button>
+          ) : null}
         </div>
       </section>
 
@@ -708,27 +714,50 @@ export function BkDashboardClient({
         </div>
       </section>
 
-      {/* 3. Pengisian Terbaru (8 cols) + Fernly Swirl Ekosistem Card (4 cols) */}
+      {/* 3. Pengisian Terbaru / Catatan Privasi Ringkasan (8 cols) + Fernly Swirl Card (4 cols) */}
       <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <div className="fy-card p-5 sm:p-6 lg:col-span-8">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-[17px] font-semibold tracking-tight" style={{ color: "var(--fy-ink)" }}>
-                Pengisian Terbaru
+                {canViewDetails ? "Pengisian Terbaru" : "Akses Ringkasan Kepala Sekolah"}
               </h2>
               <p className="mt-0.5 text-xs" style={{ color: "var(--fy-muted)" }}>
-                Lima siswa terakhir yang menyelesaikan asesmen RIASEC.
+                {canViewDetails
+                  ? "Lima siswa terakhir yang menyelesaikan asesmen RIASEC."
+                  : "Akses bawaan menampilkan rekap agregat sekolah & kelas tanpa rincian jawaban individu."}
               </p>
             </div>
-            <span
-              className="tabular rounded-full px-3 py-1 text-[11px] font-semibold"
-              style={{ backgroundColor: "var(--fy-soft)", color: "var(--fy-ink-2)" }}
-            >
-              {data.recentAssessments.length} terbaru
-            </span>
+            {canViewDetails ? (
+              <span
+                className="tabular rounded-full px-3 py-1 text-[11px] font-semibold"
+                style={{ backgroundColor: "var(--fy-soft)", color: "var(--fy-ink-2)" }}
+              >
+                {data.recentAssessments.length} terbaru
+              </span>
+            ) : (
+              <span
+                className="rounded-full px-3 py-1 text-[11px] font-semibold"
+                style={{ backgroundColor: "var(--fy-soft)", color: "var(--fy-ink-2)" }}
+              >
+                Ringkasan Saja
+              </span>
+            )}
           </div>
 
-          {data.recentAssessments.length === 0 ? (
+          {!canViewDetails ? (
+            <div
+              className="fy-hatch mt-5 rounded-2xl border border-dashed p-6 text-sm leading-relaxed"
+              style={{ borderColor: "var(--fy-line-2)", color: "var(--fy-muted)" }}
+            >
+              <p className="font-semibold" style={{ color: "var(--fy-ink)" }}>
+                Privasi Jawaban Individu Terlindungi
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed">
+                Sesuai aturan privasi layanan Bimbingan dan Konseling, jawaban individu siswa dan ekspor CSV hanya dibuka untuk Guru BK berwenang. Anda tetap dapat memantau tingkat partisipasi tiap kelas dan distribusi tipe Holland secara menyeluruh di halaman ini.
+              </p>
+            </div>
+          ) : data.recentAssessments.length === 0 ? (
             <div
               className="fy-hatch mt-5 rounded-2xl border border-dashed p-6 text-center text-sm"
               style={{ borderColor: "var(--fy-line-2)", color: "var(--fy-muted)" }}
@@ -900,7 +929,8 @@ export function BkDashboardClient({
         </div>
       </section>
 
-      {/* 5. Pencarian, Filter Tipe & Daftar Hasil Lengkap */}
+      {/* 5. Pencarian, Filter Tipe & Daftar Hasil Lengkap (hanya untuk BK berwenang) */}
+      {canViewDetails ? (
       <section id="daftar-hasil" className="fy-card p-5 sm:p-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative flex-1 sm:max-w-sm">
@@ -1062,6 +1092,7 @@ export function BkDashboardClient({
           </>
         )}
       </section>
+      ) : null}
     </div>
   );
 }

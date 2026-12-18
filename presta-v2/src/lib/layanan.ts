@@ -665,6 +665,9 @@ export type Ringkasan = {
   jadwal: Jadwal | null;
   total: Hitungan;
   tingkat: number | null;
+  jumlahPetugas: number;
+  tahunAktif: string | null;
+  kelasTerverifikasi: number;
   perKelas: BarisKelas[];
   tren: TitikTren[];
   pindaiTerbaru: { pada: string; jam: string; nama: string; kelas: string | null; sesi: Sesi; hasil: string; terlambat: boolean }[];
@@ -677,7 +680,14 @@ export async function ringkasan(store: PrestaStore, aktor: Aktor, tanggalDiminta
   const w = waktuSekolah(now);
   const tanggal = tanggalDiminta && isTanggal(tanggalDiminta) && tanggalDiminta <= w.tanggal ? tanggalDiminta : w.tanggal;
   const terlihat = kelasTerlihat(aktor);
-  const semuaKelas = (await store.daftarKelas()).filter((k) => k.aktif && (terlihat === null || terlihat.includes(k.id)));
+  const [semuaKelasSemua, petugasDaftar, tahunDaftar] = await Promise.all([
+    store.daftarKelas(),
+    store.daftarPetugas(),
+    store.daftarTahunAjaran(),
+  ]);
+  const semuaKelas = semuaKelasSemua.filter((k) => k.aktif && (terlihat === null || terlihat.includes(k.id)));
+  const jumlahPetugas = petugasDaftar.filter((p) => p.aktif && (p.admin || p.piket)).length;
+  const tahunAktif = tahunDaftar.find((t) => t.aktif)?.nama ?? null;
   const kelasIds = new Set(semuaKelas.map((k) => k.id));
   const siswa = (await store.daftarSiswa({ status: "AKTIF" })).filter((s) => s.kelasId && kelasIds.has(s.kelasId));
   const { jadwal, libur } = await jadwalHari(store, tanggal);
@@ -726,6 +736,9 @@ export async function ringkasan(store: PrestaStore, aktor: Aktor, tanggalDiminta
     jadwal,
     total,
     tingkat: tingkatKehadiran(total),
+    jumlahPetugas,
+    tahunAktif,
+    kelasTerverifikasi: perKelas.filter((k) => k.tahap.final !== null).length,
     perKelas,
     tren: trenHarian(siswa, hariTren, peta),
     pindaiTerbaru: log

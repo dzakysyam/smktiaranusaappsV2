@@ -11,7 +11,7 @@ export type RiasecPermission =
 const ROLE_PERMISSIONS: Record<RiasecRole, readonly RiasecPermission[]> = {
   SISWA: ["assessment:submit", "assessment:read_own"],
   BK: ["assessment:submit", "assessment:read_own", "bk:dashboard", "bk:detail", "bk:master", "bk:export"],
-  KEPALA_SEKOLAH: ["bk:dashboard", "bk:detail", "bk:export"],
+  KEPALA_SEKOLAH: ["bk:dashboard"],
   ADMIN: ["assessment:submit", "assessment:read_own", "bk:dashboard", "bk:detail", "bk:master", "bk:export"],
 };
 

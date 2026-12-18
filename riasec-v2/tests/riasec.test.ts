@@ -13,7 +13,9 @@ import { safeReturnPath } from "../src/lib/oidc";
 import {
   _resetMemoryStoreForTests,
   DuplicateAssessmentError,
+  findAssessmentDraft,
   getBkDashboardData,
+  saveAssessmentDraft,
   submitAssessment,
   upsertMasterStudent,
 } from "../src/lib/repository";
@@ -123,7 +125,11 @@ test("RBAC, perlindungan CSV injection, dan validasi redirect aman", () => {
 
   assert.equal(hasPermission("SISWA", "bk:dashboard"), false);
   assert.equal(hasPermission("BK", "bk:master"), true);
+  assert.equal(hasPermission("BK", "bk:detail"), true);
+  assert.equal(hasPermission("BK", "bk:export"), true);
   assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:dashboard"), true);
+  assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:detail"), false);
+  assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:export"), false);
 
   assert.equal(escapeCsvCell("=CMD()"), `"'=CMD()"`);
   assert.equal(escapeCsvCell("+1+1"), `"'+1+1"`);
@@ -132,4 +138,29 @@ test("RBAC, perlindungan CSV injection, dan validasi redirect aman", () => {
   assert.equal(safeReturnPath("/bk"), "/bk");
   assert.equal(safeReturnPath("//evil.example"), "/");
   assert.equal(safeReturnPath("https://evil.example"), "/");
+});
+
+test("Draf pengisian terisolasi dan tidak dihitung sebagai hasil final di Dashboard BK", async () => {
+  _resetMemoryStoreForTests();
+  await upsertMasterStudent({ nis: "2627.10.010", nama: "Siswa Draf", kelas: "X TJKT 2", jenisKelamin: "L" });
+  await saveAssessmentDraft({
+    nis: "2627.10.010",
+    nama: "Siswa Draf",
+    kelas: "X TJKT 2",
+    jenisKelamin: "L",
+    currentStep: 2,
+    minatAnswers: { 1: 4 },
+    bakatAnswers: {},
+    riasecAnswers: {},
+    openAnswers: { citaCita: "", kegiatanFavorit: "", prestasi: "", keterampilan: "", dukungan: "" },
+    ownerSub: "sub-draf",
+  });
+  const loadedDraft = await findAssessmentDraft("2627.10.010");
+  assert.equal(loadedDraft?.currentStep, 2);
+
+  const dash = await getBkDashboardData();
+  assert.equal(dash.totalSiswa, 1);
+  assert.equal(dash.sudahAsesmen, 0);
+  assert.equal(dash.belumAsesmen, 1);
+  assert.equal(dash.assessments.length, 0);
 });

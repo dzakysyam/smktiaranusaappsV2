@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { daftarSiswaDenganKartu } from "@/lib/layanan";
-import { IkonCari, IkonCetak, IkonQr } from "./ikon";
+import { IkonCari, IkonCetak, IkonQr, IkonUnduh } from "./ikon";
 import { api, Dialog, useToast } from "./ui";
+import { ImporDialog } from "./impor-dialog";
 
 type Baris = Awaited<ReturnType<typeof daftarSiswaDenganKartu>>[number];
 type Kelas = { id: string; nama: string };
@@ -17,6 +18,7 @@ export function DaftarSiswa({ awal, kelas, admin, bisaCetak }: { awal: Baris[]; 
   const [status, setStatus] = useState("AKTIF");
   const [edit, setEdit] = useState<Partial<Baris> | null>(null);
   const [kartu, setKartu] = useState<{ s: Baris; aksi: "ganti" | "cabut" } | null>(null);
+  const [imporBuka, setImporBuka] = useState(false);
   const [memuat, setMemuat] = useState(false);
 
   const muat = useCallback(async () => {
@@ -90,6 +92,16 @@ export function DaftarSiswa({ awal, kelas, admin, bisaCetak }: { awal: Baris[]; 
         </div>
         <div className="toolbar" style={{ marginTop: 12 }}>
           {admin ? <button type="button" className="btn btn-primary" onClick={() => setEdit({ status: "AKTIF", jenisKelamin: null, kelasId: kelasId || null })}>Tambah siswa</button> : null}
+          {admin ? (
+            <>
+              <a className="btn btn-secondary" href="/api/v1/impor?template=siswa">
+                <IkonUnduh size={18} /> Download Template
+              </a>
+              <button type="button" className="btn btn-secondary" onClick={() => setImporBuka(true)}>
+                Import Data
+              </button>
+            </>
+          ) : null}
           {admin && tanpaKartu ? (
             <button type="button" className="btn btn-secondary" onClick={() => void massal()}>
               <IkonQr size={18} /> Terbitkan {tanpaKartu} kartu yang belum ada
@@ -150,6 +162,7 @@ export function DaftarSiswa({ awal, kelas, admin, bisaCetak }: { awal: Baris[]; 
 
       <SiswaDialog data={edit} kelas={kelas} onTutup={() => setEdit(null)} onSelesai={() => void muat()} />
       <KartuDialog data={kartu} onTutup={() => setKartu(null)} onSelesai={() => void muat()} />
+      <ImporDialog buka={imporBuka} jenis="siswa" onTutup={() => setImporBuka(false)} onSelesai={() => void muat()} />
     </>
   );
 }

@@ -55,8 +55,20 @@ export default async function PengaturanPage() {
               <dd className="mt-0.5 font-semibold text-[#182820]">
                 v1-smktn-4pt (40 Minat, 8 Bakat, 36 RIASEC, 5 Refleksi · Skala 1–4)
               </dd>
+              <p className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-[#FEF3C7] px-2 py-0.5 text-[11px] font-semibold text-[#92400E]">
+                Keputusan tertunda · Menunggu konfirmasi resmi Guru BK (termasuk aturan 1x isi per periode)
+              </p>
             </div>
             <div>
+              <dt className="text-xs text-[#45594F]">Privasi &amp; Akses Peran</dt>
+              <dd className="mt-0.5 font-semibold text-[#182820]">
+                Kepala Sekolah: Ringkasan Agregat · Guru BK: Detail Siswa &amp; CSV
+              </dd>
+              <p className="mt-1 text-xs text-[#45594F]">
+                Draf pengisian tersimpan terpisah khusus siswa terkait dan Guru BK berwenang, tidak dihitung sebagai hasil final.
+              </p>
+            </div>
+            <div className="sm:col-span-2">
               <dt className="text-xs text-[#45594F]">Alamat Sekolah</dt>
               <dd className="mt-0.5 font-semibold text-[#182820]">
                 Jl. Situ Jatijajar No. 04, Tapos, Depok 16451

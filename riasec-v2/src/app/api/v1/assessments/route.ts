@@ -6,7 +6,7 @@ import {
   MINAT_QUESTIONS,
   RIASEC_QUESTIONS,
 } from "@/lib/riasec-instrument";
-import { isBkStaff } from "@/lib/rbac";
+import { hasPermission, isBkStaff } from "@/lib/rbac";
 import {
   DuplicateAssessmentError,
   findAssessmentByNisAndPeriod,
@@ -53,7 +53,10 @@ export async function GET(request: NextRequest) {
 
   try {
     if (isBkStaff(session.role)) {
-      const data = await getBkDashboardData({ periodLabel, kelas });
+      const raw = await getBkDashboardData({ periodLabel, kelas });
+      const data = hasPermission(session.role, "bk:detail")
+        ? raw
+        : { ...raw, recentAssessments: [], assessments: [] };
       return NextResponse.json({ data }, { headers: { "cache-control": "no-store" } });
     }
 

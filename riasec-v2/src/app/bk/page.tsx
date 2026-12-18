@@ -21,7 +21,11 @@ export default async function BkDashboardPage() {
     process.env.NEXT_PUBLIC_HUMANIS_URL?.trim() ||
     "https://humanis-insight-smktn.vercel.app";
 
-  const initialData = await getBkDashboardData().catch(() => ({
+  const canViewDetails = hasPermission(session.role, "bk:detail");
+  const canExportCsv = hasPermission(session.role, "bk:export");
+  const canManageMaster = hasPermission(session.role, "bk:master");
+
+  const rawData = await getBkDashboardData().catch(() => ({
     periodLabel: "2026/2027",
     availablePeriods: ["2026/2027"],
     availableClasses: [],
@@ -35,16 +39,26 @@ export default async function BkDashboardPage() {
     assessments: [],
   }));
 
+  const initialData = canViewDetails
+    ? rawData
+    : { ...rawData, recentAssessments: [], assessments: [] };
+
   return (
     <RiasecShell
       session={session}
       humanisPortalUrl={humanisPortalUrl}
-      title="Dashboard BK RIASEC"
-      subtitle="Pemantauan pengisian minat bakat, kelas belum selesai, dan sebaran tipe Holland"
+      title={canViewDetails ? "Dashboard BK RIASEC" : "Ringkasan RIASEC"}
+      subtitle={
+        canViewDetails
+          ? "Pemantauan pengisian minat bakat, kelas belum selesai, dan sebaran tipe Holland"
+          : "Ringkasan agregat partisipasi kelas dan sebaran tipe Holland (mode privasi Kepala Sekolah)"
+      }
     >
       <BkDashboardClient
         initialData={initialData}
-        canManageMaster={hasPermission(session.role, "bk:master")}
+        canManageMaster={canManageMaster}
+        canViewDetails={canViewDetails}
+        canExportCsv={canExportCsv}
       />
     </RiasecShell>
   );
