@@ -12,10 +12,12 @@ export const dynamic = "force-dynamic";
  * Lembar cetak kartu QR (ukuran kartu ATM 85,6 x 54 mm, 10 kartu per A4).
  * QR dibuat di server (node-qrcode, MIT) dan hanya berisi token acak.
  */
-export default async function HalamanKartu({ searchParams }: { searchParams: Promise<{ kelas?: string; siswa?: string }> }) {
+export default async function HalamanKartu({ searchParams }: { searchParams: Promise<{ kelas?: string; siswa?: string; ids?: string }> }) {
   const sp = await searchParams;
-  const { aktor, store } = await siapkanHalaman(`/kartu${sp.kelas ? `?kelas=${sp.kelas}` : sp.siswa ? `?siswa=${sp.siswa}` : ""}`, "kartu.cetak");
-  const daftar = await kartuUntukCetak(store, aktor, { kelasId: sp.kelas ?? null, siswaId: sp.siswa ?? null });
+  const siswaIds = sp.ids ? sp.ids.split(",").map((x) => x.trim()).filter(Boolean) : null;
+  const ret = sp.kelas ? `?kelas=${sp.kelas}` : sp.siswa ? `?siswa=${sp.siswa}` : sp.ids ? `?ids=${encodeURIComponent(sp.ids)}` : "";
+  const { aktor, store } = await siapkanHalaman(`/kartu${ret}`, "kartu.cetak");
+  const daftar = await kartuUntukCetak(store, aktor, { kelasId: sp.kelas ?? null, siswaId: sp.siswa ?? null, siswaIds });
   const siap = daftar.filter((k) => k.isi);
   const svg = await Promise.all(siap.map((k) => QRCode.toString(k.isi!, { type: "svg", errorCorrectionLevel: "M", margin: 1, color: { dark: "#0f2547", light: "#ffffff" } })));
   const tanpa = daftar.length - siap.length;

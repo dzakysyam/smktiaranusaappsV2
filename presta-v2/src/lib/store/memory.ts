@@ -89,6 +89,19 @@ export function buatStoreMemori(): PrestaStore & { readonly _data: DataMemori } 
       d.siswa.set(row.id, row);
       return salin(row);
     },
+    async hapusSiswa(ids) {
+      const set = new Set(ids);
+      let count = 0;
+      for (const id of set) {
+        if (d.siswa.delete(id)) count += 1;
+      }
+      for (const [id, k] of d.kartu) if (set.has(k.siswaId)) d.kartu.delete(id);
+      for (const [k, p] of d.presensi) if (set.has(p.siswaId)) d.presensi.delete(k);
+      for (const [id, pg] of d.pengajuan) if (set.has(pg.siswaId)) d.pengajuan.delete(id);
+      for (const [id, c] of d.kontak) if (set.has(c.siswaId)) d.kontak.delete(id);
+      for (const [id, t] of d.tautan) if (set.has(t.siswaId)) d.tautan.delete(id);
+      return count;
+    },
 
     async kartuDenganHash(hash) {
       return salin([...d.kartu.values()].find((k) => k.tokenHash === hash) ?? null);

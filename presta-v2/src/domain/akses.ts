@@ -141,7 +141,7 @@ export function kelasPengajuan(a: Aktor): readonly string[] | null {
 
 /** Kelas yang pengajuannya boleh diverifikasi aktor ini. null = semua. */
 export function kelasVerifikasi(a: Aktor): readonly string[] | null {
-  if (a.admin) return null;
+  if (a.admin || a.kepalaSekolah) return null;
   return a.waliKelasIds;
 }
 

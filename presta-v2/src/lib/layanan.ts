@@ -992,7 +992,8 @@ export async function terbitkanKartu(store: PrestaStore, aktor: Aktor, input: { 
   if (!s) throw new GalatLayanan(404, "SISWA_TIDAK_ADA", "Siswa tidak ditemukan.");
   if (s.status !== "AKTIF") throw new GalatLayanan(409, "SISWA_TIDAK_AKTIF", "Kartu hanya untuk siswa aktif.");
   const [lama] = await store.kartuAktif([s.id]);
-  const alasan = lama ? wajibAlasan(input.alasan, 3) : null;
+  const alasanTrim = (input.alasan ?? "").trim();
+  const alasan = lama ? (alasanTrim.length >= 3 ? alasanTrim : "Generate ulang kartu QR") : null;
   const token = buatToken();
   const pada = now.toISOString();
   const kartu = await store.terbitkanKartu({ siswaId: s.id, tokenHash: hashToken(token), tokenCipher: enkripsiToken(token), oleh: aktor.username, pada, alasanGanti: alasan });
@@ -1007,13 +1008,19 @@ export async function terbitkanKartuMassal(store: PrestaStore, aktor: Aktor, kel
   wajib(aktor, "kartu.kelola");
   const siswa = await store.daftarSiswa({ kelasId: kelasId ?? undefined, status: "AKTIF" });
   const aktif = new Set((await store.kartuAktif(siswa.map((s) => s.id))).map((k) => k.siswaId));
-  let dibuat = 0;
-  for (const s of siswa) {
-    if (aktif.has(s.id)) continue;
-    await terbitkanKartu(store, aktor, { siswaId: s.id }, now);
-    dibuat += 1;
+  const belum = siswa.filter((s) => !aktif.has(s.id));
+  const pada = now.toISOString();
+  const tgl = waktuSekolah(now).tanggal;
+  for (let i = 0; i < belum.length; i += 20) {
+    await Promise.all(
+      belum.slice(i, i + 20).map(async (s) => {
+        const token = buatToken();
+        await store.terbitkanKartu({ siswaId: s.id, tokenHash: hashToken(token), tokenCipher: enkripsiToken(token), oleh: aktor.username, pada, alasanGanti: null });
+        await store.tambahJejak({ siswaId: s.id, tanggal: tgl, aksi: "KARTU_DITERBITKAN", statusSebelum: null, statusSesudah: null, alasan: null, oleh: aktor.username, olehNama: aktor.nama, pada });
+      }),
+    );
   }
-  return { dibuat, sudahAda: aktif.size };
+  return { dibuat: belum.length, sudahAda: aktif.size };
 }
 
 export async function cabutKartu(store: PrestaStore, aktor: Aktor, input: { siswaId: string; alasan: string }, now = new Date()) {
@@ -1028,17 +1035,19 @@ export async function cabutKartu(store: PrestaStore, aktor: Aktor, input: { sisw
   return { dicabut: n };
 }
 
-/** Isi QR untuk dicetak. Hanya admin dan wali kelas (untuk kelasnya). */
-export async function kartuUntukCetak(store: PrestaStore, aktor: Aktor, f: { kelasId?: string | null; siswaId?: string | null }) {
+/** Isi QR untuk dicetak. Admin, Kepala Sekolah, dan wali kelas (untuk kelasnya). */
+export async function kartuUntukCetak(store: PrestaStore, aktor: Aktor, f: { kelasId?: string | null; siswaId?: string | null; siswaIds?: readonly string[] | null }) {
   wajib(aktor, "kartu.cetak");
   let siswa: Siswa[];
-  if (f.siswaId) {
+  if (f.siswaIds?.length) {
+    siswa = await store.daftarSiswa({ ids: f.siswaIds });
+  } else if (f.siswaId) {
     const s = await store.ambilSiswa(f.siswaId);
     siswa = s ? [s] : [];
   } else {
     siswa = await store.daftarSiswa({ kelasId: f.kelasId ?? undefined, status: "AKTIF" });
   }
-  const cakupan = aktor.admin ? null : aktor.waliKelasIds;
+  const cakupan = aktor.admin || aktor.kepalaSekolah ? null : aktor.waliKelasIds;
   siswa = siswa.filter((s) => dalamCakupan(cakupan, s.kelasId));
   const kartu = await store.kartuAktif(siswa.map((s) => s.id));
   const petaKartu = new Map(kartu.map((k) => [k.siswaId, k]));
@@ -1091,14 +1100,29 @@ export async function simpanSiswa(
   if (input.kelasId && !(await store.ambilKelas(input.kelasId))) throw new GalatLayanan(400, "KELAS_TIDAK_ADA", "Kelas tidak ditemukan.");
   try {
     const s = await store.simpanSiswa({ id: input.id, nis, nama, jenisKelamin: input.jenisKelamin, kelasId: input.kelasId, status: input.status });
+    let kartuAktif = false;
     if (s.status !== "AKTIF") {
       await store.cabutKartu({ siswaId: s.id, oleh: aktor.username, pada: new Date().toISOString(), alasan: `Status siswa ${s.status}` });
+    } else {
+      const [lama] = await store.kartuAktif([s.id]);
+      if (!lama) {
+        await terbitkanKartu(store, aktor, { siswaId: s.id });
+      }
+      kartuAktif = true;
     }
-    return s;
+    return { ...s, kartuAktif };
   } catch (e) {
     if (e instanceof Error && /NIS|Unique|unique/.test(e.message)) throw new GalatLayanan(409, "NIS_DIPAKAI", "NIS sudah dipakai siswa lain.");
     throw e;
   }
+}
+
+export async function hapusSiswaMassal(store: PrestaStore, aktor: Aktor, ids: readonly string[]) {
+  wajib(aktor, "siswa.kelola");
+  const bersih = [...new Set(ids.filter((x) => typeof x === "string" && x.trim().length > 0))];
+  if (!bersih.length) throw new GalatLayanan(400, "PILIHAN_KOSONG", "Pilih minimal satu siswa untuk dihapus.");
+  const terhapus = await store.hapusSiswa(bersih);
+  return { terhapus };
 }
 
 export async function simpanJadwal(store: PrestaStore, aktor: Aktor, daftar: Jadwal[]) {

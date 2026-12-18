@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { bacaJson, jsonOk, param, rute } from "@/lib/api";
-import { daftarSiswaDenganKartu, simpanSiswa } from "@/lib/layanan";
+import { daftarSiswaDenganKartu, hapusSiswaMassal, simpanSiswa } from "@/lib/layanan";
 
 export const dynamic = "force-dynamic";
 
@@ -31,4 +31,11 @@ const Simpan = z
 export const POST = rute(async ({ aktor, store, request }) => {
   const body = await bacaJson(request, Simpan);
   return jsonOk(await simpanSiswa(store, aktor, body));
+}, { mutasi: true });
+
+const HapusMassal = z.object({ ids: z.array(z.string().uuid()).min(1, "Pilih minimal satu siswa.").max(500) }).strict();
+
+export const DELETE = rute(async ({ aktor, store, request }) => {
+  const body = await bacaJson(request, HapusMassal);
+  return jsonOk(await hapusSiswaMassal(store, aktor, body.ids));
 }, { mutasi: true });

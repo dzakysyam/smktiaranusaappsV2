@@ -170,6 +170,17 @@ export function buatStorePrisma(db: PrismaClient): PrestaStore {
       const r = s.id ? await db.siswa.update({ where: { id: s.id }, data }) : await db.siswa.create({ data });
       return keSiswa(r);
     },
+    async hapusSiswa(ids) {
+      const uniq = [...new Set(ids)];
+      if (!uniq.length) return 0;
+      const r = await db.$transaction(async (tx) => {
+        await tx.pengajuan.deleteMany({ where: { siswaId: { in: uniq } } });
+        await tx.jejakPresensi.deleteMany({ where: { siswaId: { in: uniq } } });
+        await tx.logPindai.deleteMany({ where: { siswaId: { in: uniq } } });
+        return tx.siswa.deleteMany({ where: { id: { in: uniq } } });
+      });
+      return r.count;
+    },
 
     async kartuDenganHash(hash) {
       const r = await db.kartuQr.findUnique({ where: { tokenHash: hash } });

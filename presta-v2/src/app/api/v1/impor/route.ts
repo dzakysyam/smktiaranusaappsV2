@@ -1,6 +1,10 @@
+import ExcelJS from "exceljs";
 import { z } from "zod";
 import { punyaIzin } from "@/domain/akses";
+import { buatToken, enkripsiToken, hashToken } from "@/domain/token-qr";
+import { waktuSekolah } from "@/domain/waktu";
 import { jsonGalat, jsonOk, param, rute } from "@/lib/api";
+import { terbitkanKartu } from "@/lib/layanan";
 import {
   buatTemplateCsv,
   rencanakanImporKelasCsv,
@@ -11,15 +15,55 @@ import {
 import { rencanakanImpor } from "@/lib/impor/presta-lama";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const TEMPLATE_TYPES = new Set<JenisTemplateCsv>(["siswa", "petugas", "kelas"]);
 const MAX_IMPORT_BYTES = 4_500_000;
+
+async function xlsxSiswaKeCsv(base64: string): Promise<string> {
+  const wb = new ExcelJS.Workbook();
+  const buf = Buffer.from(base64, "base64");
+  await wb.xlsx.load(buf as unknown as ArrayBuffer);
+  const ws = wb.worksheets[0];
+  if (!ws) return "";
+  const lines: string[] = [];
+  ws.eachRow((row, rowNumber) => {
+    const vals = [1, 2, 3, 4, 5].map((col) => {
+      const cell = row.getCell(col).value;
+      const text = cell && typeof cell === "object" && "text" in cell ? String((cell as { text: unknown }).text ?? "") : String(cell ?? "");
+      return text.replace(/;/g, ",").trim();
+    });
+    if (vals.every((v) => !v)) return;
+    if (rowNumber === 1 && !vals[0].toLowerCase().includes("nis")) {
+      lines.push("NIS;Nama Lengkap;Kelas;Jenis Kelamin;Status");
+    }
+    lines.push(vals.join(";"));
+  });
+  return lines.join("\n");
+}
 
 export const GET = rute(async ({ aktor, request }) => {
   if (!punyaIzin(aktor, "siswa.kelola") && !punyaIzin(aktor, "pengaturan")) {
     return jsonGalat(403, "AKSES_DITOLAK", "Peran Anda tidak diizinkan mengunduh template impor.");
   }
-  const tpl = (param(request, "template") ?? "").trim() as JenisTemplateCsv;
+  const rawTpl = (param(request, "template") ?? "").trim();
+  if (rawTpl === "siswa-xlsx") {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Data Siswa");
+    ws.addRow(["NIS", "Nama Siswa", "Kelas"]);
+    ws.getRow(1).font = { bold: true };
+    ws.columns = [{ width: 22 }, { width: 34 }, { width: 16 }];
+    const buf = await wb.xlsx.writeBuffer();
+    return new Response(buf, {
+      status: 200,
+      headers: {
+        "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-disposition": 'attachment; filename="template-impor-siswa-presta.xlsx"',
+        "cache-control": "no-store",
+      },
+    });
+  }
+  const tpl = rawTpl as JenisTemplateCsv;
   if (!TEMPLATE_TYPES.has(tpl)) {
     return jsonGalat(400, "TEMPLATE_TIDAK_VALID", "Jenis template tidak valid.");
   }
@@ -37,7 +81,8 @@ export const GET = rute(async ({ aktor, request }) => {
 const PayloadSchema = z.discriminatedUnion("jenis", [
   z.object({
     jenis: z.literal("siswa"),
-    csvText: z.string().min(1, "Berkas CSV masih kosong.").max(MAX_IMPORT_BYTES),
+    csvText: z.string().max(MAX_IMPORT_BYTES).optional(),
+    xlsxBase64: z.string().max(MAX_IMPORT_BYTES).optional(),
     terapkan: z.boolean().default(false),
   }),
   z.object({
@@ -80,7 +125,11 @@ export const POST = rute(async ({ aktor, store, request }) => {
     if (!bolehSiswa && !bolehPengaturan) {
       return jsonGalat(403, "AKSES_DITOLAK", "Hanya Admin Presta yang dapat mengimpor data siswa.");
     }
-    const rencana = rencanakanImporSiswaCsv(body.csvText);
+    const rawCsv = body.xlsxBase64 ? await xlsxSiswaKeCsv(body.xlsxBase64) : (body.csvText ?? "");
+    if (!rawCsv.trim()) {
+      return jsonGalat(400, "BERKAS_KOSONG", "Berkas CSV atau Excel masih kosong.");
+    }
+    const rencana = rencanakanImporSiswaCsv(rawCsv);
     const kelasSekarang = await store.daftarKelas();
     const kelasMap = new Map(kelasSekarang.map((k) => [k.nama.toUpperCase(), k.id]));
     const kelasBaruNama = rencana.kelasUnik.filter((nama) => !kelasMap.has(nama.toUpperCase()));
@@ -104,21 +153,46 @@ export const POST = rute(async ({ aktor, store, request }) => {
       kelasMap.set(created.nama.toUpperCase(), created.id);
     }
 
+    const eksistingSiswa = new Map((await store.daftarSiswa({})).map((s) => [s.nis, s]));
     let tersimpan = 0;
-    for (const item of rencana.baris) {
-      const existing = await store.ambilSiswaNis(item.nis);
-      const kelasId = item.kelasNama
-        ? (kelasMap.get(item.kelasNama.toUpperCase()) ?? existing?.kelasId ?? null)
-        : (existing?.kelasId ?? null);
-      await store.simpanSiswa({
-        ...(existing ? { id: existing.id } : {}),
-        nis: item.nis,
-        nama: item.nama,
-        jenisKelamin: item.jenisKelamin ?? existing?.jenisKelamin ?? null,
-        kelasId,
-        status: item.status,
-      });
-      tersimpan += 1;
+    const savedAktifIds: string[] = [];
+    for (let i = 0; i < rencana.baris.length; i += 20) {
+      const chunk = rencana.baris.slice(i, i + 20);
+      const savedList = await Promise.all(
+        chunk.map((item) => {
+          const existing = eksistingSiswa.get(item.nis);
+          const kelasId = item.kelasNama
+            ? (kelasMap.get(item.kelasNama.toUpperCase()) ?? existing?.kelasId ?? null)
+            : (existing?.kelasId ?? null);
+          return store.simpanSiswa({
+            ...(existing ? { id: existing.id } : {}),
+            nis: item.nis,
+            nama: item.nama,
+            jenisKelamin: item.jenisKelamin ?? existing?.jenisKelamin ?? null,
+            kelasId,
+            status: item.status,
+          });
+        }),
+      );
+      for (const saved of savedList) {
+        if (saved.status === "AKTIF") savedAktifIds.push(saved.id);
+        tersimpan += 1;
+      }
+    }
+
+    const kartuSudahAda = new Set((await store.kartuAktif(savedAktifIds)).map((k) => k.siswaId));
+    const perluKartu = savedAktifIds.filter((sid) => !kartuSudahAda.has(sid));
+    const now = new Date();
+    const pada = now.toISOString();
+    const tgl = waktuSekolah(now).tanggal;
+    for (let i = 0; i < perluKartu.length; i += 20) {
+      await Promise.all(
+        perluKartu.slice(i, i + 20).map(async (sid) => {
+          const tok = buatToken();
+          await store.terbitkanKartu({ siswaId: sid, tokenHash: hashToken(tok), tokenCipher: enkripsiToken(tok), oleh: aktor.username, pada, alasanGanti: null });
+          await store.tambahJejak({ siswaId: sid, tanggal: tgl, aksi: "KARTU_DITERBITKAN", statusSebelum: null, statusSesudah: null, alasan: null, oleh: aktor.username, olehNama: aktor.nama, pada });
+        }),
+      );
     }
 
     return jsonOk({
@@ -126,6 +200,7 @@ export const POST = rute(async ({ aktor, store, request }) => {
       ringkasan: {
         tersimpan,
         kelasDibuat: kelasBaruNama.length,
+        kartuQrDiterbitkan: perluKartu.length,
         peringatan: rencana.peringatan.length,
       },
       peringatan: rencana.peringatan.slice(0, 20),
@@ -254,6 +329,7 @@ export const POST = rute(async ({ aktor, store, request }) => {
   }
 
   const siswaByLegacy = new Map<number, { id: string; kelasId: string | null }>();
+  const aktifSqlIds: string[] = [];
   for (const s of rencana.siswa) {
     const ada = await store.ambilSiswaNis(s.nis);
     const kelasId = s.kelasLegacyId
@@ -267,7 +343,15 @@ export const POST = rute(async ({ aktor, store, request }) => {
       kelasId,
       status: s.status,
     });
+    if (saved.status === "AKTIF") aktifSqlIds.push(saved.id);
     siswaByLegacy.set(s.legacyId, { id: saved.id, kelasId });
+  }
+  const kartuSqlSudahAda = new Set((await store.kartuAktif(aktifSqlIds)).map((k) => k.siswaId));
+  let kartuSqlDibuat = 0;
+  for (const sid of aktifSqlIds) {
+    if (kartuSqlSudahAda.has(sid)) continue;
+    await terbitkanKartu(store, aktor, { siswaId: sid });
+    kartuSqlDibuat += 1;
   }
 
   for (const p of rencana.petugas) {

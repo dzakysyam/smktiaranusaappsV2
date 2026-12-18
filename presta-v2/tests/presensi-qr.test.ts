@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { bentukAktor, TUGAS_KOSONG } from "../src/domain/akses";
 import { putuskanPindai, JADWAL_BAWAAN } from "../src/domain/presensi";
 import { bacaIsiQr, buatToken, dekripsiToken, enkripsiToken, hashToken, isiQr } from "../src/domain/token-qr";
 import { waktuSekolah } from "../src/domain/waktu";
@@ -11,6 +12,7 @@ import {
   detailKelas,
   finalisasiKelas,
   GalatLayanan,
+  hapusSiswaMassal,
   kartuUntukCetak,
   koreksiStatus,
   laporan,
@@ -355,5 +357,30 @@ describe("kartu QR", () => {
     assert.ok(cetak.every((k) => siswa.find((s) => s.id === k.siswaId)?.kelasId === kelasA.id));
     assert.equal(cetak.find((k) => k.siswaId === siswa[0]!.id)?.isi, null);
     await ditolak(terbitkanKartu(store, waliA, { siswaId: siswa[0]!.id }), 403);
+  });
+
+  it("Kepala Sekolah bisa mencetak kartu QR, tambah siswa otomatis membuat QR, generate ulang mengganti QR, dan hapus massal bekerja", async () => {
+    const { store, admin, kelasA } = await siapkan();
+    const kepsek = bentukAktor({ sub: "k1", username: "kepsek", nama: "Kepala Sekolah", peran: ["KEPALA_SEKOLAH"] }, TUGAS_KOSONG);
+    const baru = await simpanSiswa(store, kepsek, {
+      nis: "2627.10.999",
+      nama: "Siswa Baru Auto QR",
+      jenisKelamin: "P",
+      kelasId: kelasA.id,
+      status: "AKTIF",
+    });
+    assert.equal(baru.kartuAktif, true);
+    const cetak1 = await kartuUntukCetak(store, kepsek, { siswaId: baru.id });
+    assert.equal(cetak1.length, 1);
+    assert.ok(cetak1[0]!.isi?.startsWith("TNP1-"));
+
+    const ganti = await terbitkanKartu(store, kepsek, { siswaId: baru.id });
+    assert.equal(ganti.menggantikan, true);
+    const cetak2 = await kartuUntukCetak(store, kepsek, { siswaId: baru.id });
+    assert.ok(cetak2[0]!.isi && cetak2[0]!.isi !== cetak1[0]!.isi);
+
+    const hapus = await hapusSiswaMassal(store, admin, [baru.id]);
+    assert.equal(hapus.terhapus, 1);
+    assert.equal((await kartuUntukCetak(store, kepsek, { siswaId: baru.id })).length, 0);
   });
 });

@@ -235,6 +235,7 @@ export interface PrestaStore {
   ambilSiswa(id: string): Promise<Siswa | null>;
   ambilSiswaNis(nis: string): Promise<Siswa | null>;
   simpanSiswa(s: Omit<Siswa, "id"> & { id?: string }): Promise<Siswa>;
+  hapusSiswa(ids: readonly string[]): Promise<number>;
 
   kartuDenganHash(hash: string): Promise<KartuQr | null>;
   kartuAktif(siswaIds: readonly string[]): Promise<KartuQr[]>;
