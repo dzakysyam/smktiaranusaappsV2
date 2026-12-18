@@ -710,3 +710,20 @@ html.dark {
   --hadir-wash: #12301f; --telat-wash: #3a2212; --izin-wash: #2a1f45; --sakit-wash: #102d36; --tk-wash: #3a1616; --belum-wash: #1f2937;
 }
 html.dark body { background: var(--bg); color: var(--ink); }
+
+/* Sidebar & topbar mode gelap: latar gelap, teks terang kontras tinggi. */
+html.dark { --blue: #8ab4ff; --blue-500: #7aa7ff; }
+html.dark .sidebar { background: #0b1322; border-right-color: #22314d; }
+html.dark .brand-head { border-bottom-color: #22314d; }
+html.dark .brand-title { color: #f1f5fb; }
+html.dark .brand-sub,
+html.dark .nav-section { color: #94a3bd; }
+html.dark .nav-link { color: #cbd5e5; }
+html.dark .nav-link:hover { color: #ffffff; background: rgba(255, 255, 255, .06); }
+html.dark .nav-link.is-active { color: #ffffff; }
+html.dark .nav-indicator { background: #1b2a44; }
+html.dark .nav-count { background: #dc2626; color: #fff; }
+html.dark .sidebar-foot { background: #132037; border-color: #22314d; color: #a9b6cc; }
+html.dark .sidebar-foot a { color: #9fc3ff; }
+html.dark .topbar { background: rgba(15, 23, 42, .88); border-bottom-color: #22314d; }
+@media (max-width: 1023px) { html.dark .sidebar { background: #0b1322; } }

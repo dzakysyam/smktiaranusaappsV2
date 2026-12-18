@@ -6113,3 +6113,15 @@ html.dark {
   --surface-secondary: #1b263b; --border-strong: #3a4766; --ink-soft: #c5cddb; --hi-blue-wash: #1c2a44; --hi-blue-tint: #20324f;
 }
 html.dark body { background: var(--surface-page); color: var(--ink); }
+
+/* Toggle tema SENTRA disamakan dengan lonceng notifikasi (44px, ikon 20px). */
+.app-account .theme-toggler {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border: 1px solid var(--pm-border);
+  background: var(--pm-surface);
+  color: var(--pm-ink-soft);
+}
+.app-account .theme-toggler:hover { transform: none; color: var(--pm-ink); background: var(--pm-hover); }
+.app-account .theme-toggler svg { width: 20px; height: 20px; }
