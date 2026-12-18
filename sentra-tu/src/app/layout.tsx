@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SmoothScrollProvider } from "./motion-system";
-import { SecurityGuard } from "@/components/security-guard";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
 import { SentraHeaderNav } from "@/components/landing/SentraHeaderNav";
 import { NavProgress } from "@/components/ui/nav-progress";
@@ -40,7 +39,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
       </head>
       <body>
-        <SecurityGuard />
         <NavProgress />
         <SmoothScrollProvider>
           <a className="skip-link" href="#konten">

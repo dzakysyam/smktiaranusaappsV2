@@ -29,7 +29,7 @@ export default async function MasukPage({ searchParams }: { searchParams: Promis
       galat={galat}
       keluar={sp.logout === "1"}
       oidcSiap={Boolean(readOidcConfig())}
-      humanisUrl={(process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000/modul").replace(/\/modul$/, "")}
+      humanisUrl={(process.env.NEXT_PUBLIC_HUMANIS_URL || "https://humanis-insight-smktn.vercel.app/modul").replace(/\/modul$/, "")}
     />
   );
 }

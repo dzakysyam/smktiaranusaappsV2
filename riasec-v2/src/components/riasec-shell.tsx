@@ -106,7 +106,7 @@ export function RiasecShell({
       fetch("/api/v1/pengingat", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { items?: ReminderItem[] } | null) => {
-          if (mounted && d?.items) setReminders(d.items);
+          if (mounted && d?.items) setReminders(d.items.filter((r: ReminderItem, i: number, all: ReminderItem[]) => all.findIndex(o => o.kind === r.kind && o.title === r.title && o.sourceLabel === r.sourceLabel) === i));
         })
         .catch(() => undefined);
     };
@@ -227,7 +227,9 @@ export function RiasecShell({
         {!collapsed ? (
           <div className="mt-2.5">
             <p className="truncate text-sm font-semibold text-white">{session.name}</p>
-            <p className="truncate text-xs text-white/65">{roleLabel(session.role)}</p>
+            {session.name.trim().toLowerCase() !== roleLabel(session.role).trim().toLowerCase() ? (
+              <p className="truncate text-xs text-white/65">{roleLabel(session.role)}</p>
+            ) : null}
             <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/8 px-2.5 py-0.5 text-[11px] font-medium text-[#93F0BC]">
               <span className="sso-pulse-dot" aria-hidden="true" />
               SSO Aktif

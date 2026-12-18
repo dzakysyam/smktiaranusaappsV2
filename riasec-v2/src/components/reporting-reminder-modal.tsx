@@ -8,6 +8,7 @@ import { BellRing, CheckCircle2, Send, X } from "lucide-react";
 export type GlassReminderItem = {
   title: string;
   detail: string;
+  sourceLabel?: string;
   feedback?: string | null;
   severity?: "TERLAMBAT" | "REVISI" | "BELUM" | string;
 };
@@ -151,6 +152,7 @@ export function ReportingReminderModal({
                   key={`${item.title}-${idx}`}
                   className="rounded-2xl border border-black/[0.07] bg-white/75 px-3.5 py-2.5 text-xs"
                 >
+                  {item.sourceLabel ? <p className="text-[10.5px] font-bold uppercase tracking-wide text-[#45594F]">{item.sourceLabel}</p> : null}
                   <p className="font-semibold text-[#111815]">{item.title}</p>
                   <p className="mt-0.5 text-slate-600">{item.detail}</p>
                   {item.feedback ? (

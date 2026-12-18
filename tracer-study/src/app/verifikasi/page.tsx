@@ -12,7 +12,7 @@ export default async function VerifikasiPage() {
     redirect('/');
   }
 
-  const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || 'http://localhost:3000';
+  const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || process.env.OIDC_ISSUER?.trim() || 'https://humanis-insight-smktn.vercel.app';
   const records = getTracerStore().listAll();
 
   return (

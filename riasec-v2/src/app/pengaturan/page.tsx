@@ -66,7 +66,7 @@ export default async function PengaturanPage() {
 
           <div className="mt-5">
             <a
-              href={`${humanisPortalUrl}/pengaturan`}
+              href={`${humanisPortalUrl}/akun`}
               className="inline-flex min-h-[44px] items-center rounded-full border border-[#0B5146] px-5 text-sm font-semibold text-[#0B5146] hover:bg-[#E7F2EF]"
             >
               Kelola Kata Sandi &amp; Profil di Humanis Insight

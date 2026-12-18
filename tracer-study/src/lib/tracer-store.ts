@@ -82,6 +82,21 @@ export class TracerStore {
     return this.records.get(alumniId) ?? null;
   }
 
+  /**
+   * Siswa yang masuk lewat SSO tetapi belum ada di data impor sekolah tetap mendapat formulir miliknya sendiri.
+   * Rekaman awal ditandai BELUM_MERESPONS; data pokok resmi menimpa lewat Impor Lulusan oleh BK.
+   */
+  ensureStudentRecord(alumniId: string, fullName: string): AlumniRecord {
+    const id = alumniId.trim().toUpperCase();
+    const existing = this.records.get(id);
+    if (existing) return existing;
+    this.importGraduates(
+      [{ alumniId: id, fullName: fullName.trim() || id, graduationYear: new Date().getFullYear(), major: 'BELUM DIISI' }],
+      'SSO Humanis',
+    );
+    return this.records.get(id)!;
+  }
+
   findByToken(token: string): AlumniRecord | null {
     const id = this.tokenIndex.get(token.trim());
     return id ? (this.records.get(id) ?? null) : null;

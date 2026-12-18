@@ -44,7 +44,7 @@ export default async function Masuk({ searchParams }: Props) {
   );
   const showPreview = process.env.NODE_ENV === "development";
   const errorNotice = humanizeSentraAuthError(errorCode);
-  const humanisUrl = process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000";
+  const humanisUrl = (process.env.NEXT_PUBLIC_HUMANIS_URL || process.env.OIDC_ISSUER || "https://humanis-insight-smktn.vercel.app").replace(/\/+$/, "");
 
   return (
     <main className="login-shell">

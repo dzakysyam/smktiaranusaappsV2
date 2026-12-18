@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
-import { SecurityGuard } from '@/components/security-guard';
 import { NavProgress } from '@/components/ui/nav-progress';
 import './globals.css';
 
@@ -32,7 +31,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://humanis-insight-smktn.vercel.app" />
       </head>
       <body>
-        <SecurityGuard />
         <NavProgress />
         {children}
       </body>

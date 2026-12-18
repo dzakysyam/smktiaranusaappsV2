@@ -32,6 +32,16 @@ type ReminderItem = {
 };
 type ReminderState = { readonly configured: boolean; readonly items: readonly ReminderItem[]; readonly generatedAt: string | null; readonly error: boolean };
 
+function dedupeItems(items: readonly ReminderItem[]): ReminderItem[] {
+  const seen = new Set<string>();
+  return items.filter(i => {
+    const key = `${i.kind}|${i.sourceLabel ?? ""}|${i.title}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const EMPTY: ReminderState = { configured: true, items: [], generatedAt: null, error: false };
 const POLL_MS = 25_000;
 
@@ -47,7 +57,7 @@ async function fetchReminders(force = false): Promise<ReminderState> {
     .then(async res => {
       const body = (await res.json().catch(() => null)) as { configured?: boolean; items?: ReminderItem[]; generatedAt?: string } | null;
       if (!res.ok || !body) return { ...lastValue, error: true };
-      return { configured: body.configured !== false, items: body.items ?? [], generatedAt: body.generatedAt ?? null, error: false };
+      return { configured: body.configured !== false, items: dedupeItems(body.items ?? []), generatedAt: body.generatedAt ?? null, error: false };
     })
     .catch(() => ({ ...lastValue, error: true }))
     .then(value => {
@@ -455,6 +465,7 @@ export function ReminderBell() {
                             fontSize: "12px",
                           }}
                         >
+                          <div style={{ fontSize: "10.5px", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#64748b" }}>{item.sourceLabel || "Humanis Insight"}</div>
                           <div style={{ fontWeight: 700, color: "#0f172a" }}>{item.title}</div>
                           <div style={{ marginTop: "2px", color: "#475569" }}>{item.detail}</div>
                           {item.feedback ? <div style={{ marginTop: "4px", fontWeight: 600, color: ACCENT_HEX }}>Catatan: {item.feedback}</div> : null}

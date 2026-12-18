@@ -16,7 +16,7 @@ function wantsHtml(req: NextRequest): boolean {
 }
 
 function forbiddenHtmlPage(): string {
-  const humanisUrl = (process.env.OIDC_ISSUER || "http://localhost:3000").replace(/\/+$/, "");
+  const humanisUrl = (process.env.OIDC_ISSUER || "https://humanis-insight-smktn.vercel.app").replace(/\/+$/, "");
   return `<!doctype html>
 <html lang="id">
 <head>

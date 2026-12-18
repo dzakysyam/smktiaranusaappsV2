@@ -4,6 +4,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Camera, LogOut, Trash2, X } from "lucide-react";
 
+/** Peran tidak ditampilkan ulang bila sama dengan nama (mis. akun bernama "Kepala Sekolah"). */
+function distinctRole(name: string, role: string): string {
+  const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
+  return norm(name) === norm(role) ? "" : role;
+}
+
 function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "RN";
@@ -187,7 +193,7 @@ function InteractiveLanyardCard({
                 )}
               </div>
               <p className="mt-2.5 line-clamp-1 text-xs font-extrabold text-[#0f2547]">{name}</p>
-              <p className="line-clamp-1 text-[10px] font-medium text-[#475467]">{role}</p>
+              {distinctRole(name, role) ? <p className="line-clamp-1 text-[10px] font-medium text-[#475467]">{distinctRole(name, role)}</p> : null}
             </div>
 
             {/* Footer Kartu */}
@@ -402,7 +408,7 @@ export function RiasecProfileMenu({
               {name}
             </span>
             <span className="block max-w-[140px] truncate text-[11px] font-medium text-[#1D7347]">
-              {role}
+              {distinctRole(name, role)}
             </span>
           </div>
 
@@ -457,7 +463,7 @@ export function RiasecProfileMenu({
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold uppercase tracking-wide">{name}</p>
-                <p className="truncate text-xs text-white/80">{role}</p>
+                {distinctRole(name, role) ? <p className="truncate text-xs text-white/80">{distinctRole(name, role)}</p> : null}
                 <p className="mt-0.5 text-xs font-semibold text-[#6ee7b7]">
                   {online ? "Online" : "Offline"}
                 </p>

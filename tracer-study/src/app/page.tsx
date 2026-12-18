@@ -10,7 +10,7 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage() {
   const store = getTracerStore();
   const actor = await getCurrentActor();
-  const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || 'http://localhost:3000';
+  const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || process.env.OIDC_ISSUER?.trim() || 'https://humanis-insight-smktn.vercel.app';
 
   const oidcConfigured = Boolean(process.env.OIDC_ISSUER?.trim());
 
@@ -23,11 +23,15 @@ export default async function HomePage() {
     );
   }
 
-  if (actor.role === 'SISWA' && actor.alumniId) {
-    const ownRecord = store.findById(actor.alumniId);
-    if (ownRecord) {
-      return <StudentBiodataPage initialRecord={ownRecord} />;
+  // Siswa / Alumni selalu diarahkan ke formulir miliknya sendiri, tidak pernah ke dashboard sekolah.
+  if (actor.role === 'SISWA') {
+    if (!actor.alumniId) {
+      return (
+        <TracerLoginGate humanisPortalUrl={humanisPortalUrl} oidcConfigured={oidcConfigured} />
+      );
     }
+    const ownRecord = store.ensureStudentRecord(actor.alumniId, actor.displayName);
+    return <StudentBiodataPage initialRecord={ownRecord} />;
   }
 
   const summary = store.getSummary();

@@ -89,7 +89,7 @@ function FooterItem({ item }: { item: FooterLink }) {
   if (item.href.startsWith("/") || item.href.startsWith("#")) {
     return (
       <li className="school-footer-item">
-        <Link href={item.href}>{content}</Link>
+        <Link href={item.href} prefetch={item.href.startsWith("/api/") ? false : undefined}>{content}</Link>
       </li>
     );
   }

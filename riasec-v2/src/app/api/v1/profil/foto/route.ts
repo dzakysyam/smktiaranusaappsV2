@@ -29,12 +29,12 @@ export async function GET() {
       return new NextResponse(new Uint8Array(remote.bytes), { headers: headersFor(remote.mime) });
     }
     if (remote.status === "not_found") {
-      return new NextResponse(null, { status: 404, headers: { "cache-control": "no-store" } });
+      return new NextResponse(null, { status: 204, headers: { "cache-control": "no-store" } });
     }
   }
 
   const local = await getProfilePhoto(session.sub).catch(() => null);
-  if (!local) return new NextResponse(null, { status: 404, headers: { "cache-control": "no-store" } });
+  if (!local) return new NextResponse(null, { status: 204, headers: { "cache-control": "no-store" } });
   return new NextResponse(new Uint8Array(local.data), { headers: headersFor(local.contentType) });
 }
 

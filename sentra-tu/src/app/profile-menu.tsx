@@ -15,6 +15,12 @@ const KartuLanyard = dynamic(() => import("./kartu-lanyard").then(m => m.KartuLa
 type ProfileState = { sso: boolean; photoVersion: number | null; photoAvailable: boolean };
 const EMPTY: ProfileState = { sso: false, photoVersion: null, photoAvailable: false };
 
+/** Peran tidak ditampilkan ulang bila sama dengan nama (mis. akun bernama "Kepala Sekolah"). */
+export function distinctRole(name: string, role: string): string {
+  const norm = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
+  return norm(name) === norm(role) ? "" : role;
+}
+
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";
@@ -148,7 +154,7 @@ export function SidebarProfile({
       <Avatar name={name} photoVersion={profile.photoVersion} size="lg" presence={presence} />
       <div className="sidebar-profile-text">
         <strong className="sidebar-profile-name">{name}</strong>
-        <span className="sidebar-profile-role">{role}</span>
+        {distinctRole(name, role) ? <span className="sidebar-profile-role">{distinctRole(name, role)}</span> : null}
         {label ? (
           <span className={`sidebar-profile-status is-${presence}`}>
             <span className="sr-only">Status: </span>
@@ -226,12 +232,12 @@ export function AccountMenu({
         aria-haspopup="true"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`Menu akun ${name}, ${role}${label ? `, ${label}` : ""}`}
+        aria-label={`Menu akun ${name}${distinctRole(name, role) ? `, ${distinctRole(name, role)}` : ""}${label ? `, ${label}` : ""}`}
         onClick={() => setOpen(v => !v)}
       >
         <span className="account-trigger-meta" aria-hidden="true">
           <span className="app-account-name">{name}</span>
-          <span className="app-account-role">{role}</span>
+          {distinctRole(name, role) ? <span className="app-account-role">{distinctRole(name, role)}</span> : null}
         </span>
         <Avatar name={name} photoVersion={profile.photoVersion} size="sm" presence={presence} />
       </button>
@@ -241,7 +247,7 @@ export function AccountMenu({
           <Avatar name={name} photoVersion={profile.photoVersion} size="md" presence={presence} />
           <div>
             <strong>{name}</strong>
-            <span>{role}</span>
+            {distinctRole(name, role) ? <span>{distinctRole(name, role)}</span> : null}
             {label ? <span className={`account-panel-status is-${presence}`}>{label}</span> : null}
           </div>
         </div>

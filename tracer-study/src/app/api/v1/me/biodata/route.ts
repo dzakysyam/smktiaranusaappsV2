@@ -54,7 +54,7 @@ export async function GET(request: Request) {
     );
   }
 
-  const record = getTracerStore().findById(actor.alumniId);
+  const record = getTracerStore().ensureStudentRecord(actor.alumniId, actor.displayName);
   if (!record) {
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'Biodata Anda belum terdaftar.' } },
@@ -106,7 +106,7 @@ export async function POST(request: Request) {
   }
 
   const store = getTracerStore();
-  const current = store.findById(actor.alumniId);
+  const current = store.ensureStudentRecord(actor.alumniId, actor.displayName);
   if (!current) {
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'Biodata Anda belum terdaftar.' } },
