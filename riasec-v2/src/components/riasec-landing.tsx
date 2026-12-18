@@ -113,11 +113,8 @@ export function RiasecLanding({
           </Link>
 
           <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
-            <div className="min-w-0">
+            <div className="flex min-w-0 flex-1 justify-end">
               <PillNav
-                logo="/logo-tiara-nusa-sticker.png"
-                logoAlt="SMK Tiara Nusa One"
-                logoHref="#beranda"
                 items={navItems}
                 activeHref={activeHref}
                 onItemClick={(item) => {
@@ -126,7 +123,7 @@ export function RiasecLanding({
                   }
                 }}
                 theme="light"
-                layout="split"
+                layout="joined"
                 itemStyle="pill"
                 hoverEffect="fill"
                 indicator="dot"
@@ -225,9 +222,6 @@ export function RiasecLanding({
                   <span>{primaryLabel}</span>
                   <ArrowRight size={18} aria-hidden="true" />
                 </Link>
-                <span className="rounded-full border border-white/25 bg-black/30 px-4 py-2 text-xs font-medium text-white/95 backdrop-blur-md sm:text-sm">
-                  Masuk dengan akun sekolah (SSO) · ±15 menit
-                </span>
               </div>
 
               <dl className="mt-10 grid grid-cols-2 gap-3 pt-4 sm:grid-cols-4">

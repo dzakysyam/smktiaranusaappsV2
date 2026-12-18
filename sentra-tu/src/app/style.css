@@ -6028,9 +6028,12 @@ body {
 
 img,
 picture,
-video,
-canvas {
+video {
   max-width: 100%;
+}
+
+.gooey-nav canvas {
+  max-width: none;
 }
 
 @media (max-width: 1024px) {

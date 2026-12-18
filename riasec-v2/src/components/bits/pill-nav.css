@@ -16,6 +16,15 @@
   justify-content: space-between;
 }
 
+.pill-nav[data-collapsed]:not(:has(.pill-nav__logo)) {
+  justify-content: flex-end;
+}
+
+.pill-nav[data-collapsed]:not(:has(.pill-nav__logo)) .pill-nav__panel {
+  left: auto;
+  min-width: 220px;
+}
+
 .pill-nav[data-layout='joined'] {
   gap: 2px;
   padding: var(--pn-pad);

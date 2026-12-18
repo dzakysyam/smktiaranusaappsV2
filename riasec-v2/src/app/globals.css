@@ -121,8 +121,7 @@ body {
 
 img,
 picture,
-video,
-canvas {
+video {
   max-width: 100%;
 }
 
