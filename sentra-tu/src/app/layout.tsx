@@ -1,10 +1,8 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { SecurityGuard } from "@/components/security-guard";
 import { SmoothScrollProvider } from "./motion-system";
-import { NavbarLogoSticker } from "@/components/sticker-peel";
-import { SentraHeaderNav } from "@/components/landing/SentraHeaderNav";
+import { SiteFooterChrome, SiteHeaderChrome } from "@/components/site-chrome";
 import { NavProgress } from "@/components/ui/nav-progress";
 import { ThemeProvider } from "@/components/theme-toggle";
 import "./style.css";
@@ -48,39 +46,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <a className="skip-link" href="#konten">
             Lewati navigasi
           </a>
-          <header className="site-header">
-            <div className="header-inner">
-              <Link
-                className="brand"
-                href="/"
-                aria-label="SENTRA, kembali ke beranda"
-                style={{ display: "inline-flex", alignItems: "center", gap: "10px", textDecoration: "none" }}
-              >
-                <NavbarLogoSticker size={42} />
-                <span style={{ display: "flex", flexDirection: "column", lineHeight: 1.15 }}>
-                  <span style={{ fontSize: "1.05rem", fontWeight: 800, letterSpacing: "-0.02em", color: "#123568" }}>
-                    SENTRA
-                  </span>
-                  <span style={{ fontSize: "0.68rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#434b59" }}>
-                    Sistem Tata Usaha
-                  </span>
-                  <span style={{ fontSize: "0.62rem", fontWeight: 600, color: "#8c6d46" }}>
-                    SMK Tiara Nusa One
-                  </span>
-                </span>
-              </Link>
-              <SentraHeaderNav />
-            </div>
-          </header>
+          <SiteHeaderChrome />
           <main id="konten">{children}</main>
-          <footer className="site-footer">
-            <span>
-              <strong>SENTRA</strong> · Tata Usaha SMK Tiara Nusa One
-            </span>
-            <span>
-              Data operasional tersimpan di aplikasi sekolah
-            </span>
-          </footer>
+          <SiteFooterChrome />
         </SmoothScrollProvider>
         </ThemeProvider>
       </body>

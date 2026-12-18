@@ -32,6 +32,9 @@ const LOGOUT_ACTION = "/api/auth/logout";
  */
 type ProfileState = { sso: boolean; photoVersion: number | null; photoAvailable: boolean };
 const EMPTY: ProfileState = { sso: false, photoVersion: null, photoAvailable: false };
+let cachedProfile: ProfileState = EMPTY;
+let lastProfileAt = 0;
+let profileInflight: Promise<ProfileState | null> | null = null;
 
 /** Peran tidak ditampilkan ulang bila sama dengan nama (mis. akun bernama "Kepala Sekolah"). */
 export function distinctRole(name: string, role: string): string {
@@ -63,36 +66,52 @@ function useOnline(): boolean {
 }
 
 export function useProfile(enabled: boolean) {
-  const [state, setState] = useState<ProfileState>(EMPTY);
+  const [state, setState] = useState<ProfileState>(() => (enabled ? cachedProfile : EMPTY));
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    const load = () => {
-      fetch(PROFILE_API, { cache: "no-store", credentials: "same-origin" })
-        .then(r => (r.ok ? r.json() : null))
-        .then((data: ProfileState | null) => {
-          if (alive && data) setState({ sso: Boolean(data.sso), photoVersion: data.photoVersion ?? null, photoAvailable: data.photoAvailable !== false });
-        })
-        .catch(() => undefined);
+    const load = (force = false) => {
+      if (!force && lastProfileAt > 0 && Date.now() - lastProfileAt < 30_000) {
+        if (alive) setState(cachedProfile);
+        return;
+      }
+      if (!profileInflight) {
+        profileInflight = fetch(PROFILE_API, { cache: "no-store", credentials: "same-origin" })
+          .then(r => (r.ok ? r.json() : null))
+          .then((data: ProfileState | null) => {
+            if (data) {
+              cachedProfile = { sso: Boolean(data.sso), photoVersion: data.photoVersion ?? null, photoAvailable: data.photoAvailable !== false };
+              lastProfileAt = Date.now();
+            }
+            return data ? cachedProfile : null;
+          })
+          .catch(() => null)
+          .finally(() => { profileInflight = null; });
+      }
+      void profileInflight.then(next => {
+        if (alive && next) setState(next);
+      });
     };
-    load();
+    load(false);
     const onFocusOrVisible = () => {
-      if (document.visibilityState === "visible") load();
+      if (document.visibilityState === "visible") load(false);
     };
     const onPhotoEvent = (ev: Event) => {
       const detail = (ev as CustomEvent<{ photoVersion?: number | null }>).detail;
       if (detail && "photoVersion" in detail) {
-        setState(prev => ({ ...prev, sso: true, photoVersion: detail.photoVersion ?? null }));
+        cachedProfile = { ...cachedProfile, sso: true, photoVersion: detail.photoVersion ?? null };
+        lastProfileAt = Date.now();
+        setState(cachedProfile);
       } else {
-        load();
+        load(true);
       }
     };
     window.addEventListener("focus", onFocusOrVisible);
     document.addEventListener("visibilitychange", onFocusOrVisible);
     window.addEventListener("portal:photo-changed", onPhotoEvent);
     const poll = window.setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, 45_000);
+      if (document.visibilityState === "visible") load(true);
+    }, 60_000);
     return () => {
       alive = false;
       window.removeEventListener("focus", onFocusOrVisible);

@@ -205,11 +205,9 @@
 
 /* Floating mobile/tablet pill tab bar (Fernly signature) */
 .fy-dock {
-  background: color-mix(in srgb, var(--fy-card) 92%, transparent);
+  background: color-mix(in srgb, var(--fy-card) 97%, transparent);
   border: 1px solid var(--fy-line-2);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 14px 36px -12px rgba(17, 22, 19, 0.28), 0 4px 12px -4px rgba(17, 22, 19, 0.12);
+  box-shadow: 0 14px 36px -12px rgba(17, 22, 19, 0.24), 0 4px 12px -4px rgba(17, 22, 19, 0.1);
 }
 
 @media print {

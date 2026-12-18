@@ -164,11 +164,13 @@ export function ScrollReveal({
   delay?: number;
   y?: number;
 }) {
+  const pathname = usePathname();
+  const isLanding = pathname === "/";
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof window === "undefined") return;
+    if (!isLanding || !el || typeof window === "undefined") return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
@@ -188,7 +190,7 @@ export function ScrollReveal({
     }, el);
 
     return () => ctx.revert();
-  }, [delay, y]);
+  }, [isLanding, delay, y]);
 
   return (
     <div ref={ref} className={className}>

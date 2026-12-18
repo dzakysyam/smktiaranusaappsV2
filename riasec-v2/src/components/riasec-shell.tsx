@@ -34,6 +34,9 @@ type ReminderItem = {
 };
 
 const DARK_STORAGE_KEY = "riasec-workspace-dark";
+let cachedReminders: ReminderItem[] = [];
+let lastRemindersAt = 0;
+let stablePhotoVer = 1;
 
 export function RiasecShell({
   session,
@@ -55,11 +58,11 @@ export function RiasecShell({
   const [darkMode, setDarkMode] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [glassManualOpen, setGlassManualOpen] = useState(false);
-  const [reminders, setReminders] = useState<ReminderItem[]>([]);
+  const [reminders, setReminders] = useState<ReminderItem[]>(cachedReminders);
   const [feedbackMsg, setFeedbackMsg] = useState("");
   const [sendingFb, setSendingFb] = useState(false);
   const [fbStatus, setFbStatus] = useState<string | null>(null);
-  const [photoUrl, setPhotoUrl] = useState<string | null>(`/api/v1/profil/foto?v=${Date.now()}`);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(`/api/v1/profil/foto?v=${stablePhotoVer}`);
   const [photoError, setPhotoError] = useState(false);
   const staff = isBkStaff(session.role);
 
@@ -101,18 +104,24 @@ export function RiasecShell({
   useEffect(() => {
     if (!staff) return;
     let mounted = true;
-    const load = () => {
+    const load = (force = false) => {
+      if (!force && lastRemindersAt > 0 && Date.now() - lastRemindersAt < 30_000) return;
       fetch("/api/v1/pengingat", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { items?: ReminderItem[] } | null) => {
-          if (mounted && d?.items) setReminders(d.items.filter((r: ReminderItem, i: number, all: ReminderItem[]) => all.findIndex(o => o.kind === r.kind && o.title === r.title && o.sourceLabel === r.sourceLabel) === i));
+          if (mounted && d?.items) {
+            const deduped = d.items.filter((r: ReminderItem, i: number, all: ReminderItem[]) => all.findIndex(o => o.kind === r.kind && o.title === r.title && o.sourceLabel === r.sourceLabel) === i);
+            cachedReminders = deduped;
+            lastRemindersAt = Date.now();
+            setReminders(deduped);
+          }
         })
         .catch(() => undefined);
     };
-    load();
+    load(false);
     const timer = window.setInterval(() => {
-      if (document.visibilityState === "visible") load();
-    }, 45_000);
+      if (document.visibilityState === "visible") load(true);
+    }, 60_000);
     return () => {
       mounted = false;
       window.clearInterval(timer);
@@ -171,6 +180,7 @@ export function RiasecShell({
               finish="gloss"
               peelBackHoverPct={20}
               peelBackActivePct={34}
+              followPointer={false}
               draggable={false}
               intro={false}
             />

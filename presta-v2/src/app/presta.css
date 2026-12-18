@@ -151,8 +151,8 @@ img, svg { display: block; }
 .main { min-width: 0; display: flex; flex-direction: column; }
 .topbar {
   position: sticky; top: 0; z-index: 30; height: var(--topbar-h); display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 0 clamp(16px, 3vw, 32px); background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  padding: 0 clamp(16px, 3vw, 32px); background: color-mix(in srgb, var(--bg) 96%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
 }
 .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .topbar-title { font-size: 19px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -294,8 +294,9 @@ img, svg { display: block; }
 .toast.is-ok { background: #065f46; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
 
-/* Reveal saat gulir (dipicu IntersectionObserver, mati bila prefers-reduced-motion) */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); transition-delay: var(--rd, 0ms); }
+/* Di ruang kerja (.content), elemen langsung terlihat tanpa jeda reveal agar pindah fitur terasa instan */
+.content .reveal { opacity: 1; transform: none; transition: none; }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .45s var(--ease-out), transform .45s var(--ease-out); transition-delay: var(--rd, 0ms); }
 .reveal.is-in { opacity: 1; transform: none; }
 .skeleton { background: linear-gradient(90deg, var(--bg-subtle), #e9eef6, var(--bg-subtle)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 10px; }
 @keyframes shimmer { to { background-position: -200% 0; } }

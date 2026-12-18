@@ -43,7 +43,7 @@ function dedupeItems(items: readonly ReminderItem[]): ReminderItem[] {
 }
 
 const EMPTY: ReminderState = { configured: true, items: [], generatedAt: null, error: false };
-const POLL_MS = 25_000;
+const POLL_MS = 60_000;
 
 let inflight: Promise<ReminderState> | null = null;
 let lastAt = 0;
@@ -51,7 +51,7 @@ let lastValue: ReminderState = EMPTY;
 const listeners = new Set<(s: ReminderState) => void>();
 
 async function fetchReminders(force = false): Promise<ReminderState> {
-  if (!force && Date.now() - lastAt < 5_000) return lastValue;
+  if (!force && lastAt > 0 && Date.now() - lastAt < 30_000) return lastValue;
   if (inflight) return inflight;
   inflight = fetch(REMINDER_API, { cache: "no-store", credentials: "same-origin" })
     .then(async res => {
