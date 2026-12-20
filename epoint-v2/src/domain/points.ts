@@ -36,6 +36,14 @@ export function hitungPredikat(skor: number): PredikatInfo {
   return { label: "Perlu Pembinaan", tone: "danger" };
 }
 
+/** Satu-satunya definisi skala predikat; dipakai perhitungan, beranda, dan pengaturan. */
+export const SKALA_PREDIKAT = [
+  { range: `${BATAS_SANGAT_BAIK}+`, label: "Sangat Baik", tone: "emerald", desc: "Kedisiplinan sangat terjaga dan aktif berprestasi." },
+  { range: `${BATAS_BAIK} - ${BATAS_SANGAT_BAIK - 1}`, label: "Baik", tone: "gold", desc: "Kedisiplinan terjaga, cukup pembinaan rutin wali kelas." },
+  { range: `${BATAS_CUKUP} - ${BATAS_BAIK - 1}`, label: "Cukup", tone: "amber", desc: "Pendampingan konseling terjadwal bersama Guru BK." },
+  { range: `< ${BATAS_CUKUP}`, label: "Perlu Pembinaan", tone: "danger", desc: "Koordinasi langsung Kesiswaan, orang tua, dan pimpinan." },
+] as const;
+
 export type StudentSummaryInput = {
   readonly id: number;
   readonly nis: string;

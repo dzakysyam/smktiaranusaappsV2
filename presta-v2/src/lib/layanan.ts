@@ -854,6 +854,7 @@ export async function riwayatSiswa(store: PrestaStore, aktor: Aktor, siswaId: st
   const sampai = rentang.sampai && isTanggal(rentang.sampai) ? rentang.sampai : hariIni;
   const dari = rentang.dari && isTanggal(rentang.dari) ? rentang.dari : geserTanggal(sampai, -29);
   if (dari > sampai) throw new GalatLayanan(400, "RENTANG_TIDAK_VALID", "Tanggal awal harus sebelum tanggal akhir.");
+  if (sampai > geserTanggal(dari, 399)) throw new GalatLayanan(400, "RENTANG_TERLALU_PANJANG", "Rentang riwayat maksimal 400 hari.");
   const efektif = await hariEfektif(store, dari, sampai, hariIni);
   const presensi = await store.daftarPresensi({ dari, sampai, siswaIds: [s.id] });
   const peta = petaCatatan(presensi);

@@ -17,6 +17,7 @@
 }
 
 .pill-nav[data-collapsed]:not(:has(.pill-nav__logo)) {
+  width: auto;
   justify-content: flex-end;
 }
 

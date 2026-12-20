@@ -8,6 +8,7 @@ import { AccountMenu, SidebarProfile, useProfileShell } from './profile-menu';
 import { ReminderBell } from './report-reminder';
 import { NavbarLogoSticker } from './sticker-peel';
 import { DashboardThemeToggle } from '@/components/theme-toggle';
+import { FloatingDockNav } from '@/components/ui/floating-dock-navigation';
 
 function ChevronsLeftIcon() {
   return (
@@ -248,6 +249,17 @@ export function TracerShell({
 
         <main className="container">{children}</main>
       </div>
+
+      <FloatingDockNav
+        ariaLabel="Navigasi cepat Tracer Study"
+        items={[
+          { href: '/', label: 'Dashboard', icon: <NavIcon kind="dashboard" />, active: pathname === '/' },
+          { href: '/verifikasi', label: 'Verifikasi', icon: <NavIcon kind="verify" />, active: pathname.startsWith('/verifikasi') },
+          ...(isBk ? [{ href: '/impor', label: 'Impor', icon: <NavIcon kind="import" />, active: pathname.startsWith('/impor') }] : []),
+          { href: '/pengaturan', label: 'Pengaturan', icon: <NavIcon kind="settings" />, active: pathname.startsWith('/pengaturan') },
+          { href: `${humanisPortalUrl}/modul/alumni`, label: 'Humanis', icon: <NavIcon kind="humanis" /> },
+        ]}
+      />
     </div>
   );
 }

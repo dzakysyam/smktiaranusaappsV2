@@ -1290,6 +1290,12 @@ video {
   }
 }
 
+@media (max-width: 1023px) {
+  .app-content {
+    padding-bottom: 96px;
+  }
+}
+
 @media (max-width: 640px) {
   h1,
   h2,

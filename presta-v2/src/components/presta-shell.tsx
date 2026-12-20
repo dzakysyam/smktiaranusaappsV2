@@ -23,6 +23,7 @@ import { ReminderBell } from "./report-reminder";
 import { useReveal } from "./use-reveal";
 import { useJamWib } from "./use-jam";
 import { DashboardThemeToggle } from "@/components/theme-toggle";
+import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
 
 export { useReveal, useJamWib };
 
@@ -237,6 +238,19 @@ export function PrestaShell({
           {children}
         </main>
       </div>
+
+      <FloatingDockNav
+        ariaLabel="Navigasi cepat Presta"
+        items={nav.slice(0, 5).map((item) => {
+          const I = IKON[item.ikon];
+          return {
+            href: item.href,
+            label: item.label,
+            icon: <I />,
+            active: aktif(item.href),
+          };
+        })}
+      />
     </div>
   );
 }

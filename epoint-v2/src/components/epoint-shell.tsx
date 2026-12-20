@@ -9,6 +9,7 @@ import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
 import { ReminderBell } from "./report-reminder";
 import { NavbarLogoSticker } from "./sticker-peel";
 import { DashboardThemeToggle } from "@/components/theme-toggle";
+import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
 
 function ChevronsLeftIcon() {
   return (
@@ -211,6 +212,16 @@ export function EpointShell({
 
         <main className="app-content">{children}</main>
       </div>
+
+      <FloatingDockNav
+        ariaLabel="Navigasi cepat E-Point"
+        items={navItems.slice(0, 5).map((item) => ({
+          href: item.href,
+          label: item.label,
+          icon: <EpointNavIcon kind={item.icon} />,
+          active: item.href === "/" ? pathname === "/" : pathname.startsWith(item.href),
+        }))}
+      />
     </div>
   );
 }

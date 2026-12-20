@@ -11,6 +11,7 @@ import { AccountMenu, SidebarProfile, useProfileShell } from "./profile-menu";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
 import { ReminderBell } from "./report-reminder";
 import { DashboardThemeToggle } from "@/components/theme-toggle";
+import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
 import {
   ChartBar,
   CreditCard,
@@ -275,23 +276,20 @@ export function AppShell({
 
         <div className="app-page">{children}</div>
 
-        <nav className="app-bottom-nav" aria-label="Navigasi cepat">
-          {mobileItems.map(page => {
+        <FloatingDockNav
+          ariaLabel="Navigasi cepat"
+          items={mobileItems.map(page => {
             const active =
               page.label.toLowerCase() === normalizedTitle ||
               page.matchTitles.includes(normalizedTitle);
-            return (
-              <Link
-                key={page.href}
-                href={page.href}
-                aria-current={active ? "page" : undefined}
-              >
-                {renderIcon(page.icon, active)}
-                <span>{page.shortLabel}</span>
-              </Link>
-            );
+            return {
+              href: page.href,
+              label: page.shortLabel,
+              icon: renderIcon(page.icon, active),
+              active,
+            };
           })}
-        </nav>
+        />
       </div>
     </div>
   );

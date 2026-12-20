@@ -208,7 +208,9 @@ export function buildAllStudentsArrears(
 
     for (const c of entry.charges) {
       if (filter?.jenis && c.jenis !== filter.jenis) continue;
-      if (filter?.tahunAjaran && c.tahunAjaran && c.tahunAjaran !== filter.tahunAjaran) continue;
+      // Tahun efektif: utamakan yang terisi; SPP tanpa tahun diturunkan dari bulan tagihan.
+      const effectiveYear = c.tahunAjaran || (c.jenis === "SPP" ? inferAcademicYearFromMonth(c.period) : null);
+      if (filter?.tahunAjaran && effectiveYear && effectiveYear !== filter.tahunAjaran) continue;
       totalBilled += c.amount;
       totalPaid += c.paid;
       const rem = Math.max(0, c.amount - c.paid);

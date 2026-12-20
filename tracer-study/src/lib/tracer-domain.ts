@@ -193,11 +193,11 @@ export function computeTracerSummary(
   const unverifiedCount = scoped.filter(
     (r) => r.verificationStatus === 'BELUM_TERVERIFIKASI',
   ).length;
-  const respondedCount = verifiedCount + unverifiedCount;
+  // Responden = alumni yang sudah menjawab kegiatan (bukan BELUM_DIKETAHUI). Verifikasi BK
+  // tidak mengubah status respons, sehingga satu alumni tidak masuk dua kelompok sekaligus.
   const unknownCount = scoped.filter((r) => r.activityStatus === 'BELUM_DIKETAHUI').length;
-
-  // Pembagi distribusi kegiatan: seluruh alumni yang telah menyatakan status (bukan BELUM_DIKETAHUI)
   const declaredCount = scoped.filter((r) => r.activityStatus !== 'BELUM_DIKETAHUI').length;
+  const respondedCount = declaredCount;
 
   const activityDistribution = {
     BEKERJA: ratio(

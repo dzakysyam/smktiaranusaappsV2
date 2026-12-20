@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { SKALA_PREDIKAT } from '@/domain/points';
 import { formatEpointRoleLabel, hasPermission } from '@/lib/rbac';
 import type { EpointSession } from '@/lib/session';
 import { StackSettingsNav, type StackSettingsScreen } from '@/components/ui/stack-settings';
@@ -74,10 +75,9 @@ export function EpointSettingsStack({
             Setiap siswa memulai dari skor 100. Catatan pelanggaran mengurangi skor, sedangkan prestasi menambah skor.
           </p>
           <div style={{ display: 'grid', gap: 8, fontSize: 13.5, marginBottom: 18 }}>
-            <div><strong>100+:</strong> Teladan &amp; Berprestasi</div>
-            <div><strong>80 - 99:</strong> Baik &amp; Terkendali</div>
-            <div><strong>50 - 79:</strong> Perlu Pembinaan BK</div>
-            <div><strong>&lt; 50:</strong> Peringatan Khusus &amp; Panggilan Orang Tua</div>
+            {SKALA_PREDIKAT.map((s) => (
+              <div key={s.label}><strong>{s.range}:</strong> {s.label}</div>
+            ))}
           </div>
           <div className="sn-list">
             <button type="button" className="sn-row" onClick={() => push('rumus-poin')}>

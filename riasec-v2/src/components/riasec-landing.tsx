@@ -113,8 +113,8 @@ export function RiasecLanding({
             </div>
           </Link>
 
-          <div className="flex min-w-0 flex-1 items-center justify-end gap-2.5">
-            <div className="flex min-w-0 flex-1 justify-end">
+          <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
+            <div className="flex shrink-0 justify-end">
               <PillNav
                 items={navItems}
                 activeHref={activeHref}
@@ -124,7 +124,7 @@ export function RiasecLanding({
                   }
                 }}
                 theme="light"
-                layout="joined"
+                layout="split"
                 itemStyle="pill"
                 hoverEffect="fill"
                 indicator="dot"

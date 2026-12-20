@@ -29,6 +29,7 @@ try {
             i.bidang, 
             COUNT(DISTINCT i.id_indikator) as total_indikator,
             COUNT(p.id_pelaporan) as total_laporan,
+            SUM(COALESCE(p.capaian, 0)) as total_capaian,
             AVG(COALESCE(p.capaian, 0)) as rata_capaian
         FROM tb_indikator i
         LEFT JOIN (
@@ -107,8 +108,7 @@ $rowNum = 5;
 $no = 1;
 $total_all_indikator = 0;
 $total_all_laporan = 0;
-$sum_capaian = 0;
-$count_bidang = 0;
+$total_all_capaian = 0;
 
 if (!empty($rekapData)) {
     foreach ($rekapData as $row) {
@@ -125,11 +125,10 @@ if (!empty($rekapData)) {
         $sheet1->getStyle('A' . $rowNum)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
         $sheet1->getStyle('C' . $rowNum . ':F' . $rowNum)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
-        // Untuk kalkulasi total keseluruhan sekolah
-        $total_all_indikator += $row['total_indikator'];
-        $total_all_laporan += $row['total_laporan'];
-        $sum_capaian += $avg;
-        $count_bidang++;
+        // Untuk kalkulasi total keseluruhan sekolah (bobot per indikator, selaras dengan dasbor)
+        $total_all_indikator += (int)$row['total_indikator'];
+        $total_all_laporan += (int)$row['total_laporan'];
+        $total_all_capaian += (float)($row['total_capaian'] ?? ((float)$row['rata_capaian'] * (int)$row['total_indikator']));
 
         $rowNum++;
     }
@@ -140,7 +139,7 @@ if (!empty($rekapData)) {
     $sheet1->setCellValue('C' . $rowNum, $total_all_indikator);
     $sheet1->setCellValue('D' . $rowNum, $total_all_laporan);
 
-    $avg_sekolah = $count_bidang > 0 ? round($sum_capaian / $count_bidang, 2) : 0;
+    $avg_sekolah = $total_all_indikator > 0 ? round($total_all_capaian / $total_all_indikator, 2) : 0;
     $statusSekolah = $avg_sekolah >= 85 ? 'Optimal (Tinggi)' : ($avg_sekolah >= 50 ? 'Cukup (Sedang)' : 'Perlu Atensi (Rendah)');
 
     $sheet1->setCellValue('E' . $rowNum, $avg_sekolah . '%');

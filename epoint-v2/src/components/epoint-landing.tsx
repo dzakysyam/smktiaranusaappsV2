@@ -7,6 +7,7 @@ import { SchoolFooter } from '@/components/school-footer';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
 import FadeContent from '@/components/bits/fade-content';
 import ScrollExpand from '@/components/bits/scroll-expand';
+import { SKALA_PREDIKAT } from '@/domain/points';
 import '@/app/epoint-landing.css';
 
 const DomeGallery = dynamic(() => import('@/components/bits/dome-gallery'), {
@@ -46,7 +47,7 @@ const PILLARS = [
     code: '03',
     tag: 'Ambang Pembinaan',
     title: 'Predikat Otomatis & Tindak Lanjut',
-    desc: 'Skor awal baku 100 poin dihitung langsung dari riwayat nyata untuk menentukan predikat Baik, Pembinaan, hingga Peringatan secara objektif.',
+    desc: 'Skor awal baku 100 poin dihitung langsung dari riwayat nyata untuk menentukan predikat Sangat Baik, Baik, Cukup, hingga Perlu Pembinaan secara objektif.',
   },
   {
     code: '04',
@@ -56,12 +57,7 @@ const PILLARS = [
   },
 ] as const;
 
-const SCALE = [
-  { range: '100+', label: 'Teladan & Berprestasi', tone: 'emerald', desc: 'Aktif berprestasi tanpa catatan pelanggaran berat.' },
-  { range: '80 - 99', label: 'Baik & Terkendali', tone: 'gold', desc: 'Kedisiplinan terjaga, cukup pembinaan rutin wali kelas.' },
-  { range: '50 - 79', label: 'Perlu Pembinaan BK', tone: 'amber', desc: 'Pendampingan konseling terjadwal bersama Guru BK.' },
-  { range: '< 50', label: 'Peringatan Khusus', tone: 'danger', desc: 'Koordinasi langsung Kesiswaan, orang tua, dan pimpinan.' },
-] as const;
+const SCALE = SKALA_PREDIKAT;
 
 export function EpointLandingPage({
   humanisPortalUrl,

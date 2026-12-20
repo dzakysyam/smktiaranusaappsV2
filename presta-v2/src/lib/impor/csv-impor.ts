@@ -112,8 +112,9 @@ function pickField(row: Record<string, string>, keys: readonly string[]): string
   for (const k of keys) {
     if (row[k] !== undefined && row[k] !== "") return row[k]!;
   }
+  // Cocokkan per kata utuh agar "nis" tidak menangkap kolom "jenis_kelamin".
   for (const [k, v] of Object.entries(row)) {
-    if (v && keys.some((target) => k.includes(target))) return v;
+    if (v && keys.some((target) => k === target || k.split("_").includes(target) || (target.includes("_") && k.includes(target)))) return v;
   }
   return "";
 }

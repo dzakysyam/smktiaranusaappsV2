@@ -409,7 +409,8 @@ export function computeRiasecResult(
 
   let tiedNote: string | null = null;
   if (tiedAtBoundary.length > 0) {
-    tiedNote = `Terdapat skor seri pada batas 3 besar (${[...top3, ...tiedAtBoundary].join(", ")}). Diskusikan seluruh skor teratas bersama Guru BK.`;
+    const tiedCodes = [...top3.filter((c) => riasecScores[c] === thirdScore), ...tiedAtBoundary];
+    tiedNote = `Terdapat skor seri pada batas 3 besar: ${tiedCodes.join(" dan ")} sama-sama memperoleh ${thirdScore} poin pada peringkat ketiga. Diskusikan bersama Guru BK.`;
   } else if (tiedWithinTop3) {
     tiedNote = "Beberapa tipe minat memiliki skor yang sama kuat. Gunakan uraian semua skor teratas saat berdiskusi dengan Guru BK.";
   }

@@ -21,6 +21,7 @@ import {
 import { ReportingReminderModal } from "@/components/reporting-reminder-modal";
 import { RiasecProfileMenu } from "@/components/riasec-profile-menu";
 import StickerPeel from "@/components/sticker-peel";
+import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
 import { isBkStaff, roleLabel, type RiasecRole } from "@/lib/rbac";
 import { AnimatedThemeToggler } from "./animated-theme-toggler";
 
@@ -535,50 +536,29 @@ export function RiasecShell({
         />
       ) : null}
 
-      {/* Fernly-style Floating Pill Bottom Tab Bar di Mobile & Tablet (< lg) */}
+      {/* FloatingDockNav konsisten di Mobile & Tablet (< lg) */}
       {staff ? (
         <>
-          <nav
-            aria-label="Navigasi cepat bawah"
-            className="no-print fy-dock fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5 lg:hidden"
-          >
-            {navItems.slice(0, 3).map((item) => {
-              const Icon = item.icon;
-              const active = isNavActive(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex min-w-[74px] flex-col items-center justify-center gap-0.5 rounded-full px-3.5 py-2 text-[11px] font-semibold transition ${
-                    active ? "bg-[#1D7347] text-white shadow-sm" : ""
-                  }`}
-                  style={active ? undefined : { color: "var(--fy-ink-2)" }}
-                >
-                  <Icon size={17} aria-hidden="true" />
-                  <span>{item.short}</span>
-                </Link>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setMoreSheetOpen((v) => !v)}
-              aria-expanded={moreSheetOpen}
-              aria-label="Menu lainnya"
-              className={`flex min-w-[68px] flex-col items-center justify-center gap-0.5 rounded-full px-3 py-2 text-[11px] font-semibold transition ${
-                moreSheetOpen || pathname.startsWith("/pengaturan")
-                  ? "bg-[#1D7347] text-white shadow-sm"
-                  : ""
-              }`}
-              style={
-                moreSheetOpen || pathname.startsWith("/pengaturan")
-                  ? undefined
-                  : { color: "var(--fy-ink-2)" }
-              }
-            >
-              <MoreHorizontal size={17} aria-hidden="true" />
-              <span>Lainnya</span>
-            </button>
-          </nav>
+          <FloatingDockNav
+            ariaLabel="Navigasi cepat bawah"
+            items={[
+              ...navItems.slice(0, 4).map((item) => {
+                const Icon = item.icon;
+                return {
+                  href: item.href,
+                  label: item.short,
+                  icon: <Icon size={20} aria-hidden="true" />,
+                  active: isNavActive(item.href),
+                };
+              }),
+              {
+                label: "Lainnya",
+                icon: <MoreHorizontal size={20} aria-hidden="true" />,
+                active: moreSheetOpen || pathname.startsWith("/pengaturan"),
+                onClick: () => setMoreSheetOpen((v) => !v),
+              },
+            ]}
+          />
 
           {moreSheetOpen ? (
             <div className="no-print fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 backdrop-blur-xs lg:hidden">

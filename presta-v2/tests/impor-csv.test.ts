@@ -46,3 +46,11 @@ test("Parser CSV siswa, petugas, dan kelas memvalidasi duplikat dan karakter", (
   assert.equal(rPetugas.baris[0]?.piket, true);
   assert.equal(rPetugas.baris[1]?.sekretarisKelasNama, "X TJKT 1");
 });
+
+test("PRE-01: NIS kosong tidak diisi dari kolom Jenis Kelamin", () => {
+  const csv = ["NIS;Nama Lengkap;Jenis Kelamin (L/P);Kelas;Status (AKTIF/LULUS/KELUAR)", ";Budi Uji;Perempuan;X TJKT 1;AKTIF", "2627.10.001.0001;Sari Uji;P;X TJKT 1;AKTIF"].join("\n");
+  const r = rencanakanImporSiswaCsv(csv);
+  assert.equal(r.baris.length, 1);
+  assert.equal(r.baris[0]!.nis, "2627.10.001.0001");
+  assert.ok(r.peringatan.some((p) => p.includes("NIS atau Nama kosong")));
+});

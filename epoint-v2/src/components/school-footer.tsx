@@ -72,7 +72,6 @@ function FooterItem({ item }: { item: FooterLink }) {
     <li className="school-footer-item">
       <a href={item.href} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
         {content}
-        {external ? <span className="sr-only"> (membuka tab baru)</span> : null}
       </a>
     </li>
   );
