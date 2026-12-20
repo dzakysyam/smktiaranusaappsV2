@@ -2075,6 +2075,7 @@ body:has(.login-shell) .site-footer {
   .app-topbar-heading { font-size: 15px; }
   .app-topbar-sub { display: none; }
   .app-page { padding: 1.2rem 1rem 6rem; }
+  .site-footer { padding-bottom: 92px; }
 
   .app-bottom-nav {
     display: grid;

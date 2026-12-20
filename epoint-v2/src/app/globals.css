@@ -1291,7 +1291,8 @@ video {
 }
 
 @media (max-width: 1023px) {
-  .app-content {
+  .app-content,
+  .ep-root {
     padding-bottom: 96px;
   }
 }

@@ -1,9 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ChartBar, CreditCard, FileText, FlowArrow } from "@/app/icons";
 import { NavbarLogoSticker } from "@/components/sticker-peel";
 import { SentraHeaderNav } from "@/components/landing/SentraHeaderNav";
+import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
 
 const PUBLIC_PATHS = new Set(["/", "/masuk"]);
 
@@ -41,14 +44,28 @@ export function SiteHeaderChrome() {
 
 export function SiteFooterChrome() {
   const pathname = usePathname() || "/";
+  const [activeHref, setActiveHref] = useState("/#beranda");
   if (!PUBLIC_PATHS.has(pathname)) return null;
 
   return (
-    <footer className="site-footer">
-      <span>
-        <strong>SENTRA</strong> · Tata Usaha SMK Tiara Nusa One
-      </span>
-      <span>Data operasional tersimpan di aplikasi sekolah</span>
-    </footer>
+    <>
+      <footer className="site-footer">
+        <span>
+          <strong>SENTRA</strong> · Tata Usaha SMK Tiara Nusa One
+        </span>
+        <span>Data operasional tersimpan di aplikasi sekolah</span>
+      </footer>
+      {pathname === "/" ? (
+        <FloatingDockNav
+          ariaLabel="Navigasi cepat SENTRA"
+          items={[
+            { label: "Beranda", href: "/#beranda", icon: <ChartBar size={20} aria-hidden="true" />, active: activeHref === "/#beranda", onClick: () => setActiveHref("/#beranda") },
+            { label: "Alur kerja", href: "/#perjalanan", icon: <FlowArrow size={20} aria-hidden="true" />, active: activeHref === "/#perjalanan", onClick: () => setActiveHref("/#perjalanan") },
+            { label: "Ringkasan", href: "/#ringkasan-akhir", icon: <FileText size={20} aria-hidden="true" />, active: activeHref === "/#ringkasan-akhir", onClick: () => setActiveHref("/#ringkasan-akhir") },
+            { label: "Masuk SSO", href: "/masuk", icon: <CreditCard size={20} aria-hidden="true" /> },
+          ]}
+        />
+      ) : null}
+    </>
   );
 }

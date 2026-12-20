@@ -74,6 +74,25 @@ export function FloatingDockNav({
             );
 
             if (item.href) {
+              const isAnchorOrExternal = /^(https?:\/\/|#)/i.test(item.href) || item.href.startsWith("/#");
+              if (isAnchorOrExternal) {
+                return (
+                  <a
+                    key={item.label}
+                    href={item.href}
+                    aria-label={item.label}
+                    title={item.label}
+                    aria-current={item.active ? "page" : undefined}
+                    onMouseEnter={() => setHoveredIndex(index)}
+                    onMouseLeave={() => setHoveredIndex(null)}
+                    onClick={item.onClick}
+                    className={cls}
+                    style={style}
+                  >
+                    {inner}
+                  </a>
+                );
+              }
               return (
                 <Link
                   key={item.label}
@@ -83,6 +102,7 @@ export function FloatingDockNav({
                   aria-current={item.active ? "page" : undefined}
                   onMouseEnter={() => setHoveredIndex(index)}
                   onMouseLeave={() => setHoveredIndex(null)}
+                  onClick={item.onClick}
                   className={cls}
                   style={style}
                 >

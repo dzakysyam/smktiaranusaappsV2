@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { EkosistemMarquee } from '@/components/ekosistem-marquee';
 import { SchoolFooter } from '@/components/school-footer';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
+import { FloatingDockNav } from '@/components/ui/floating-dock-navigation';
 import FadeContent from '@/components/bits/fade-content';
 import ScrollExpand from '@/components/bits/scroll-expand';
 import { SKALA_PREDIKAT } from '@/domain/points';
@@ -69,6 +70,7 @@ export function EpointLandingPage({
   const [redirecting, setRedirecting] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const ssoHref = '/masuk?returnTo=%2F';
+  const [dockActive, setDockActive] = useState('#beranda');
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -328,6 +330,74 @@ export function EpointLandingPage({
       <SchoolFooter
         loginHref={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
         humanisPortalUrl={humanisPortalUrl}
+      />
+
+      <FloatingDockNav
+        ariaLabel="Navigasi cepat E-Point"
+        items={[
+          {
+            label: 'Beranda',
+            href: '#beranda',
+            active: dockActive === '#beranda',
+            onClick: () => setDockActive('#beranda'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Galeri',
+            href: '#galeri',
+            active: dockActive === '#galeri',
+            onClick: () => setDockActive('#galeri'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <path d="m21 15-5-5L5 21" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Fitur',
+            href: '#fitur',
+            active: dockActive === '#fitur',
+            onClick: () => setDockActive('#fitur'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Skala Poin',
+            href: '#skala',
+            active: dockActive === '#skala',
+            onClick: () => setDockActive('#skala'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 20V10" />
+                <path d="M18 20V4" />
+                <path d="M6 20v-4" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Masuk SSO',
+            href: oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`,
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <path d="m10 17 5-5-5-5" />
+                <path d="M15 12H3" />
+              </svg>
+            ),
+          },
+        ]}
       />
     </div>
   );

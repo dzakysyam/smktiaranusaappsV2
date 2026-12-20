@@ -50,7 +50,7 @@ export function FloatingDockNav({
             );
 
             if (item.href) {
-              if (/^https?:\/\//i.test(item.href)) {
+              if (/^(https?:\/\/|#)/i.test(item.href) || item.href.startsWith("/#")) {
                 return (
                   <a
                     key={item.label}
@@ -60,6 +60,7 @@ export function FloatingDockNav({
                     aria-current={item.active ? "page" : undefined}
                     onMouseEnter={() => setHoveredIndex(index)}
                     onMouseLeave={() => setHoveredIndex(null)}
+                    onClick={item.onClick}
                     className={cls}
                     style={style}
                   >
@@ -76,6 +77,7 @@ export function FloatingDockNav({
                   aria-current={item.active ? "page" : undefined}
                   onMouseEnter={() => setHoveredIndex(index)}
                   onMouseLeave={() => setHoveredIndex(null)}
+                  onClick={item.onClick}
                   className={cls}
                   style={style}
                 >

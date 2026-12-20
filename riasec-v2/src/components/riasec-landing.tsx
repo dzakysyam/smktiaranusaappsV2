@@ -2,12 +2,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, ClipboardList, Compass, Home, LogIn, Menu, X } from "lucide-react";
 import Crosshair from "@/components/bits/crosshair";
 import PillNav, { type PillNavItem } from "@/components/bits/pill-nav";
 import StickerPeel from "@/components/sticker-peel";
 import { EkosistemMarquee } from "@/components/ekosistem-marquee";
 import { SchoolFooter } from "@/components/school-footer";
+import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
 import { RIASEC_META, type RiasecCode } from "@/lib/riasec-instrument";
 
 const PARTS = [
@@ -92,7 +93,7 @@ export function RiasecLanding({
           : null;
 
   return (
-    <div id="beranda" className="min-h-screen bg-[#F7F6F1] text-[#182820]">
+    <div id="beranda" className="min-h-screen bg-[#F7F6F1] pb-24 text-[#182820] lg:pb-0">
       {/* Header navigasi PillNav responsif + tombol Masuk SSO berwarna berbeda */}
       <header className="sticky top-0 z-40 border-b border-[#D9E1D9]/80 bg-[#F7F6F1]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
@@ -365,6 +366,16 @@ export function RiasecLanding({
       <EkosistemMarquee aktif="riasec" />
 
       <SchoolFooter humanisPortalUrl={humanisPortalUrl} ssoEntryHref={primaryHref} />
+
+      <FloatingDockNav
+        ariaLabel="Navigasi cepat RIASEC"
+        items={[
+          { label: "Beranda", href: "#beranda", icon: <Home size={20} />, active: activeHref === "#beranda", onClick: () => setActiveHref("#beranda") },
+          { label: "Diukur", href: "#tentang", icon: <ClipboardList size={20} />, active: activeHref === "#tentang", onClick: () => setActiveHref("#tentang") },
+          { label: "6 Tipe", href: "#tipe", icon: <Compass size={20} />, active: activeHref === "#tipe", onClick: () => setActiveHref("#tipe") },
+          { label: isSignedIn ? "Ruang Kerja" : "Masuk SSO", href: ssoNavHref, icon: <LogIn size={20} /> },
+        ]}
+      />
     </div>
   );
 }

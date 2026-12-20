@@ -653,7 +653,8 @@ video {
 }
 
 @media (max-width: 1023px) {
-  .content {
+  .content,
+  .beranda {
     padding-bottom: 96px;
   }
 }

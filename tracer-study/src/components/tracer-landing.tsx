@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { EkosistemMarquee } from '@/components/ekosistem-marquee';
 import { SchoolFooter } from '@/components/school-footer';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
+import { FloatingDockNav } from '@/components/ui/floating-dock-navigation';
 import type { HalftoneMode } from '@/components/bits/halftone-reveal';
 import { AnimatedContent, BlurText, CountUp, SpotlightCard } from '@/components/bits/react-bits';
 import '@/app/tracer-landing.css';
@@ -116,6 +117,7 @@ export function TracerLandingPage({
   }, [mobileMenuOpen]);
 
   const ssoHref = '/api/v1/auth/login?returnTo=%2F';
+  const [dockActive, setDockActive] = useState('#beranda');
 
   return (
     <div className="tl-page">
@@ -378,6 +380,73 @@ export function TracerLandingPage({
       <SchoolFooter
         loginHref={oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`}
         humanisPortalUrl={humanisPortalUrl}
+      />
+
+      <FloatingDockNav
+        ariaLabel="Navigasi cepat Tracer Study"
+        items={[
+          {
+            label: 'Beranda',
+            href: '#beranda',
+            active: dockActive === '#beranda',
+            onClick: () => setDockActive('#beranda'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Fitur',
+            href: '#fitur',
+            active: dockActive === '#fitur',
+            onClick: () => setDockActive('#fitur'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                <rect x="14" y="14" width="7" height="7" rx="1.5" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Alur',
+            href: '#alur',
+            active: dockActive === '#alur',
+            onClick: () => setDockActive('#alur'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M5 12h14" />
+                <path d="m13 6 6 6-6 6" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Peran',
+            href: '#peran',
+            active: dockActive === '#peran',
+            onClick: () => setDockActive('#peran'),
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              </svg>
+            ),
+          },
+          {
+            label: 'Masuk SSO',
+            href: oidcConfigured ? ssoHref : `${humanisPortalUrl}/masuk`,
+            icon: (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                <path d="m10 17 5-5-5-5" />
+                <path d="M15 12H3" />
+              </svg>
+            ),
+          },
+        ]}
       />
     </div>
   );

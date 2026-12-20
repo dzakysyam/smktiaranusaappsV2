@@ -1186,7 +1186,8 @@ video {
 }
 
 @media (max-width: 1023px) {
-  .container {
+  .container,
+  .tl-root {
     padding-bottom: 96px;
   }
 }

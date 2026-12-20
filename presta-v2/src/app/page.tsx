@@ -4,6 +4,7 @@ import { SplitText } from "@/components/bits/split-text";
 import { NavbarLogoSticker } from "@/components/bits/sticker-peel";
 import { EkosistemMarquee } from "@/components/ekosistem-marquee";
 import { SchoolFooter } from "@/components/school-footer";
+import { PrestaLandingDock } from "@/components/presta-landing-dock";
 import { IkonAnalitik, IkonCentang, IkonGuru, IkonJam, IkonKelas, IkonKunci, IkonLaporan, IkonPanah, IkonPengajuan, IkonPengaturan, IkonPindai, IkonQr, IkonSiswa } from "@/components/ikon";
 import { aktorDariSesi, bolehMasuk } from "@/lib/aktor";
 import { readOidcConfig } from "@/lib/oidc";
@@ -213,6 +214,7 @@ export default async function Beranda() {
 
       <EkosistemMarquee aktif="presta" />
       <SchoolFooter loginHref={ssoHref} />
+      <PrestaLandingDock ssoHref={cta.href} ssoLabel={cta.label} />
     </div>
   );
 }
