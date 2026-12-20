@@ -1,0 +1,324 @@
+// eRapor v2 — PostgreSQL baru (keputusan Syam, 19 Des 2026).
+// Sumber awal: impor sekali dari dump MySQL eRapor PHP lama (scripts/impor-eraport-lama.ts),
+// setelah itu eRapor v2 menjadi sumber data nilai. Tidak ada sinkronisasi balik ke MySQL lama.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Semester {
+  GANJIL
+  GENAP
+}
+
+enum StatusSiswa {
+  AKTIF
+  PINDAH
+  NONAKTIF
+}
+
+enum StatusNilai {
+  DRAF
+  FINAL
+}
+
+enum Istilah {
+  KKM
+  KKTP
+}
+
+enum StatusCatatanUjian {
+  BELUM_DIVERIFIKASI
+  TIDAK_IKUT
+  SUSULAN_DIJADWALKAN
+  SUSULAN_SELESAI
+}
+
+enum StatusTindakLanjut {
+  PERLU_DITINJAU
+  DIJADWALKAN
+  BERJALAN
+  SELESAI
+  DIBATALKAN
+}
+
+enum KategoriTindakLanjut {
+  KLARIFIKASI_NILAI
+  REMEDIAL
+  UJIAN_SUSULAN
+  KONSULTASI_AKADEMIK
+}
+
+enum SumberTindakLanjut {
+  BAWAH_AMBANG
+  CATATAN_UJIAN
+}
+
+enum KategoriAgenda {
+  UJIAN
+  TENGGAT_NILAI
+  REVIEW_RAPOR
+  PEMBAGIAN_RAPOR
+  REMEDIAL_SUSULAN
+  LAINNYA
+}
+
+enum StatusRapor {
+  DRAF
+  DIAJUKAN
+  PERLU_REVISI
+  DISETUJUI
+  TERBIT
+}
+
+enum AksiRapor {
+  AJUKAN
+  MINTA_REVISI
+  SETUJUI
+  TERBITKAN
+}
+
+model Periode {
+  id          String   @id
+  tahunAjaran String   @map("tahun_ajaran")
+  semester    Semester
+  aktif       Boolean  @default(false)
+  mulai       String
+  selesai     String
+
+  @@unique([tahunAjaran, semester])
+  @@map("periode")
+}
+
+model Kelas {
+  id       String  @id @default(cuid())
+  nama     String  @unique
+  tingkat  String
+  program  String
+  legacyId String? @map("legacy_id")
+
+  @@map("kelas")
+}
+
+model Guru {
+  id       String  @id @default(cuid())
+  nip      String? @unique
+  username String? @unique
+  nama     String
+  legacyId Int?    @unique @map("legacy_id")
+
+  @@map("guru")
+}
+
+model Mapel {
+  id                 String  @id @default(cuid())
+  kode               String?
+  nama               String
+  kelompok           String
+  tingkatJurusan     String? @map("tingkat_jurusan")
+  wajib              Boolean @default(true)
+  wajibTerkonfirmasi Boolean @default(false) @map("wajib_terkonfirmasi")
+  urutan             Int     @default(99)
+  legacyId           Int?    @unique @map("legacy_id")
+
+  @@map("mapel")
+}
+
+model Pengampu {
+  periodeId String @map("periode_id")
+  mapelId   String @map("mapel_id")
+  kelasId   String @map("kelas_id")
+  guruId    String @map("guru_id")
+
+  @@id([periodeId, mapelId, kelasId])
+  @@map("pengampu")
+}
+
+model Wali {
+  periodeId String @map("periode_id")
+  kelasId   String @map("kelas_id")
+  guruId    String @map("guru_id")
+
+  @@id([periodeId, kelasId])
+  @@map("wali_kelas")
+}
+
+model Siswa {
+  id       String      @id @default(cuid())
+  nis      String      @unique
+  nisn     String?
+  nama     String
+  kelasId  String      @map("kelas_id")
+  status   StatusSiswa @default(AKTIF)
+  legacyId Int?        @unique @map("legacy_id")
+
+  @@index([kelasId])
+  @@map("siswa")
+}
+
+model Ambang {
+  periodeId      String   @map("periode_id")
+  mapelId        String   @map("mapel_id")
+  istilah        Istilah
+  nilai          Decimal  @db.Decimal(5, 2)
+  sumber         String
+  ditetapkanOleh String   @map("ditetapkan_oleh")
+  ditetapkanPada DateTime @default(now()) @map("ditetapkan_pada")
+
+  @@id([periodeId, mapelId])
+  @@map("ambang_ketuntasan")
+}
+
+model Nilai {
+  periodeId      String      @map("periode_id")
+  siswaId        String      @map("siswa_id")
+  mapelId        String      @map("mapel_id")
+  nilaiAkhir     Decimal?    @map("nilai_akhir") @db.Decimal(5, 2)
+  status         StatusNilai @default(DRAF)
+  diperbaruiOleh String      @map("diperbarui_oleh")
+  diperbaruiPada DateTime    @map("diperbarui_pada")
+
+  @@id([periodeId, siswaId, mapelId])
+  @@index([periodeId, mapelId])
+  @@map("nilai")
+}
+
+model RiwayatNilai {
+  id         String       @id @default(cuid())
+  periodeId  String       @map("periode_id")
+  siswaId    String       @map("siswa_id")
+  mapelId    String       @map("mapel_id")
+  nilaiLama  Decimal?     @map("nilai_lama") @db.Decimal(5, 2)
+  nilaiBaru  Decimal?     @map("nilai_baru") @db.Decimal(5, 2)
+  statusLama StatusNilai? @map("status_lama")
+  statusBaru StatusNilai  @map("status_baru")
+  oleh       String
+  olehNama   String       @map("oleh_nama")
+  pada       DateTime
+
+  @@index([periodeId, mapelId])
+  @@map("riwayat_nilai")
+}
+
+model Ujian {
+  id        String @id @default(cuid())
+  periodeId String @map("periode_id")
+  mapelId   String @map("mapel_id")
+  nama      String
+  tanggal   String
+
+  @@map("ujian")
+}
+
+model CatatanUjian {
+  id             String             @id @default(cuid())
+  ujianId        String             @map("ujian_id")
+  siswaId        String             @map("siswa_id")
+  status         StatusCatatanUjian
+  alasan         String?
+  dicatatOleh    String             @map("dicatat_oleh")
+  dicatatPada    DateTime           @map("dicatat_pada")
+  diperbaruiPada DateTime           @map("diperbarui_pada")
+
+  @@unique([ujianId, siswaId])
+  @@map("catatan_ujian")
+}
+
+model TindakLanjut {
+  id                    String               @id
+  periodeId             String               @map("periode_id")
+  siswaId               String               @map("siswa_id")
+  mapelId               String               @map("mapel_id")
+  ujianId               String?              @map("ujian_id")
+  sumber                SumberTindakLanjut
+  kategori              KategoriTindakLanjut
+  penanggungJawabGuruId String               @map("penanggung_jawab_guru_id")
+  catatan               String
+  rencanaTanggal        String?              @map("rencana_tanggal")
+  selesaiTanggal        String?              @map("selesai_tanggal")
+  status                StatusTindakLanjut
+  hasil                 String?
+  dibuatOleh            String               @map("dibuat_oleh")
+  dibuatPada            DateTime             @map("dibuat_pada")
+  diperbaruiPada        DateTime             @map("diperbarui_pada")
+
+  @@index([periodeId, siswaId])
+  @@map("tindak_lanjut")
+}
+
+model RiwayatTindakLanjut {
+  id             String              @id
+  tindakLanjutId String              @map("tindak_lanjut_id")
+  statusLama     StatusTindakLanjut? @map("status_lama")
+  statusBaru     StatusTindakLanjut  @map("status_baru")
+  catatan        String?
+  oleh           String
+  olehNama       String              @map("oleh_nama")
+  pada           DateTime
+
+  @@index([tindakLanjutId])
+  @@map("riwayat_tindak_lanjut")
+}
+
+model Agenda {
+  id         String         @id @default(cuid())
+  periodeId  String         @map("periode_id")
+  judul      String
+  kategori   KategoriAgenda
+  mulai      String
+  selesai    String
+  keterangan String?
+  dibatalkan Boolean        @default(false)
+  sumber     String
+
+  @@map("agenda_akademik")
+}
+
+model RaporKelas {
+  periodeId      String      @map("periode_id")
+  kelasId        String      @map("kelas_id")
+  status         StatusRapor @default(DRAF)
+  diperbaruiPada DateTime    @map("diperbarui_pada")
+
+  @@id([periodeId, kelasId])
+  @@map("rapor_kelas")
+}
+
+model FeedbackRapor {
+  id         String      @id
+  periodeId  String      @map("periode_id")
+  kelasId    String      @map("kelas_id")
+  aksi       AksiRapor
+  statusBaru StatusRapor @map("status_baru")
+  catatan    String?
+  oleh       String
+  olehNama   String      @map("oleh_nama")
+  olehPeran  String      @map("oleh_peran")
+  pada       DateTime
+
+  @@index([periodeId, kelasId])
+  @@map("feedback_rapor")
+}
+
+/// Penghitung versi data untuk klien real-time (satu baris, id = 1).
+model VersiData {
+  id    Int @id @default(1)
+  versi Int @default(1)
+
+  @@map("versi_data")
+}
+
+/// Foto profil pengguna di eRapor (disinkronkan dua arah dengan Humanis bila subjek eraport-v2 diizinkan).
+model ProfilePhoto {
+  subject   String   @id
+  mime      String
+  bytes     Bytes
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("profile_photo")
+}

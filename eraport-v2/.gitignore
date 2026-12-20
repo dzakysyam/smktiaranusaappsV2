@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.env
+.env.local
+next-env.d.ts
+*.tsbuildinfo
+# Data asli sekolah (dump lama, akun) tidak boleh masuk git
+*.sql
+*.local.json
+/impor/
+cadangan/
+*.dump
+
+.vercel
+.env*
