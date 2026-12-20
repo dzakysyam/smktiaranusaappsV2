@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import Crosshair from "@/components/bits/crosshair";
 import PillNav, { type PillNavItem } from "@/components/bits/pill-nav";
 import StickerPeel from "@/components/sticker-peel";
@@ -54,6 +54,7 @@ export function RiasecLanding({
 }) {
   const heroRef = useRef<HTMLElement | null>(null);
   const [activeHref, setActiveHref] = useState("#beranda");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const primaryHref = isSignedIn
     ? isStaff
@@ -114,7 +115,7 @@ export function RiasecLanding({
           </Link>
 
           <div className="flex shrink-0 items-center justify-end gap-2 sm:gap-2.5">
-            <div className="flex shrink-0 justify-end">
+            <div className="hidden md:flex">
               <PillNav
                 items={navItems}
                 activeHref={activeHref}
@@ -134,21 +135,59 @@ export function RiasecLanding({
                 highlightTextColor="#ffffff"
                 bounce={0.3}
                 stretch={0.5}
-                collapse="auto"
+                collapse="never"
                 intro
                 ariaLabel="Navigasi utama RIASEC"
               />
             </div>
 
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+              aria-expanded={mobileMenuOpen}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#D4DDD5] bg-white/95 text-[#182820] shadow-xs transition hover:bg-[#ECF3EE] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D7347]/50 md:hidden"
+            >
+              {mobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
+            </button>
+
             <Link
               href={ssoNavHref}
               prefetch={false}
-              className="inline-flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-full bg-[#0F2547] px-4 py-2 text-xs font-bold text-white shadow-sm ring-1 ring-[#0F2547]/15 transition hover:bg-[#193B70] sm:px-5 sm:text-sm"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-[#0F2547] px-4 py-2 text-xs font-bold text-white shadow-sm ring-1 ring-[#0F2547]/15 transition hover:bg-[#193B70] sm:px-5 sm:text-sm"
             >
               <span>{isSignedIn ? userName || "Ruang Kerja" : "Masuk SSO"}</span>
             </Link>
           </div>
         </div>
+        {mobileMenuOpen ? (
+          <nav
+            aria-label="Menu navigasi ponsel RIASEC"
+            className="border-t border-[#D9E1D9] bg-[#F7F6F1]/98 px-4 py-3 shadow-md backdrop-blur-md md:hidden"
+          >
+            <ul className="grid gap-1">
+              {navItems.map((item) => {
+                const active = activeHref === item.href;
+                return (
+                  <li key={item.href}>
+                    <a
+                      href={item.href}
+                      onClick={() => {
+                        if (item.href?.startsWith("#")) setActiveHref(item.href);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`flex min-h-[44px] items-center rounded-xl px-3.5 text-sm font-semibold transition ${
+                        active ? "bg-[#1D7347] text-white" : "text-[#182820] hover:bg-[#E7EFE9]"
+                      }`}
+                    >
+                      {item.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : null}
       </header>
 
       <main>
