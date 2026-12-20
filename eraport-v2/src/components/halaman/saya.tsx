@@ -5,11 +5,14 @@
  * dengan identitas visual eRapor. Hanya data milik siswa yang masuk; nilai tampil setelah rapor terbit.
  */
 import * as React from "react";
+import { FileText } from "lucide-react";
 import { LABEL_KETUNTASAN, type StatusKetuntasan } from "@/domain/nilai";
 import type { nilaiSaya } from "@/lib/layanan";
 import { cn, formatNilai, inisial } from "@/lib/utils";
+import { PratinjauRaporModal } from "../pratinjau-rapor-modal";
 import { Badge } from "../ui/badge";
-import { Kosong, Memuat, PesanGalat } from "../status";
+import { Button } from "../ui/button";
+import { Kosong, Memuat, PesanGalat, StatusPembaruan } from "../status";
 import { useApi } from "../use-api";
 
 type Data = Awaited<ReturnType<typeof nilaiSaya>>;
@@ -25,9 +28,10 @@ const NADA: Record<StatusKetuntasan, "bahaya" | "sukses" | "netral" | "peringata
 };
 
 export function HalamanSaya() {
-  const { data, galat, memuat, muatUlang } = useApi<Data>("/api/v1/saya");
+  const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<Data>("/api/v1/saya", { intervalMs: 15_000 });
   const [tab, setTab] = React.useState<IdTab>("rapor");
   const [periodeId, setPeriodeId] = React.useState("");
+  const [bukaCetak, setBukaCetak] = React.useState(false);
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   if (galat) return <PesanGalat galat={galat} coba={() => void muatUlang()} />;
   if (memuat || !data) return <Memuat />;
@@ -46,7 +50,8 @@ export function HalamanSaya() {
 
   return (
     <>
-      <h1 className="mb-4 text-[22px] font-semibold tracking-tight sm:text-2xl">Rapor saya</h1>
+      <h1 className="mb-3 text-[22px] font-semibold tracking-tight sm:text-2xl">Rapor saya</h1>
+      <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
       <div className="mb-5 grid gap-3 md:grid-cols-3">
         <div className="flex items-center gap-4 rounded-2xl border bg-card p-4">
           <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-lg font-semibold text-white" aria-hidden="true">{inisial(data.siswa.nama)}</span>
@@ -95,7 +100,14 @@ export function HalamanSaya() {
                   {data.periode.map((p) => <option key={p.periode.id} value={p.periode.id}>{p.periode.label}{p.terbit ? "" : " (belum terbit)"}</option>)}
                 </select>
               </label>
-              {dipilih?.rataRata !== null && dipilih?.rataRata !== undefined ? <p className="text-sm">Rata-rata nilai akhir: <span className="font-semibold tabular-nums">{formatNilai(dipilih.rataRata)}</span></p> : null}
+              <div className="flex flex-wrap items-center gap-3">
+                {dipilih?.rataRata !== null && dipilih?.rataRata !== undefined ? <p className="text-sm">Rata-rata nilai akhir: <span className="font-semibold tabular-nums">{formatNilai(dipilih.rataRata)}</span></p> : null}
+                {dipilih?.terbit ? (
+                  <Button varian="garis" onClick={() => setBukaCetak(true)}>
+                    <FileText className="mr-1.5 size-4" aria-hidden="true" /> Pratinjau & Cetak PDF (Draf)
+                  </Button>
+                ) : null}
+              </div>
             </div>
             {!dipilih || !dipilih.terbit ? (
               <Kosong judul="Rapor periode ini belum terbit">Nilai tampil setelah wali kelas menerbitkan rapor yang sudah disetujui Kepala Sekolah.</Kosong>
@@ -144,6 +156,13 @@ export function HalamanSaya() {
           </section>
         )}
       </div>
+      {bukaCetak && dipilih?.terbit ? (
+        <PratinjauRaporModal
+          siswaId={data.siswa.id}
+          periodeId={dipilih.periode.id}
+          onTutup={() => setBukaCetak(false)}
+        />
+      ) : null}
     </>
   );
 }

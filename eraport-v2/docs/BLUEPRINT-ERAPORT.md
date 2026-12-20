@@ -90,7 +90,11 @@ Berdasarkan `LAPORAN.md`, `smktiaranusaapps/migration/inventory.md`, dan `src/li
 | **Cetak / unduh PDF rapor resmi** | **Belum ada di kode** (`rapor.tsx` & `saya.tsx`) | **Menunggu keputusan sekolah** | Fase 2 / Perlu diputuskan | Tercantum di `migration/parity-matrix.md` & `02-master-prompt`, belum ada di `eraport-v2`. |
 | **Tanda tangan digital / upload TTD & bucket `eraport-signatures`** | **Belum ada di kode** | **Menunggu keputusan sekolah** | Fase 2 / Perlu diputuskan | Tercantum di `Humanis-Insight/integration-checkpoint.md` & `migration/parity-matrix.md`. |
 | **Rincian komponen asesmen / penilaian** | **Belum ada di kode** (hanya 1 `nilaiAkhir` per mapel/siswa/periode) | **Menunggu keputusan sekolah** | Fase 2 / Perlu diputuskan | Disebut di `02-master-prompt`, tetapi tabel lama & `schema.prisma` hanya menyimpan `nilaiAkhir`. |
-| **Integrasi pengiriman ringkasan laporan/feedback ke portal Humanis Insight** | **Belum ada di kode** (`FeedbackRapor` masih lokal eRapor) | **Menunggu keputusan sekolah** | Fase 2 / Perlu diputuskan | Belum ada adapter outbox/webhook laporan seperti layanan bidang lain di ekosistem. |
+| **Integrasi pengiriman ringkasan laporan/feedback ke portal Humanis Insight** | **Belum ada di kode** (`FeedbackRapor` dan `FeedbackUtas` masih lokal eRapor) | **Menunggu keputusan sekolah** | Fase 2 / Perlu diputuskan | Belum ada adapter outbox/webhook laporan seperti layanan bidang lain di ekosistem. |
+| **Feedback dua arah Guru/Wali <-> Kepala Sekolah** | **Terverifikasi dari implementasi** (`/feedback`, `GET/POST /api/v1/feedback`, `PATCH /api/v1/feedback/[id]`) | **Menunggu keputusan sekolah** (CR-003 untuk `KEPALA_SEKOLAH`) | Fase 1 (Lokal) | Utas, balasan, status (`BARU`, `DIBALAS`, `PERLU_TINDAK_LANJUT`, `SELESAI`), dan riwayat audit. Tanpa kanal luar/orang tua. |
+| **Notifikasi event-driven saat dashboard dibuka** | **Terverifikasi dari implementasi** (`/notifikasi`, `NotifikasiBell`, `GET/POST /api/v1/notifikasi`) | **Terverifikasi dari implementasi** | Fase 1 (Lokal) | `eventKey` unik; dibuat hanya saat kejadian nyata, bukan saat reload dashboard. |
+| **Pembaruan realtime polling ETag/304 + fallback** | **Terverifikasi dari implementasi** (`use-api.ts`, `StatusPembaruan`) | **Terverifikasi dari implementasi** | Fase 1 (Lokal) | Jeda eksplisit 15 detik saat tab aktif (berhenti saat tab tersembunyi), menampilkan waktu pemeriksaan terakhir dan banner fallback saat gagal sinkron. |
+| **Leger nilai kelas & pratinjau/unduh PDF draf** | **Terverifikasi dari implementasi** (`/leger`, `GET /api/v1/leger`, `GET /api/v1/rapor/cetak`, `src/lib/pdf-rapor.ts`) | **Menunggu keputusan sekolah** (format resmi, kop, cap, TTD) | Fase 1 (Draf) | Hanya aktif setelah status rapor kelas `TERBIT`; berlabel `DRAF PRATINJAU (BELUM RESMI)` tanpa kop/cap/TTD palsu. Tidak menyalin fitur SD (P5, Dapodik, presensi). |
 
 ---
 
@@ -124,12 +128,12 @@ Setiap rute API memanggil `aktorDariRequest()` (`src/lib/api.ts:22-37`) lalu `wa
 
 | Peran | Status Masuk | Rute API yang Diizinkan | Izin Domain (`src/domain/akses.ts`) | Cakupan Data (`cakupanAktor`) |
 |---|---|---|---|---|
-| `GURU` (pengampu) | **Keputusan resmi** (aktif) | `/sesi`, `/ringkasan`, `/nilai` (GET/POST), `/bawah-ambang`, `/ujian` (GET/POST), `/tindak-lanjut` (GET/POST), `/tindak-lanjut/[id]` (GET/PATCH), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `kelengkapan:lihat`, `bawah_ambang:lihat`, `ujian:lihat`, `ujian:catat` (bila mengajar), `tindak_lanjut:lihat`, `tindak_lanjut:buat` (bila mengajar), `nilai:input` (bila mengajar), `kalender:lihat` | Hanya pasangan `mapelId × kelasId` yang diampu pada periode aktif. |
-| `GURU` + Wali Kelas (tertugas) | **Keputusan resmi** (aktif) | Sama dengan `GURU` + `/rapor` (GET/POST `AJUKAN`, `TERBITKAN`), `/klasemen` (GET) | Tambahan: `rapor:ajukan`, `klasemen:lihat`, `tindak_lanjut:buat` di kelas binaan | Pasangan mapel × kelas yang diampu + seluruh mapel di kelas binaan (`kelasWali`). |
-| `BK` | **Keputusan resmi** (aktif) | `/sesi`, `/ringkasan`, `/bawah-ambang`, `/ujian` (GET), `/tindak-lanjut` (GET), `/tindak-lanjut/[id]` (GET), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `bawah_ambang:lihat`, `ujian:lihat`, `tindak_lanjut:lihat`, `kalender:lihat` | Seluruh sekolah (**baca saja**; tidak dapat mengubah nilai, mencatat ujian, atau membuat tindak lanjut). Cakupan akhir **Menunggu keputusan sekolah**. |
-| `ADMIN` | **Menunggu keputusan sekolah** (CR-003) | `/sesi`, `/ringkasan`, `/bawah-ambang`, `/ujian` (GET/POST), `/tindak-lanjut` (GET/POST), `/tindak-lanjut/[id]` (GET/PATCH), `/rapor` (GET saja), `/klasemen` (GET), `/kalender`, `/ambang` (GET/POST), `/profil`, `/profil/foto` | `dasbor`, `kelengkapan:lihat`, `bawah_ambang:lihat`, `ujian:lihat`, `ujian:catat`, `tindak_lanjut:lihat`, `tindak_lanjut:buat`, `klasemen:lihat`, `kalender:lihat`, `ambang:atur` | Seluruh sekolah (tidak punya `nilai:input`, `rapor:ajukan`, atau `rapor:tinjau`). |
-| `KEPALA_SEKOLAH` | **Menunggu keputusan sekolah** (CR-003) | `/sesi`, `/ringkasan`, `/bawah-ambang`, `/ujian` (GET), `/tindak-lanjut` (GET), `/tindak-lanjut/[id]` (GET), `/rapor` (GET/POST `MINTA_REVISI`, `SETUJUI`), `/klasemen` (GET), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `kelengkapan:lihat`, `bawah_ambang:lihat`, `ujian:lihat`, `tindak_lanjut:lihat`, `rapor:tinjau`, `klasemen:lihat`, `kalender:lihat` | Seluruh sekolah (tidak punya `nilai:input`, `ambang:atur`, `ujian:catat`, `tindak_lanjut:buat`, `rapor:ajukan`). |
-| `SISWA` | **Menunggu keputusan sekolah** (CR-003) | `/sesi`, `/saya` (GET), `/klasemen` (GET, tanpa daftar teman), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `kalender:lihat`, `nilai_saya:lihat` (bila `siswaId` tertaut), `klasemen:lihat` (bila `siswaId` tertaut) | Hanya data milik sendiri (`siswaId` tertaut NIS). Nilai hanya muncul jika status rapor periode `TERBIT`. Klasemen hanya mengembalikan podium 3 besar kelas + posisi sendiri (`daftar: null`). |
+| `GURU` (pengampu) | **Keputusan resmi** (aktif) | `/sesi`, `/ringkasan`, `/nilai` (GET/POST), `/bawah-ambang`, `/ujian` (GET/POST), `/tindak-lanjut` (GET/POST), `/tindak-lanjut/[id]` (GET/PATCH), `/feedback` (GET/POST/PATCH), `/notifikasi` (GET/POST), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `kelengkapan:lihat`, `bawah_ambang:lihat`, `ujian:lihat`, `ujian:catat` (bila mengajar), `tindak_lanjut:lihat`, `tindak_lanjut:buat` (bila mengajar), `nilai:input` (bila mengajar), `feedback:lihat`, `feedback:kirim`, `notifikasi:lihat`, `kalender:lihat` | Hanya pasangan `mapelId × kelasId` yang diampu pada periode aktif; feedback hanya utas yang dikirim/ditujukan kepadanya atau kelas binaan. |
+| `GURU` + Wali Kelas (tertugas) | **Keputusan resmi** (aktif) | Sama dengan `GURU` + `/rapor` (GET/POST `AJUKAN`, `TERBITKAN`), `/leger` (GET), `/rapor/cetak` (GET setelah `TERBIT`), `/klasemen` (GET) | Tambahan: `rapor:ajukan`, `leger:lihat`, `rapor:cetak`, `klasemen:lihat`, `tindak_lanjut:buat` di kelas binaan | Pasangan mapel × kelas yang diampu + seluruh mapel di kelas binaan (`kelasWali`). |
+| `BK` | **Keputusan resmi** (aktif) | `/sesi`, `/ringkasan`, `/bawah-ambang`, `/ujian` (GET), `/tindak-lanjut` (GET), `/tindak-lanjut/[id]` (GET), `/notifikasi` (GET/POST), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `bawah_ambang:lihat`, `ujian:lihat`, `tindak_lanjut:lihat`, `notifikasi:lihat`, `kalender:lihat` | Seluruh sekolah (**baca saja**; tidak dapat mengubah nilai, mencatat ujian, atau membuat tindak lanjut). Cakupan akhir **Menunggu keputusan sekolah**. |
+| `ADMIN` | **Menunggu keputusan sekolah** (CR-003) | `/sesi`, `/ringkasan`, `/bawah-ambang`, `/ujian` (GET/POST), `/tindak-lanjut` (GET/POST), `/tindak-lanjut/[id]` (GET/PATCH), `/rapor` (GET saja), `/leger` (GET), `/rapor/cetak` (GET setelah `TERBIT`), `/notifikasi` (GET/POST), `/klasemen` (GET), `/kalender`, `/ambang` (GET/POST), `/profil`, `/profil/foto` | `dasbor`, `kelengkapan:lihat`, `bawah_ambang:lihat`, `ujian:lihat`, `ujian:catat`, `tindak_lanjut:lihat`, `tindak_lanjut:buat`, `leger:lihat`, `rapor:cetak`, `notifikasi:lihat`, `klasemen:lihat`, `kalender:lihat`, `ambang:atur` | Seluruh sekolah (tidak punya `nilai:input`, `rapor:ajukan`, `rapor:tinjau`, atau `feedback:lihat`). |
+| `KEPALA_SEKOLAH` | **Menunggu keputusan sekolah** (CR-003) | `/sesi`, `/ringkasan`, `/bawah-ambang`, `/ujian` (GET), `/tindak-lanjut` (GET), `/tindak-lanjut/[id]` (GET), `/rapor` (GET/POST `MINTA_REVISI`, `SETUJUI`), `/leger` (GET), `/rapor/cetak` (GET setelah `TERBIT`), `/feedback` (GET/POST/PATCH), `/notifikasi` (GET/POST), `/klasemen` (GET), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `kelengkapan:lihat`, `bawah_ambang:lihat`, `ujian:lihat`, `tindak_lanjut:lihat`, `rapor:tinjau`, `leger:lihat`, `rapor:cetak`, `feedback:lihat`, `feedback:kirim`, `feedback:kelola`, `notifikasi:lihat`, `klasemen:lihat`, `kalender:lihat` | Seluruh sekolah (tidak punya `nilai:input`, `ambang:atur`, `ujian:catat`, `tindak_lanjut:buat`, `rapor:ajukan`). |
+| `SISWA` | **Menunggu keputusan sekolah** (CR-003) | `/sesi`, `/saya` (GET), `/rapor/cetak` (GET milik sendiri setelah `TERBIT`), `/notifikasi` (GET/POST), `/klasemen` (GET, tanpa daftar teman), `/kalender`, `/profil`, `/profil/foto` | `dasbor`, `kalender:lihat`, `notifikasi:lihat`, `nilai_saya:lihat` (bila `siswaId` tertaut), `rapor:cetak` (bila `siswaId` tertaut), `klasemen:lihat` (bila `siswaId` tertaut) | Hanya data milik sendiri (`siswaId` tertaut NIS). Nilai hanya muncul jika status rapor periode `TERBIT`. Klasemen hanya mengembalikan podium 3 besar kelas + posisi sendiri (`daftar: null`). |
 
 ---
 
@@ -182,6 +186,13 @@ Berdasarkan `src/domain/rapor.ts` dan `src/lib/layanan.ts`:
 - **Penanggung jawab:** harus merupakan guru pengampu mapel atau wali kelas siswa (`penanggungJawabGuruId`).
 - **Audit trail:** setiap pembuatan dan perubahan status disimpan ke `RiwayatTindakLanjut` (`statusLama`, `statusBaru`, `catatan`, `oleh`, `olehNama`, `pada`).
 - **Batasan komunikasi:** tidak ada pengiriman pesan otomatis ke siswa, orang tua, maupun layanan eksternal.
+
+### D. Feedback Dua Arah, Notifikasi Event-Driven, dan Pembaruan Realtime (Addendum 20 Des 2026)
+
+- **Feedback dua arah (`src/domain/feedback.ts`, `/feedback`):** Guru/Wali Kelas dapat mengirim utas feedback (`PROSES_RAPOR`, `KENDALA_AKADEMIK`, `PERTANYAAN`, `ARAHAN`) ke Kepala Sekolah; Kepala Sekolah dapat membalas, meminta tindak lanjut (`PERLU_TINDAK_LANJUT`), atau menandai selesai (`SELESAI`). Guru hanya melihat utas yang dikirimnya, ditujukan kepadanya, atau terkait kelas binaannya. Akses `KEPALA_SEKOLAH` tetap terkunci gerbang CR-003.
+- **Notifikasi event-driven (`src/domain/notifikasi.ts`, `/notifikasi`, `NotifikasiBell`):** Dibuat tepat sekali saat kejadian nyata terjadi (`eventKey` unik): `FEEDBACK_BARU`, `FEEDBACK_BALASAN`, `RAPOR_DIAJUKAN`, `RAPOR_REVISI`, `RAPOR_DISETUJUI`, `RAPOR_TERBIT`, `TINDAK_LANJUT_DITUGASKAN`, `TINDAK_LANJUT_DIPERBARUI`. Membuka atau memuat ulang dashboard bersifat read-only dan tidak pernah membuat notifikasi duplikat. Pencocokan penerima ketat (`penerimaSub`, `penerimaGuruId`, `penerimaSiswaId`, `penerimaPeran`) tanpa membocorkan nilai atau data siswa ke pihak tak berwenang.
+- **Pembaruan realtime (Polling ETag/304):** Dipilih polling berkala berbasis `ETag`/`If-None-Match` (`304 Not Modified`) dengan jeda eksplisit **15 detik** saat tab aktif (otomatis berhenti saat tab tersembunyi). Ini **bukan** WebSocket/SSE penuh; keterbatasan jeda dijelaskan eksplisit pada komponen `StatusPembaruan` beserta waktu pemeriksaan terakhir dan banner fallback + tombol `Muat ulang` bila sinkron latar belakang gagal.
+- **Keterbatasan referensi PDF SD:** File `Panduan Lengkap e-Rapor SD 20251.pdf` (`36,8 MB`) di workspace tidak dapat diekstrak oleh alat pembaca PDF karena ukuran/formatnya, sehingga adaptasi mengikuti kebutuhan pada Addendum tanpa menyalin fitur SD (P5, Dapodik, presensi).
 
 ---
 
@@ -238,9 +249,9 @@ Berdasarkan `src/domain/rapor.ts` dan `src/lib/layanan.ts`:
 
 ### Entitas dan Enum (`smktiaranusaapps/eraport-v2/prisma/schema.prisma`)
 
-**Terverifikasi dari implementasi** — seluruh **19 model** dan **11 enum** di `schema.prisma`:
+**Terverifikasi dari implementasi** — seluruh **23 model** dan **14 enum** di `schema.prisma`:
 
-**Enum (11):** `Semester` (`GANJIL`, `GENAP`), `StatusSiswa` (`AKTIF`, `PINDAH`, `NONAKTIF`), `StatusNilai` (`DRAF`, `FINAL`), `Istilah` (`KKM`, `KKTP`), `StatusCatatanUjian` (`BELUM_DIVERIFIKASI`, `TIDAK_IKUT`, `SUSULAN_DIJADWALKAN`, `SUSULAN_SELESAI`), `StatusTindakLanjut` (`PERLU_DITINJAU`, `DIJADWALKAN`, `BERJALAN`, `SELESAI`, `DIBATALKAN`), `KategoriTindakLanjut` (`KLARIFIKASI_NILAI`, `REMEDIAL`, `UJIAN_SUSULAN`, `KONSULTASI_AKADEMIK`), `SumberTindakLanjut` (`BAWAH_AMBANG`, `CATATAN_UJIAN`), `KategoriAgenda` (`UJIAN`, `TENGGAT_NILAI`, `REVIEW_RAPOR`, `PEMBAGIAN_RAPOR`, `REMEDIAL_SUSULAN`, `LAINNYA`), `StatusRapor` (`DRAF`, `DIAJUKAN`, `PERLU_REVISI`, `DISETUJUI`, `TERBIT`), `AksiRapor` (`AJUKAN`, `MINTA_REVISI`, `SETUJUI`, `TERBITKAN`).
+**Enum (14):** `Semester` (`GANJIL`, `GENAP`), `StatusSiswa` (`AKTIF`, `PINDAH`, `NONAKTIF`), `StatusNilai` (`DRAF`, `FINAL`), `Istilah` (`KKM`, `KKTP`), `StatusCatatanUjian` (`BELUM_DIVERIFIKASI`, `TIDAK_IKUT`, `SUSULAN_DIJADWALKAN`, `SUSULAN_SELESAI`), `StatusTindakLanjut` (`PERLU_DITINJAU`, `DIJADWALKAN`, `BERJALAN`, `SELESAI`, `DIBATALKAN`), `KategoriTindakLanjut` (`KLARIFIKASI_NILAI`, `REMEDIAL`, `UJIAN_SUSULAN`, `KONSULTASI_AKADEMIK`), `SumberTindakLanjut` (`BAWAH_AMBANG`, `CATATAN_UJIAN`), `KategoriAgenda` (`UJIAN`, `TENGGAT_NILAI`, `REVIEW_RAPOR`, `PEMBAGIAN_RAPOR`, `REMEDIAL_SUSULAN`, `LAINNYA`), `StatusRapor` (`DRAF`, `DIAJUKAN`, `PERLU_REVISI`, `DISETUJUI`, `TERBIT`), `AksiRapor` (`AJUKAN`, `MINTA_REVISI`, `SETUJUI`, `TERBITKAN`), `StatusFeedback` (`BARU`, `DIBALAS`, `PERLU_TINDAK_LANJUT`, `SELESAI`), `KategoriFeedback` (`PROSES_RAPOR`, `KENDALA_AKADEMIK`, `PERTANYAAN`, `ARAHAN`), `JenisNotifikasi` (`FEEDBACK_BARU`, `FEEDBACK_BALASAN`, `RAPOR_DIAJUKAN`, `RAPOR_REVISI`, `RAPOR_DISETUJUI`, `RAPOR_TERBIT`, `TINDAK_LANJUT_DITUGASKAN`, `TINDAK_LANJUT_DIPERBARUI`).
 
 | Kelompok | Model (`@@map`) | Primary Key / Unique Penting | Catatan Kolom Kunci |
 |---|---|---|---|
@@ -263,6 +274,10 @@ Berdasarkan `src/domain/rapor.ts` dan `src/lib/layanan.ts`:
 | Kalender & Rapor | `FeedbackRapor` (`feedback_rapor`) | `id`; index `(periodeId, kelasId)` | `aksi`, `statusBaru`, `catatan?`, `oleh`, `olehNama`, `olehPeran`, `pada` |
 | Sistem & Profil | `VersiData` (`versi_data`) | `id` (default `1`) | `versi` (counter untuk ETag klasemen real-time) |
 | Sistem & Profil | `ProfilePhoto` (`profile_photo`) | `subject` | `mime`, `bytes`, `updatedAt` |
+| Komunikasi (Addendum) | `FeedbackUtas` (`feedback_utas`) | `id`; index `(periodeId, diperbaruiPada)` | `kelasId?`, `mapelId?`, `kategori`, `subjek`, `pengirim*`, `penerima*`, `status` |
+| Komunikasi (Addendum) | `BalasanFeedback` (`balasan_feedback`) | `id`; index `(feedbackId, pada)` | `isi`, `olehSub`, `olehNama`, `olehPeran`, `pada` |
+| Komunikasi (Addendum) | `RiwayatFeedback` (`riwayat_feedback`) | `id`; index `(feedbackId, pada)` | `statusLama?`, `statusBaru`, `catatan?`, `oleh*`, `pada` |
+| Komunikasi (Addendum) | `Notifikasi` (`notifikasi`) | `id`; unique `eventKey` | `penerimaSub?`, `penerimaGuruId?`, `penerimaPeran?`, `penerimaSiswaId?`, `jenis`, `judul`, `ringkasan`, `tautan`, `dibacaPada?`, `dibuatPada` |
 
 *Catatan skema:* Pada `schema.prisma`, relasi antar tabel ditulis sebagai kolom scalar ID (`kelasId`, `siswaId`, `mapelId`, `guruId`, `periodeId`, dll.) tanpa deklarasi `@relation` Prisma foreign key eksplisit. Validasi referensi saat ini dijaga pada lapisan aplikasi (`src/lib/layanan.ts`). Pertimbangkan apakah foreign key SQL eksplisit diperlukan saat migrasi awal dibuat (**Usulan**).
 
@@ -287,9 +302,9 @@ Berdasarkan `src/domain/rapor.ts` dan `src/lib/layanan.ts`:
 
 ## 8. Kontrak API
 
-Seluruh **18 route handler** yang benar-benar ada di `smktiaranusaapps/eraport-v2/src/app/api/`:
+Seluruh **23 route handler** yang benar-benar ada di `smktiaranusaapps/eraport-v2/src/app/api/`:
 
-*Catatan:* Belum ada endpoint cetak PDF, ekspor CSV/Excel, manajemen agenda kalender, maupun webhook laporan ke Humanis.
+*Catatan:* Belum ada endpoint manajemen agenda kalender maupun webhook laporan ke Humanis. Endpoint `/api/v1/rapor/cetak` menyediakan pratinjau JSON dan unduh **DRAF PDF** tanpa kop/cap/TTD resmi.
 
 | Endpoint | Metode | Fungsi | Peran / Akses | Cakupan Data | Input / Output Utama | Validasi & Error Utama | Cache / ETag | Status Verifikasi |
 |---|---|---|---|---|---|---|---|---|
@@ -311,6 +326,11 @@ Seluruh **18 route handler** yang benar-benar ada di `smktiaranusaapps/eraport-v
 | `/api/v1/saya` | `GET` | Rapor & perkembangan nilai milik siswa | `SISWA` tertaut saja | Data diri sendiri, periode `TERBIT` saja | Data identitas siswa + daftar periode & nilai terbit | `401`, `403` bukan siswa / belum tertaut NIS | Default | Teruji unit/harness; **Menunggu CR-003** |
 | `/api/v1/profil` | `GET` | Status profil & versi foto untuk menu akun/lanyard | Semua peran masuk | Diri sendiri | `{ sso: true, photoVersion, photoAvailable }` | `401` | `no-store` | Teruji unit; sinkron Humanis live **Belum diuji** |
 | `/api/v1/profil/foto` | `GET`, `PUT`, `DELETE` | Ambil, unggah, dan hapus foto profil | Semua peran masuk | Diri sendiri | `PUT` raw image bytes (maks `1 MB`) -> `{ photoVersion, tersinkron }` | `400`, `401`, `403` asal asing, `413` `>1 MB`, `415` bukan JPG/PNG/WebP | `GET`: `private` (`immutable` bila `?v=`), `nosniff`, CSP `default-src 'none'` | Teruji unit (`tests/sso-api.test.ts`); sinkron live **Belum diuji** |
+| `/api/v1/feedback` | `GET`, `POST` | Daftar utas & kirim feedback baru | `GURU`, `KEPALA_SEKOLAH` (terkunci CR-003) | Sesuai `feedbackDalamCakupan` | `POST { kategori, subjek, isi, kelasId?, mapelId?, penerimaGuruId? }` -> `201` | `400`, `403` (termasuk BK/Siswa), `404` | `ETag` + `304`; `private, no-cache` | Teruji unit (`tests/addendum.test.ts`); DB live **Belum diuji** |
+| `/api/v1/feedback/[id]` | `PATCH` | Balas atau ubah status feedback | `GURU`, `KEPALA_SEKOLAH` (terkunci CR-003) | Sesuai `feedbackDalamCakupan` | `PATCH { isi?, status? }` | `400`, `403`, `404` | Default | Teruji unit (`tests/addendum.test.ts`) |
+| `/api/v1/notifikasi` | `GET`, `POST` | Ambil notifikasi (read-only) & tandai dibaca | Semua peran masuk | Milik sendiri (`notifikasiUntukAktor`) | `POST { ids[] }` atau `{ semua: true }` | `400`, `401`, `403` asal asing | `ETag` + `304`; `private, no-cache` | Teruji unit (`tests/addendum.test.ts`); DB live **Belum diuji** |
+| `/api/v1/leger` | `GET` | Leger nilai per kelas | `ADMIN`, `KEPALA_SEKOLAH`, `WALI_KELAS` | `WALI`: kelas binaan saja | Query `kelas?`, `periode?` | `401`, `403` (siswa/guru non-wali) | `ETag` + `304`; `private, no-cache` | Teruji unit (`tests/addendum.test.ts`); DB live **Belum diuji** |
+| `/api/v1/rapor/cetak` | `GET` | Pratinjau JSON / unduh **DRAF PDF** rapor | `ADMIN`, `KEPALA_SEKOLAH`, `WALI_KELAS`, `SISWA` | `SISWA`: diri sendiri; `WALI`: kelas binaan | Query `siswaId?`, `periode?`, `format=json\|pdf` | `400`, `403`, `404`, `409` bila belum `TERBIT` | `private, no-store`, `nosniff` | Teruji unit (`%PDF-1.4`); format resmi sekolah **Menunggu keputusan** |
 
 ---
 
@@ -334,7 +354,7 @@ Seluruh **18 route handler** yang benar-benar ada di `smktiaranusaapps/eraport-v
 
 ### Halaman dan Komponen UI (`smktiaranusaapps/eraport-v2/src/app/`)
 
-Terdapat **12 halaman App Router**:
+Terdapat **15 halaman App Router**:
 
 - `/` — Landing publik (`GlazeLanding` + `IsiLanding`, komponen adaptasi `glaze-motion-landing.tsx` 21st.dev, ticker ekosistem 7 modul SMK Tiara Nusa One, tile kanvas lokal, fallback statis tanpa WebGL).
 - `/dasbor` — Dasbor akademik adaptif peran.
@@ -347,6 +367,9 @@ Terdapat **12 halaman App Router**:
 - `/kalender` — Kalender akademik bulanan & daftar agenda (pengganti native `tear-off-calendar.tsx` yang belum diterima).
 - `/saya` — Rapor & perkembangan nilai pribadi siswa.
 - `/pengaturan/ambang` — Pengaturan KKM/KKTP per mapel periode aktif (Admin).
+- `/feedback` — Komunikasi & feedback dua arah Guru/Wali Kelas <-> Kepala Sekolah (terkunci CR-003 untuk Kepala Sekolah).
+- `/notifikasi` — Daftar notifikasi event-driven, filter belum dibaca, tombol tandai dibaca & tautan terkait.
+- `/leger` — Leger nilai kelas (tabel desktop / kartu ponsel) dengan pratinjau & unduh PDF draf saat rapor `TERBIT`.
 
 Pola kerangka bersama (`src/components/shell.tsx`): sidebar desktop sesuai izin, drawer di layar kecil, navigasi bawah bergaya Magic UI Dock (`src/components/ui/dock.tsx`, tanpa paket `motion`) di ponsel, serta menu akun kanan atas dengan kartu profil lanyard 3D (`src/components/kartu-lanyard.tsx`).
 

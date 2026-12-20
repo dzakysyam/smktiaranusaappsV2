@@ -20,14 +20,15 @@ export async function panggil<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 /**
- * Ambil data dari API. `intervalMs` mengaktifkan pembaruan berkala (real-time ringan) yang berhenti saat tab
- * disembunyikan, memakai ETag (If-None-Match) agar jawaban 304 tidak mengunduh ulang data.
+ * Ambil data dari API. `intervalMs` mengaktifkan pembaruan berkala berbasis ETag/304 yang berhenti saat tab
+ * disembunyikan. Bila polling latar belakang gagal, `gagalSinkron` menjadi true agar UI menampilkan fallback.
  */
 export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}) {
   const [data, setData] = React.useState<T | null>(null);
   const [galat, setGalat] = React.useState<GalatApi | null>(null);
   const [memuat, setMemuat] = React.useState(Boolean(url));
   const [diperbarui, setDiperbarui] = React.useState<Date | null>(null);
+  const [gagalSinkron, setGagalSinkron] = React.useState(false);
   const etag = React.useRef<string | null>(null);
 
   const muat = React.useCallback(
@@ -37,6 +38,7 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
       try {
         const res = await fetch(url, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json", ...(diam && etag.current ? { "if-none-match": etag.current } : {}) } });
         if (res.status === 304) {
+          setGagalSinkron(false);
           setDiperbarui(new Date());
           return;
         }
@@ -49,9 +51,14 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
         etag.current = res.headers.get("etag");
         setData(body);
         setGalat(null);
+        setGagalSinkron(false);
         setDiperbarui(new Date());
       } catch (e) {
-        if (!diam) setGalat(e instanceof GalatApi ? e : new GalatApi(0, "Tidak dapat terhubung ke server eRapor."));
+        if (!diam) {
+          setGalat(e instanceof GalatApi ? e : new GalatApi(0, "Tidak dapat terhubung ke server eRapor."));
+        } else {
+          setGagalSinkron(true);
+        }
       } finally {
         if (!diam) setMemuat(false);
       }
@@ -61,6 +68,7 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
 
   React.useEffect(() => {
     etag.current = null;
+    setGagalSinkron(false);
     void muat();
   }, [muat]);
 
@@ -86,5 +94,5 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
     };
   }, [muat, opsi.intervalMs, url]);
 
-  return { data, galat, memuat, diperbarui, muatUlang: muat };
+  return { data, galat, memuat, diperbarui, gagalSinkron, muatUlang: muat };
 }

@@ -10,7 +10,7 @@ import type { klasemen } from "@/lib/layanan";
 import { formatNilai } from "@/lib/utils";
 import { Badge } from "../ui/badge";
 import { LeaderboardCard } from "../ui/leaderboard-card";
-import { Kosong, KepalaHalaman, Memuat, PesanGalat } from "../status";
+import { Kosong, KepalaHalaman, Memuat, PesanGalat, StatusPembaruan } from "../status";
 import { useApi } from "../use-api";
 
 type Data = NonNullable<Awaited<ReturnType<typeof klasemen>>>;
@@ -21,7 +21,7 @@ export function HalamanKlasemen() {
   const [nilai, setNilai] = React.useState("");
   const [periode, setPeriode] = React.useState("");
   const q = new URLSearchParams({ cakupan, ...(nilai ? { nilai } : {}), ...(periode ? { periode } : {}) });
-  const { data, galat, memuat, diperbarui, muatUlang } = useApi<Data & { kosong?: true }>(`/api/v1/klasemen?${q}`, { intervalMs: SELANG });
+  const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<Data & { kosong?: true }>(`/api/v1/klasemen?${q}`, { intervalMs: SELANG });
   const [umumkan, setUmumkan] = React.useState("");
   const posisiLama = React.useRef<number | null>(null);
 
@@ -45,6 +45,7 @@ export function HalamanKlasemen() {
         judul="Klasemen akademik"
         deskripsi={siswa ? "Posisimu dibandingkan teman sekelas. Hanya podium tiga besar dan posisimu sendiri yang ditampilkan." : "Peringkat dihitung di server dari nilai akhir final. Tidak untuk diumumkan sebelum kebijakan disetujui sekolah."}
       />
+      <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
       <p className="sr-only" aria-live="polite">{umumkan}</p>
 
       {!siswa ? (

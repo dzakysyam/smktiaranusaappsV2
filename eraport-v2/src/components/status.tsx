@@ -91,3 +91,47 @@ export function Bilah({ persen, label }: { persen: number; label: string }) {
     </div>
   );
 }
+
+export function StatusPembaruan({
+  diperbarui,
+  gagalSinkron,
+  intervalDetik = 15,
+  onMuatUlang,
+}: {
+  diperbarui: Date | null;
+  gagalSinkron: boolean;
+  intervalDetik?: number;
+  onMuatUlang: () => void;
+}) {
+  const jam = diperbarui
+    ? diperbarui.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" })
+    : "–";
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-zinc-50 px-3 py-2 text-xs text-muted-foreground">
+      <span>
+        Pembaruan otomatis tiap {intervalDetik} detik saat tab aktif (ETag). Terakhir diperiksa:{" "}
+        <span className="font-medium text-foreground tabular-nums">{jam}</span>
+      </span>
+      {gagalSinkron ? (
+        <span role="status" className="flex items-center gap-2 text-amber-800">
+          <span>Sinkron otomatis tertunda.</span>
+          <button
+            type="button"
+            onClick={onMuatUlang}
+            className="min-h-8 rounded-md border border-amber-300 bg-white px-2.5 font-semibold text-amber-900 hover:bg-amber-50"
+          >
+            Muat ulang
+          </button>
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={onMuatUlang}
+          className="min-h-8 rounded-md border bg-white px-2.5 font-semibold text-foreground hover:bg-zinc-100"
+        >
+          Segarkan
+        </button>
+      )}
+    </div>
+  );
+}

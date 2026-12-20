@@ -4,12 +4,15 @@
 import * as React from "react";
 import {
   ArrowLeft,
+  Bell,
   CalendarDays,
   ClipboardCheck,
+  FileSpreadsheet,
   FileWarning,
   LayoutDashboard,
   ListChecks,
   Menu,
+  MessageSquareText,
   PencilLine,
   SlidersHorizontal,
   TriangleAlert,
@@ -20,6 +23,8 @@ import {
 import type { Izin } from "@/domain/akses";
 import { cn } from "@/lib/utils";
 import { Dock, DockIcon, DockSeparator } from "./ui/dock";
+import StickerPeel from "./ui/sticker-peel";
+import { NotifikasiBell } from "./notifikasi-panel";
 import { AccountMenu, useProfileShell } from "./profile-menu";
 import { Ditolak, Memuat, PesanGalat } from "./status";
 import { useApi } from "./use-api";
@@ -43,9 +48,17 @@ const GRUP: { judul: string; item: Item[] }[] = [
     item: [
       { href: "/nilai", label: "Input nilai", ikon: PencilLine, bisa: (s) => has(s, "nilai:input") },
       { href: "/rapor", label: "Kesiapan rapor", ikon: ClipboardCheck, bisa: (s) => has(s, "rapor:ajukan") || has(s, "rapor:tinjau") || s.peran === "ADMIN" },
+      { href: "/leger", label: "Leger nilai", ikon: FileSpreadsheet, bisa: (s) => has(s, "leger:lihat") },
       { href: "/bawah-ambang", label: "Di bawah kriteria", ikon: TriangleAlert, bisa: (s) => has(s, "bawah_ambang:lihat") },
       { href: "/ujian", label: "Catatan ujian", ikon: FileWarning, bisa: (s) => has(s, "ujian:lihat") },
       { href: "/tindak-lanjut", label: "Tindak lanjut", ikon: ListChecks, bisa: (s) => has(s, "tindak_lanjut:lihat") },
+    ],
+  },
+  {
+    judul: "Komunikasi",
+    item: [
+      { href: "/feedback", label: "Feedback", ikon: MessageSquareText, bisa: (s) => has(s, "feedback:lihat") },
+      { href: "/notifikasi", label: "Notifikasi", ikon: Bell, bisa: (s) => has(s, "notifikasi:lihat") },
     ],
   },
   {
@@ -183,8 +196,17 @@ function NavBawah({ sesi, path, onLainnya, lainnyaTerbuka }: { sesi: Sesi; path:
 function Merek() {
   return (
     <a href="/dasbor" className="flex items-center gap-2.5">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo-tiara-nusa.jpg" alt="" width={32} height={32} className="size-8 rounded-lg object-cover" />
+      <span className="relative block size-9 shrink-0">
+        <StickerPeel
+          imageSrc="/logo-tiara-nusa-sticker.png"
+          width={36}
+          finish="gloss"
+          peelBackHoverPct={20}
+          peelBackActivePct={34}
+          draggable={false}
+          intro={false}
+        />
+      </span>
       <span className="leading-tight">
         <span className="block text-[15px] font-bold tracking-tight">eRapor</span>
         <span className="block text-[11px] text-muted-foreground">SMK Tiara Nusa One</span>
@@ -218,9 +240,12 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
         <KakiMenu />
       </aside>
 
-      <div className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur lg:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/95 px-4 py-2.5 backdrop-blur lg:hidden">
         <Merek />
-        <AkunPojok sesi={sesi} />
+        <div className="flex items-center gap-2">
+          <NotifikasiBell />
+          <AkunPojok sesi={sesi} />
+        </div>
       </div>
       {laci ? (
         <div className="fixed inset-0 z-40 lg:hidden">
@@ -239,7 +264,8 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
       ) : null}
 
       <div className="min-w-0">
-      <header className="sticky top-0 z-20 hidden h-16 items-center justify-end border-b bg-background/90 px-8 backdrop-blur lg:flex">
+      <header className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-3 border-b bg-background/90 px-8 backdrop-blur lg:flex">
+        <NotifikasiBell />
         <AkunPojok sesi={sesi} />
       </header>
       <main id="isi" className="min-w-0 px-4 pt-5 pb-32 sm:px-6 lg:px-8 lg:py-7">

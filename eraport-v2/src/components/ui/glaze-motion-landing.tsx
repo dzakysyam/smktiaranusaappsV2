@@ -12,6 +12,7 @@
  * bila WebGL/paket gagal atau pengguna memilih kurangi gerak, tampil versi statis dan CTA tetap berfungsi.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import StickerPeel from "./sticker-peel";
 
 /* ---------------------------------------------------------------- data */
 
@@ -1171,7 +1172,18 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
       <header className={`glaze-header${isCompact ? " is-compact" : ""}`}>
         <div className="glaze-header-pill glaze-header-left" ref={headerLeftRef}>
           <a href="#glaze-hero" onClick={scrollToSection("glaze-hero")} className="glaze-brand-logo" aria-label="eRapor SMK Tiara Nusa One, ke atas">
-            eRapor<span className="glaze-brand-dot" aria-hidden="true" />
+            <span className="glaze-brand-sticker">
+              <StickerPeel
+                imageSrc="/logo-tiara-nusa-sticker.png"
+                width={36}
+                finish="gloss"
+                peelBackHoverPct={22}
+                peelBackActivePct={36}
+                draggable={false}
+                intro={false}
+              />
+            </span>
+            <span className="glaze-brand-word">eRapor<span className="glaze-brand-dot" aria-hidden="true" /></span>
           </a>
           <nav className="glaze-header-nav" aria-label="Navigasi halaman">
             <a href="#alur" onClick={scrollToSection("alur")}>Alur</a>

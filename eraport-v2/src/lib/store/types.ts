@@ -1,5 +1,7 @@
+import type { BalasanFeedback, FeedbackUtas, RiwayatFeedback } from "@/domain/feedback";
 import type { Agenda } from "@/domain/kalender";
 import type { Ambang, Nilai, StatusNilai } from "@/domain/nilai";
+import type { Notifikasi } from "@/domain/notifikasi";
 import type { FeedbackRapor, RaporKelas } from "@/domain/rapor";
 import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
@@ -88,4 +90,15 @@ export interface ErapStore {
   daftarRaporKelas(periodeId: string): Promise<RaporKelas[]>;
   simpanRaporKelas(r: RaporKelas, feedback: FeedbackRapor): Promise<void>;
   daftarFeedbackRapor(periodeId: string): Promise<FeedbackRapor[]>;
+
+  daftarFeedback(periodeId: string): Promise<FeedbackUtas[]>;
+  ambilFeedback(id: string): Promise<FeedbackUtas | null>;
+  simpanFeedback(utas: FeedbackUtas, balasan: BalasanFeedback, riwayat: RiwayatFeedback): Promise<void>;
+  tambahBalasanFeedback(utas: FeedbackUtas, balasan: BalasanFeedback | null, riwayat: RiwayatFeedback): Promise<void>;
+  daftarBalasanFeedback(feedbackId: string): Promise<BalasanFeedback[]>;
+  riwayatFeedback(feedbackId: string): Promise<RiwayatFeedback[]>;
+
+  daftarNotifikasi(): Promise<Notifikasi[]>;
+  tambahNotifikasi(items: readonly Notifikasi[]): Promise<number>;
+  tandaiNotifikasiDibaca(ids: readonly string[], pada: string): Promise<number>;
 }

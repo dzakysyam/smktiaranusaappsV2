@@ -6,7 +6,7 @@ import { LABEL_STATUS_RAPOR, type AksiRapor, type StatusRapor } from "@/domain/r
 import type { daftarRaporKelas } from "@/lib/layanan";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
-import { Bilah, KepalaHalaman, Kosong, Memuat, PesanGalat } from "../status";
+import { Bilah, KepalaHalaman, Kosong, Memuat, PesanGalat, StatusPembaruan } from "../status";
 import { GalatApi, panggil, useApi } from "../use-api";
 
 type Data = Awaited<ReturnType<typeof daftarRaporKelas>>;
@@ -107,22 +107,31 @@ function KartuKelas({ k, wali, kepsek, onSelesai }: { k: Kelas; wali: boolean; k
 }
 
 export function HalamanRapor() {
-  const { data, galat, memuat, muatUlang } = useApi<Data>("/api/v1/rapor");
+  const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<Data>("/api/v1/rapor", { intervalMs: 15_000 });
   const sesi = useApi<Sesi>("/api/v1/sesi");
   if (galat) return <PesanGalat galat={galat} coba={() => void muatUlang()} />;
   if (memuat || !data || !sesi.data) return <Memuat />;
   const wali = sesi.data.izin.includes("rapor:ajukan");
   const kepsek = sesi.data.izin.includes("rapor:tinjau");
+  const bisaLeger = sesi.data.izin.includes("leger:lihat");
   const urut = kepsek ? [...data.kelas].sort((a, b) => Number(b.status === "DIAJUKAN") - Number(a.status === "DIAJUKAN")) : data.kelas;
   return (
     <>
       <KepalaHalaman
         judul={kepsek ? "Tinjauan rapor kelas" : "Kesiapan rapor"}
         deskripsi="Alur: guru menetapkan nilai final → wali kelas mengajukan → Kepala Sekolah meminta revisi atau menyetujui → wali kelas menerbitkan untuk siswa."
+        aksi={
+          bisaLeger ? (
+            <a href="/leger" className="inline-flex min-h-10 items-center rounded-lg border bg-card px-3 text-sm font-semibold hover:bg-zinc-100">
+              Buka leger & cetak draf
+            </a>
+          ) : undefined
+        }
       />
+      <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
       {urut.length === 0 ? <Kosong judul="Belum ada kelas untuk ditampilkan" /> : (
         <ul className="grid gap-4 grid-cols-1 xl:grid-cols-2">
-          {urut.map((k) => <KartuKelas key={k.kelasId} k={k} wali={wali} kepsek={kepsek} onSelesai={() => void muatUlang()} />)}
+          {urut.map((k) => <KartuKelas key={k.kelasId} k={k} wali={wali} kepsek={kepsek} onSelesai={() => void muatUlang(false)} />)}
         </ul>
       )}
     </>

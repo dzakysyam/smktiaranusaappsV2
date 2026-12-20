@@ -322,3 +322,99 @@ model ProfilePhoto {
 
   @@map("profile_photo")
 }
+
+enum StatusFeedback {
+  BARU
+  DIBALAS
+  PERLU_TINDAK_LANJUT
+  SELESAI
+}
+
+enum KategoriFeedback {
+  PROSES_RAPOR
+  KENDALA_AKADEMIK
+  PERTANYAAN
+  ARAHAN
+}
+
+enum JenisNotifikasi {
+  FEEDBACK_BARU
+  FEEDBACK_BALASAN
+  RAPOR_DIAJUKAN
+  RAPOR_REVISI
+  RAPOR_DISETUJUI
+  RAPOR_TERBIT
+  TINDAK_LANJUT_DITUGASKAN
+  TINDAK_LANJUT_DIPERBARUI
+}
+
+/// Utas feedback dua arah Guru/Wali Kelas <-> Kepala Sekolah (terkunci CR-003 untuk Kepala Sekolah).
+model FeedbackUtas {
+  id             String           @id
+  periodeId      String           @map("periode_id")
+  kelasId        String?          @map("kelas_id")
+  mapelId        String?          @map("mapel_id")
+  kategori       KategoriFeedback
+  subjek         String
+  pengirimSub    String           @map("pengirim_sub")
+  pengirimNama   String           @map("pengirim_nama")
+  pengirimPeran  String           @map("pengirim_peran")
+  pengirimGuruId String?          @map("pengirim_guru_id")
+  penerimaPeran  String           @map("penerima_peran")
+  penerimaGuruId String?          @map("penerima_guru_id")
+  status         StatusFeedback   @default(BARU)
+  dibuatPada     DateTime         @map("dibuat_pada")
+  diperbaruiPada DateTime         @map("diperbarui_pada")
+
+  @@index([periodeId, diperbaruiPada])
+  @@map("feedback_utas")
+}
+
+model BalasanFeedback {
+  id         String   @id
+  feedbackId String   @map("feedback_id")
+  isi        String
+  olehSub    String   @map("oleh_sub")
+  olehNama   String   @map("oleh_nama")
+  olehPeran  String   @map("oleh_peran")
+  pada       DateTime
+
+  @@index([feedbackId, pada])
+  @@map("balasan_feedback")
+}
+
+model RiwayatFeedback {
+  id         String          @id
+  feedbackId String          @map("feedback_id")
+  statusLama StatusFeedback? @map("status_lama")
+  statusBaru StatusFeedback  @map("status_baru")
+  catatan    String?
+  olehSub    String          @map("oleh_sub")
+  olehNama   String          @map("oleh_nama")
+  olehPeran  String          @map("oleh_peran")
+  pada       DateTime
+
+  @@index([feedbackId, pada])
+  @@map("riwayat_feedback")
+}
+
+/// Notifikasi event-driven; `eventKey` unik mencegah duplikasi saat dashboard dibuka/dimuat ulang.
+model Notifikasi {
+  id              String          @id
+  eventKey        String          @unique @map("event_key")
+  penerimaSub     String?         @map("penerima_sub")
+  penerimaGuruId  String?         @map("penerima_guru_id")
+  penerimaPeran   String?         @map("penerima_peran")
+  penerimaSiswaId String?         @map("penerima_siswa_id")
+  jenis           JenisNotifikasi
+  judul           String
+  ringkasan       String
+  tautan          String
+  dibacaPada      DateTime?       @map("dibaca_pada")
+  dibuatPada      DateTime        @map("dibuat_pada")
+
+  @@index([penerimaGuruId, dibacaPada])
+  @@index([penerimaSiswaId, dibacaPada])
+  @@index([penerimaPeran, dibacaPada])
+  @@map("notifikasi")
+}

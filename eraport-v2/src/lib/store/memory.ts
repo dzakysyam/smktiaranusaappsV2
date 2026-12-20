@@ -1,5 +1,7 @@
+import type { BalasanFeedback, FeedbackUtas, RiwayatFeedback } from "@/domain/feedback";
 import type { Agenda } from "@/domain/kalender";
 import { kunciNilai, type Ambang, type Nilai } from "@/domain/nilai";
+import type { Notifikasi } from "@/domain/notifikasi";
 import type { FeedbackRapor, RaporKelas } from "@/domain/rapor";
 import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
@@ -45,6 +47,11 @@ export class MemoryStore implements ErapStore {
   private agenda: Agenda[];
   private rapor = new Map<string, RaporKelas>();
   private feedback: FeedbackRapor[] = [];
+  private feedbackUtas = new Map<string, FeedbackUtas>();
+  private balasanFb: BalasanFeedback[] = [];
+  private riwayatFb: RiwayatFeedback[] = [];
+  private notifikasi = new Map<string, Notifikasi>();
+  private eventKeys = new Set<string>();
 
   constructor(awal: DataAwal = {}) {
     this.periode = [...(awal.periode ?? [])];
@@ -182,5 +189,58 @@ export class MemoryStore implements ErapStore {
   }
   async daftarFeedbackRapor(periodeId: string) {
     return this.feedback.filter((f) => f.periodeId === periodeId);
+  }
+
+  async daftarFeedback(periodeId: string) {
+    return [...this.feedbackUtas.values()]
+      .filter((f) => f.periodeId === periodeId)
+      .sort((a, b) => b.diperbaruiPada.localeCompare(a.diperbaruiPada));
+  }
+  async ambilFeedback(id: string) {
+    return this.feedbackUtas.get(id) ?? null;
+  }
+  async simpanFeedback(utas: FeedbackUtas, balasan: BalasanFeedback, riwayat: RiwayatFeedback) {
+    this.feedbackUtas.set(utas.id, utas);
+    this.balasanFb.push(balasan);
+    this.riwayatFb.push(riwayat);
+    this.tulis();
+  }
+  async tambahBalasanFeedback(utas: FeedbackUtas, balasan: BalasanFeedback | null, riwayat: RiwayatFeedback) {
+    this.feedbackUtas.set(utas.id, utas);
+    if (balasan) this.balasanFb.push(balasan);
+    this.riwayatFb.push(riwayat);
+    this.tulis();
+  }
+  async daftarBalasanFeedback(feedbackId: string) {
+    return this.balasanFb.filter((b) => b.feedbackId === feedbackId).sort((a, b) => a.pada.localeCompare(b.pada));
+  }
+  async riwayatFeedback(feedbackId: string) {
+    return this.riwayatFb.filter((r) => r.feedbackId === feedbackId).sort((a, b) => a.pada.localeCompare(b.pada));
+  }
+
+  async daftarNotifikasi() {
+    return [...this.notifikasi.values()].sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada));
+  }
+  async tambahNotifikasi(items: readonly Notifikasi[]) {
+    let masuk = 0;
+    for (const item of items) {
+      if (this.eventKeys.has(item.eventKey)) continue;
+      this.eventKeys.add(item.eventKey);
+      this.notifikasi.set(item.id, item);
+      masuk++;
+    }
+    if (masuk) this.tulis();
+    return masuk;
+  }
+  async tandaiNotifikasiDibaca(ids: readonly string[], pada: string) {
+    let berubah = 0;
+    for (const id of ids) {
+      const n = this.notifikasi.get(id);
+      if (!n || n.dibacaPada !== null) continue;
+      this.notifikasi.set(id, { ...n, dibacaPada: pada });
+      berubah++;
+    }
+    if (berubah) this.tulis();
+    return berubah;
   }
 }

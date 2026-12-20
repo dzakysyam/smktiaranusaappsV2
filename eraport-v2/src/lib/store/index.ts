@@ -24,7 +24,7 @@ export async function ambilStore(): Promise<ErapStore> {
     globalThis.__erapStore = new PrismaStore(new PrismaClient());
     return globalThis.__erapStore;
   }
-  if (process.env.NODE_ENV === "production") throw new StoreBelumSiap();
+  if (process.env.NODE_ENV === "production" && process.env.ERAPORT_PREVIEW_STORE !== "memory") throw new StoreBelumSiap();
   // Pengembangan tanpa DB: store kosong (tanpa data contoh), semua halaman tampil kondisi kosong.
   globalThis.__erapStore = new MemoryStore({});
   return globalThis.__erapStore;

@@ -4,8 +4,11 @@
  */
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
+import type { Peran } from "@/domain/akses";
+import type { BalasanFeedback, FeedbackUtas, RiwayatFeedback } from "@/domain/feedback";
 import type { Agenda } from "@/domain/kalender";
 import type { Ambang, Nilai } from "@/domain/nilai";
+import type { Notifikasi } from "@/domain/notifikasi";
 import type { FeedbackRapor, RaporKelas } from "@/domain/rapor";
 import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
@@ -176,5 +179,103 @@ export class PrismaStore implements ErapStore {
   }
   async daftarFeedbackRapor(periodeId: string): Promise<FeedbackRapor[]> {
     return (await this.db.feedbackRapor.findMany({ where: { periodeId }, orderBy: { pada: "asc" } })).map((f) => ({ ...f, pada: iso(f.pada) }));
+  }
+
+  private fb(u: {
+    id: string; periodeId: string; kelasId: string | null; mapelId: string | null;
+    kategori: FeedbackUtas["kategori"]; subjek: string; pengirimSub: string; pengirimNama: string;
+    pengirimPeran: string; pengirimGuruId: string | null; penerimaPeran: string; penerimaGuruId: string | null;
+    status: FeedbackUtas["status"]; dibuatPada: Date; diperbaruiPada: Date;
+  }): FeedbackUtas {
+    return {
+      id: u.id,
+      periodeId: u.periodeId,
+      kelasId: u.kelasId,
+      mapelId: u.mapelId,
+      kategori: u.kategori,
+      subjek: u.subjek,
+      pengirimSub: u.pengirimSub,
+      pengirimNama: u.pengirimNama,
+      pengirimPeran: u.pengirimPeran as Peran,
+      pengirimGuruId: u.pengirimGuruId,
+      penerimaPeran: (u.penerimaPeran === "KEPALA_SEKOLAH" ? "KEPALA_SEKOLAH" : "GURU"),
+      penerimaGuruId: u.penerimaGuruId,
+      status: u.status,
+      dibuatPada: iso(u.dibuatPada),
+      diperbaruiPada: iso(u.diperbaruiPada),
+    };
+  }
+  async daftarFeedback(periodeId: string): Promise<FeedbackUtas[]> {
+    return (await this.db.feedbackUtas.findMany({ where: { periodeId }, orderBy: { diperbaruiPada: "desc" } })).map((u) => this.fb(u));
+  }
+  async ambilFeedback(id: string): Promise<FeedbackUtas | null> {
+    const u = await this.db.feedbackUtas.findUnique({ where: { id } });
+    return u ? this.fb(u) : null;
+  }
+  async simpanFeedback(utas: FeedbackUtas, balasan: BalasanFeedback, riwayat: RiwayatFeedback) {
+    await this.db.$transaction(async (tx) => {
+      await tx.feedbackUtas.create({
+        data: { ...utas, dibuatPada: new Date(utas.dibuatPada), diperbaruiPada: new Date(utas.diperbaruiPada) },
+      });
+      await tx.balasanFeedback.create({ data: { ...balasan, pada: new Date(balasan.pada) } });
+      await tx.riwayatFeedback.create({ data: { ...riwayat, pada: new Date(riwayat.pada) } });
+      await this.naikkanVersi(tx);
+    });
+  }
+  async tambahBalasanFeedback(utas: FeedbackUtas, balasan: BalasanFeedback | null, riwayat: RiwayatFeedback) {
+    await this.db.$transaction(async (tx) => {
+      await tx.feedbackUtas.update({
+        where: { id: utas.id },
+        data: { status: utas.status, diperbaruiPada: new Date(utas.diperbaruiPada) },
+      });
+      if (balasan) await tx.balasanFeedback.create({ data: { ...balasan, pada: new Date(balasan.pada) } });
+      await tx.riwayatFeedback.create({ data: { ...riwayat, pada: new Date(riwayat.pada) } });
+      await this.naikkanVersi(tx);
+    });
+  }
+  async daftarBalasanFeedback(feedbackId: string): Promise<BalasanFeedback[]> {
+    return (await this.db.balasanFeedback.findMany({ where: { feedbackId }, orderBy: { pada: "asc" } })).map((b) => ({
+      ...b,
+      olehPeran: b.olehPeran as Peran,
+      pada: iso(b.pada),
+    }));
+  }
+  async riwayatFeedback(feedbackId: string): Promise<RiwayatFeedback[]> {
+    return (await this.db.riwayatFeedback.findMany({ where: { feedbackId }, orderBy: { pada: "asc" } })).map((r) => ({
+      ...r,
+      olehPeran: r.olehPeran as Peran,
+      pada: iso(r.pada),
+    }));
+  }
+
+  async daftarNotifikasi(): Promise<Notifikasi[]> {
+    return (await this.db.notifikasi.findMany({ orderBy: { dibuatPada: "desc" }, take: 500 })).map((n) => ({
+      ...n,
+      penerimaPeran: (n.penerimaPeran as Peran | null) ?? null,
+      dibacaPada: n.dibacaPada ? iso(n.dibacaPada) : null,
+      dibuatPada: iso(n.dibuatPada),
+    }));
+  }
+  async tambahNotifikasi(items: readonly Notifikasi[]): Promise<number> {
+    if (!items.length) return 0;
+    const res = await this.db.notifikasi.createMany({
+      data: items.map((n) => ({
+        ...n,
+        dibacaPada: n.dibacaPada ? new Date(n.dibacaPada) : null,
+        dibuatPada: new Date(n.dibuatPada),
+      })),
+      skipDuplicates: true,
+    });
+    if (res.count > 0) await this.naikkanVersi();
+    return res.count;
+  }
+  async tandaiNotifikasiDibaca(ids: readonly string[], pada: string): Promise<number> {
+    if (!ids.length) return 0;
+    const res = await this.db.notifikasi.updateMany({
+      where: { id: { in: [...ids] }, dibacaPada: null },
+      data: { dibacaPada: new Date(pada) },
+    });
+    if (res.count > 0) await this.naikkanVersi();
+    return res.count;
   }
 }

@@ -6,6 +6,7 @@ import { aktorDariRequest } from "@/lib/api";
 const SEMUA: readonly Izin[] = [
   "dasbor", "kelengkapan:lihat", "bawah_ambang:lihat", "ujian:lihat", "ujian:catat", "tindak_lanjut:lihat", "tindak_lanjut:buat",
   "nilai:input", "rapor:ajukan", "rapor:tinjau", "klasemen:lihat", "kalender:lihat", "ambang:atur", "nilai_saya:lihat",
+  "feedback:lihat", "feedback:kirim", "feedback:kelola", "notifikasi:lihat", "leger:lihat", "rapor:cetak",
 ];
 
 /** Identitas untuk kerangka halaman (menu sesuai izin). Backend tetap memeriksa ulang setiap rute. */

@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import type { AksiRapor } from "@/domain/rapor";
-import { aktorDariRequest, bacaJson, galat, str, tanganiGalat } from "@/lib/api";
+import { aktorDariRequest, bacaJson, galat, responDenganEtag, str, tanganiGalat } from "@/lib/api";
 import { aksiRapor, daftarRaporKelas } from "@/lib/layanan";
 
 const AKSI: readonly AksiRapor[] = ["AJUKAN", "MINTA_REVISI", "SETUJUI", "TERBITKAN"];
@@ -10,7 +10,8 @@ export async function GET(req: NextRequest) {
   const h = await aktorDariRequest(req);
   if (!h.ok) return h.res;
   try {
-    return NextResponse.json(await daftarRaporKelas(h.store, h.aktor));
+    const hasil = await daftarRaporKelas(h.store, h.aktor);
+    return responDenganEtag(req, `rapor-${hasil.versi}-${h.aktor.sub}-${h.aktor.peran}`, hasil);
   } catch (e) {
     return tanganiGalat(e);
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { LABEL_STATUS_FEEDBACK } from "@/domain/feedback";
 import { formatJam } from "@/domain/kalender";
 import { LABEL_STATUS_RAPOR, type StatusRapor } from "@/domain/rapor";
 import { LABEL_STATUS_TL } from "@/domain/tindak-lanjut";
@@ -8,7 +9,7 @@ import type { ringkasanDasbor } from "@/lib/layanan";
 import { formatNilai } from "@/lib/utils";
 import { Badge } from "../ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
-import { Angka, Bilah, KepalaHalaman, Kosong, Memuat, PesanGalat } from "../status";
+import { Angka, Bilah, KepalaHalaman, Kosong, Memuat, PesanGalat, StatusPembaruan } from "../status";
 import { useApi } from "../use-api";
 
 type Ringkasan = Awaited<ReturnType<typeof ringkasanDasbor>>;
@@ -233,21 +234,64 @@ function Guru({ r }: { r: Dengan<"mengajar"> }) {
   );
 }
 
+function FeedbackRingkas({ r }: { r: Ringkasan }) {
+  if (!("feedbackTerbaru" in r) || !r.feedbackTerbaru) return null;
+  if (r.peran !== "GURU" && r.peran !== "KEPALA_SEKOLAH") return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Feedback terbaru</CardTitle>
+        <a href="/feedback" className="inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Buka feedback</a>
+      </CardHeader>
+      <CardContent>
+        {r.feedbackTerbaru.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Belum ada utas feedback pada periode ini.</p>
+        ) : (
+          <ul className="divide-y">
+            {r.feedbackTerbaru.map((f) => (
+              <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <a href="/feedback" className="min-w-0 text-sm">
+                  <span className="font-semibold">{f.subjek}</span>{" "}
+                  <span className="text-muted-foreground">· {f.pengirimNama}{f.kelas ? ` · ${f.kelas}` : ""}</span>
+                </a>
+                <Badge>{LABEL_STATUS_FEEDBACK[f.status]}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function HalamanDasbor() {
-  const { data, galat, memuat, muatUlang } = useApi<Ringkasan>("/api/v1/ringkasan", { intervalMs: 60_000 });
+  const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<Ringkasan>("/api/v1/ringkasan", { intervalMs: 15_000 });
   if (galat) return <PesanGalat galat={galat} coba={() => void muatUlang()} />;
   if (memuat || !data) return <Memuat />;
   if (!data.periode) {
     return (
       <>
         <KepalaHalaman judul="Dasbor akademik" />
+        <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
         <Kosong judul="Periode aktif belum ditetapkan">Operator perlu mengimpor data dan menandai satu periode sebagai aktif.</Kosong>
       </>
     );
   }
+  const notifCount = "notifikasiBelumDibaca" in data ? data.notifikasiBelumDibaca : 0;
+  const cakupan = "cakupanLabel" in data ? data.cakupanLabel : "-";
   return (
     <>
-      <KepalaHalaman judul="Dasbor akademik" deskripsi={`${data.periode.label} · diperbarui ${formatJam(data.diperbarui)}`} />
+      <KepalaHalaman
+        judul="Dasbor akademik"
+        deskripsi={`${data.periode.label} · Cakupan: ${cakupan} · diperbarui ${formatJam(data.diperbarui)}`}
+      />
+      <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
+      {notifCount > 0 ? (
+        <p className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+          Anda memiliki <strong>{notifCount}</strong> notifikasi belum dibaca.{" "}
+          <a href="/notifikasi" className="font-semibold underline underline-offset-4">Lihat notifikasi</a>
+        </p>
+      ) : null}
       {"capaian" in data ? <Pimpinan r={data} /> : "mengajar" in data ? <Guru r={data} /> : (
         <div className="space-y-5">
           <KartuRingkas r={data} />
@@ -255,6 +299,9 @@ export function HalamanDasbor() {
           <TindakLanjutTerbaru r={data} />
         </div>
       )}
+      <div className="mt-5">
+        <FeedbackRingkas r={data} />
+      </div>
     </>
   );
 }

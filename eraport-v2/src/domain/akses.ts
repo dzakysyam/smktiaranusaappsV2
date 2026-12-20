@@ -75,7 +75,13 @@ export type Izin =
   | "klasemen:lihat"
   | "kalender:lihat"
   | "ambang:atur"
-  | "nilai_saya:lihat";
+  | "nilai_saya:lihat"
+  | "feedback:lihat"
+  | "feedback:kirim"
+  | "feedback:kelola"
+  | "notifikasi:lihat"
+  | "leger:lihat"
+  | "rapor:cetak";
 
 export function adalahWali(a: Aktor): boolean {
   return a.peran === "GURU" && a.kelasWali.length > 0;
@@ -108,6 +114,17 @@ export function punyaIzin(a: Aktor, izin: Izin): boolean {
       return a.peran === "ADMIN";
     case "nilai_saya:lihat":
       return a.peran === "SISWA" && a.siswaId !== null;
+    case "feedback:lihat":
+    case "feedback:kirim":
+      return a.peran === "KEPALA_SEKOLAH" || a.peran === "GURU";
+    case "feedback:kelola":
+      return a.peran === "KEPALA_SEKOLAH";
+    case "notifikasi:lihat":
+      return true;
+    case "leger:lihat":
+      return a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a);
+    case "rapor:cetak":
+      return a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a) || (a.peran === "SISWA" && a.siswaId !== null);
   }
 }
 

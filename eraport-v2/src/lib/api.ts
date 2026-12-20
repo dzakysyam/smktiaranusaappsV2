@@ -53,3 +53,13 @@ export async function bacaJson(req: NextRequest): Promise<Record<string, unknown
 }
 
 export const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+/** Respons JSON dengan ETag + 304 Not Modified untuk polling realtime ringan. */
+export function responDenganEtag(req: NextRequest, tag: string, payload: unknown): NextResponse {
+  const etag = `"${tag}"`;
+  const headers = { etag, "cache-control": "private, no-cache" };
+  if (req.headers.get("if-none-match") === etag) {
+    return new NextResponse(null, { status: 304, headers });
+  }
+  return NextResponse.json(payload, { headers });
+}
