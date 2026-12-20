@@ -12,6 +12,8 @@
  * bila WebGL/paket gagal atau pengguna memilih kurangi gerak, tampil versi statis dan CTA tetap berfungsi.
  */
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { HelpCircle, Home, Layers, ListChecks, LogIn } from "lucide-react";
+import { FloatingDockNav } from "./floating-dock-navigation";
 import StickerPeel from "./sticker-peel";
 
 /* ---------------------------------------------------------------- data */
@@ -1297,6 +1299,16 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
         </section>
         {children}
       </main>
+      <FloatingDockNav
+        ariaLabel="Navigasi cepat eRapor"
+        items={[
+          { label: "Beranda", href: "#glaze-hero", active: true, icon: <Home size={20} />, onClick: scrollToSection("glaze-hero") },
+          { label: "Alur", href: "#alur", icon: <ListChecks size={20} />, onClick: scrollToSection("alur") },
+          { label: "Fitur", href: "#fitur", icon: <Layers size={20} />, onClick: scrollToSection("fitur") },
+          { label: "Tanya jawab", href: "#faq", icon: <HelpCircle size={20} />, onClick: scrollToSection("faq") },
+          { label: "Masuk SSO", href: hrefMasuk, icon: <LogIn size={20} /> },
+        ]}
+      />
     </div>
   );
 }
