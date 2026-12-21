@@ -42,10 +42,13 @@ const sesi = (peran: string, extra: Record<string, string> = {}) =>
   `${SESSION_COOKIE_NAME}=${createSessionCookieValue({ sub: `sub-${peran}-${extra.nip ?? extra.nis ?? "x"}`, nama: `Uji ${peran}`, peran: peran as never, ...extra })}`;
 
 describe("Feedback dua arah Guru/Wali <-> Kepala Sekolah", () => {
-  it("Kepala Sekolah ditolak sebelum CR-003 diaktifkan", async () => {
+  it("Kepala Sekolah diizinkan monitoring feedback tanpa CR-003 penuh; Admin tetap ditolak ringkasan sebelum CR-003", async () => {
     const { GET } = await import("../src/app/api/v1/feedback/route");
+    const { GET: getRingkasan } = await import("../src/app/api/v1/ringkasan/route");
     const r = await GET(req("/api/v1/feedback", { cookie: sesi("KEPALA_SEKOLAH") }));
-    assert.equal(r.status, 403);
+    assert.equal(r.status, 200);
+    const adminRes = await getRingkasan(req("/api/v1/ringkasan", { cookie: sesi("ADMIN") }));
+    assert.equal(adminRes.status, 403);
   });
 
   it("Guru dapat mengirim feedback; BK dan Siswa ditolak; Guru lain tidak melihat utas luar cakupan", async () => {
@@ -91,8 +94,7 @@ describe("Feedback dua arah Guru/Wali <-> Kepala Sekolah", () => {
     );
     assert.equal(patchGuru2.status, 404);
 
-    // Setelah CR-003 diaktifkan (simulasi uji), Kepala Sekolah dapat membaca, membalas, dan menutup
-    process.env.ERAPORT_CR003_DISETUJUI = "1";
+    // Kepala Sekolah dapat membaca, membalas, dan menutup tanpa perlu ERAPORT_CR003_DISETUJUI=1
     const kepsek = sesi("KEPALA_SEKOLAH");
     const listKs = await GET(req("/api/v1/feedback", { cookie: kepsek }));
     assert.equal(listKs.status, 200);

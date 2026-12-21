@@ -157,12 +157,13 @@ describe("peran dan izin", () => {
     assert.equal(petakanPeranOidc(["TATA_USAHA", "tu_staff"]), null);
     assert.equal(petakanPeranOidc("GURU"), null);
   });
-  it("hanya GURU/BK boleh masuk sebelum CR-003", () => {
+  it("GURU, BK, dan KEPALA_SEKOLAH boleh masuk sebelum CR-003 penuh; ADMIN dan SISWA ditolak", () => {
     assert.ok(peranBolehMasuk("GURU", false));
     assert.ok(peranBolehMasuk("BK", false));
+    assert.ok(peranBolehMasuk("KEPALA_SEKOLAH", false));
     assert.ok(!peranBolehMasuk("ADMIN", false));
-    assert.ok(!peranBolehMasuk("KEPALA_SEKOLAH", false));
     assert.ok(!peranBolehMasuk("SISWA", false));
+    assert.ok(peranBolehMasuk("ADMIN", true));
     assert.ok(peranBolehMasuk("SISWA", true));
   });
   it("izin per peran", () => {

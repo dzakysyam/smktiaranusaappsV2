@@ -84,8 +84,13 @@ describe("SSO Humanis (client eraport-app)", () => {
     assert.ok(tokenDiminta?.get("code_verifier"));
     assert.equal(tokenDiminta?.get("client_id"), "eraport-app");
   });
-  it("Kepala Sekolah/Admin/Siswa ditolak sebelum CR-003, halaman punya tombol ke Humanis", async () => {
-    for (const role of [["KEPALA_SEKOLAH", "principal"], ["ADMIN"], ["SISWA"]]) {
+  it("Kepala Sekolah masuk SSO untuk monitoring; Admin/Siswa ditolak sebelum CR-003", async () => {
+    const ks = await alurSso(["KEPALA_SEKOLAH", "principal"]);
+    assert.equal(ks.status, 307);
+    assert.equal(ks.headers.get("location"), `${ORIGIN}/dasbor`);
+    assert.match(ks.headers.get("set-cookie") ?? "", /eraport_session=.+HttpOnly/);
+
+    for (const role of [["ADMIN"], ["SISWA"]]) {
       const r = await alurSso(role);
       assert.equal(r.status, 403);
       const html = await r.text();
@@ -135,11 +140,14 @@ describe("API memeriksa akses di backend", () => {
     const dipalsukan = sesi("GURU").replace(/.$/, "A");
     assert.equal((await GET(req("/api/v1/ringkasan", { cookie: dipalsukan }))).status, 401);
   });
-  it("sesi Kepala Sekolah ditolak API sampai CR-003, lalu diizinkan", async () => {
+  it("sesi Kepala Sekolah langsung diizinkan API; Admin ditolak sampai CR-003, lalu diizinkan", async () => {
     const { GET } = await import("../src/app/api/v1/ringkasan/route");
-    assert.equal((await GET(req("/api/v1/ringkasan", { cookie: sesi("KEPALA_SEKOLAH") }))).status, 403);
+    const ks = await GET(req("/api/v1/ringkasan", { cookie: sesi("KEPALA_SEKOLAH") }));
+    assert.equal(ks.status, 200);
+    assert.ok("capaian" in (await ks.json()));
+    assert.equal((await GET(req("/api/v1/ringkasan", { cookie: sesi("ADMIN") }))).status, 403);
     process.env.ERAPORT_CR003_DISETUJUI = "1";
-    const r = await GET(req("/api/v1/ringkasan", { cookie: sesi("KEPALA_SEKOLAH") }));
+    const r = await GET(req("/api/v1/ringkasan", { cookie: sesi("ADMIN") }));
     assert.equal(r.status, 200);
     assert.ok("capaian" in (await r.json()));
   });

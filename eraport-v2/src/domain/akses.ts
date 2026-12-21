@@ -2,10 +2,10 @@
  * Peran dan izin eRapor. Sumber role: Humanis Insight
  * (backend/src/domain/identity/role.ts dan module-access-matrix.ts).
  *
- * Matriks Humanis per 19 Des 2026: modul ERAPORT hanya untuk GURU dan BK.
- * Humanis menulis tegas "Eraport sengaja tidak ada pada Kepala Sekolah dan Admin".
- * Halaman Admin, Kepala Sekolah, dan Siswa tetap dibangun, tetapi login mereka ditolak
- * sampai CR-003 disetujui (ERAPORT_CR003_DISETUJUI=1 dan matriks Humanis diubah).
+ * Matriks Humanis per 20 Des 2026: modul ERAPORT untuk GURU, BK, dan KEPALA_SEKOLAH
+ * (akses monitoring Kepala Sekolah disetujui parsial dari CR-003).
+ * Halaman Admin dan Siswa tetap dibangun, tetapi login mereka ditolak
+ * sampai CR-003 penuh disetujui (ERAPORT_CR003_DISETUJUI=1 dan matriks Humanis diubah).
  *
  * "Wali kelas" bukan role Humanis. Wali kelas = GURU yang ditugaskan ke kelas pada periode aktif
  * (tabel penugasan wali di database eRapor). Tidak ada role baru.
@@ -15,9 +15,9 @@ export const PERAN = ["KEPALA_SEKOLAH", "ADMIN", "BK", "GURU", "SISWA"] as const
 export type Peran = (typeof PERAN)[number];
 
 /** Sama dengan MODULE_ACCESS_MATRIX[*] yang memuat 'ERAPORT' di Humanis. */
-export const PERAN_MATRIKS_HUMANIS: readonly Peran[] = ["GURU", "BK"];
+export const PERAN_MATRIKS_HUMANIS: readonly Peran[] = ["GURU", "BK", "KEPALA_SEKOLAH"];
 /** Menunggu CR-003. */
-export const PERAN_MENUNGGU_CR003: readonly Peran[] = ["ADMIN", "KEPALA_SEKOLAH", "SISWA"];
+export const PERAN_MENUNGGU_CR003: readonly Peran[] = ["ADMIN", "SISWA"];
 
 export const LABEL_PERAN: Readonly<Record<Peran, string>> = {
   KEPALA_SEKOLAH: "Kepala Sekolah",

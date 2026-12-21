@@ -1,32 +1,34 @@
 # CR-003 — Akses modul eRapor untuk Admin, Kepala Sekolah, dan Siswa
 
-Status: **DIAJUKAN, belum disetujui sekolah.** Belum ada perubahan di repo Humanis.
+Status: **DISETUJUI PARSIAL (20 Des 2026).**
+- `KEPALA_SEKOLAH` -> `ERAPORT`: **DISETUJUI** untuk monitoring (diaktifkan pada `Humanis-Insight` dan `eraport-v2`).
+- `ADMIN` dan `SISWA` -> `ERAPORT`: **masih menunggu persetujuan sekolah** (tetap ditutup oleh `ERAPORT_CR003_DISETUJUI`).
 
 ## Kondisi sekarang
 
-`Humanis-Insight-2026-2027/backend/src/domain/identity/module-access-matrix.ts` (disahkan 20 Nov 2026):
-ERAPORT hanya ada pada `BK` dan `GURU`. Komentar di berkas itu meminta Kepala Sekolah dan Admin tidak ditambahkan
-tanpa persetujuan sekolah. `SISWA` saat ini hanya punya `PRESTA` (CR-002).
+`Humanis-Insight/backend/src/domain/identity/module-access-matrix.ts` (diperbarui 20 Des 2026):
+`ERAPORT` tersedia untuk `KEPALA_SEKOLAH` (monitoring), `BK`, dan `GURU`.
+`ADMIN` dan `SISWA` belum ditambahkan sampai disetujui sekolah (`SISWA` saat ini hanya punya `PRESTA`, CR-002).
 
 ## Usulan
 
-| Peran | Tambah ERAPORT | Yang bisa dilakukan di eRapor |
-|---|---|---|
-| ADMIN | Ya | Menetapkan ambang KKM/KKTP per mapel, melihat kelengkapan dan kesiapan rapor seluruh kelas, mencatat ujian |
-| KEPALA_SEKOLAH | Ya | Melihat capaian dan klasemen seluruh sekolah, meninjau rapor kelas (minta revisi / setujui) |
-| SISWA | Ya | Melihat rapor miliknya setelah terbit, podium 3 besar kelas + posisi sendiri (BELUM RESMI), kalender |
+| Peran | Tambah ERAPORT | Status | Yang bisa dilakukan di eRapor |
+|---|---|---|---|
+| KEPALA_SEKOLAH | Ya | **Disetujui (20 Des 2026)** | Melihat capaian dan klasemen seluruh sekolah, meninjau rapor kelas (minta revisi / setujui), monitoring feedback, leger, dan laporan terbit |
+| ADMIN | Ya | Menunggu sekolah | Menetapkan ambang KKM/KKTP per mapel, melihat kelengkapan dan kesiapan rapor seluruh kelas, mencatat ujian |
+| SISWA | Ya | Menunggu sekolah | Melihat rapor miliknya setelah terbit, podium 3 besar kelas + posisi sendiri (BELUM RESMI), kalender |
 
 ## Keputusan yang masih dibutuhkan
 
-1. Persetujuan tiga baris di atas.
+1. Persetujuan sisa dua baris (`ADMIN` dan `SISWA`).
 2. Cakupan BK di eRapor (sekarang: lihat saja + penanggung jawab tindak lanjut bila ditunjuk).
 3. Pengesahan rumus klasemen dan apakah siswa boleh melihat nama 3 besar (keputusan 19 Des 2026 dari PM: boleh,
    menunggu izin sekolah).
 4. SOP alur rapor (guru → wali → Kepala Sekolah → terbit).
 
-## Langkah setelah disetujui
+## Langkah setelah disetujui penuh (`ADMIN` & `SISWA`)
 
-1. Humanis: tambahkan `ERAPORT` ke `ADMIN`, `KEPALA_SEKOLAH`, `SISWA` pada `MODULE_ACCESS_MATRIX`, sesuaikan
+1. Humanis: tambahkan `ERAPORT` ke `ADMIN` dan `SISWA` pada `MODULE_ACCESS_MATRIX`, sesuaikan
    `CONFIRMED_MODULE_GRANT_COUNT` dan uji `module-access-matrix.test.ts`.
-2. Humanis (terpisah, untuk foto profil): tambahkan `'eraport-v2': 'ERAPORT'` ke `SERVICE_SUBJECT_SOURCES`.
+2. Humanis (foto profil): `'eraport-v2': 'ERAPORT'` sudah terdaftar di `SERVICE_SUBJECT_SOURCES` pada repo aktif `Humanis-Insight`.
 3. eRapor: set `ERAPORT_CR003_DISETUJUI=1`.

@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
   if (!peranBolehMasuk(peran, cr003Disetujui())) {
     const res = halamanDitolak(
       `Akses ${LABEL_PERAN[peran]} ke eRapor belum dibuka`,
-      `Matriks akses Humanis saat ini memberi modul eRapor hanya untuk Guru dan BK. Akses ${LABEL_PERAN[peran]} menunggu persetujuan sekolah (CR-003).`,
+      `Matriks akses Humanis saat ini memberi modul eRapor untuk Guru, BK, dan Kepala Sekolah. Akses ${LABEL_PERAN[peran]} menunggu persetujuan sekolah (CR-003).`,
       oidc.issuer,
     );
     res.cookies.delete(OIDC_FLOW_COOKIE_NAME);
