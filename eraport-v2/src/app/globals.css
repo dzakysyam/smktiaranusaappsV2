@@ -108,6 +108,27 @@
   background-color: rgba(59, 130, 246, 0.22);
   color: #93c5fd;
 }
+[data-eraport-theme="dark"] .account-trigger {
+  color: #f1f5f9;
+}
+[data-eraport-theme="dark"] .app-account-name {
+  color: #f8fafc !important;
+}
+[data-eraport-theme="dark"] .app-account-role {
+  color: #94a3b8 !important;
+}
+[data-eraport-theme="dark"] .account-panel {
+  background-color: #111827 !important;
+  border-color: #243047 !important;
+  color: #f1f5f9 !important;
+}
+[data-eraport-theme="dark"] .account-panel strong,
+[data-eraport-theme="dark"] .account-item {
+  color: #f1f5f9 !important;
+}
+[data-eraport-theme="dark"] .account-item:hover {
+  background-color: #1e293b !important;
+}
 
 /* Aturan cetak bersih untuk pratinjau draf rapor (tanpa menyembunyikan isi utama rapor). */
 @media print {

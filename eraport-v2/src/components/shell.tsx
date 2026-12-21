@@ -133,7 +133,7 @@ function KakiMenu({ ringkas = false }: { ringkas?: boolean }) {
         title={ringkas ? "Kembali ke Humanis" : undefined}
         aria-label={ringkas ? "Kembali ke Humanis" : undefined}
         className={cn(
-          "flex min-h-10 items-center rounded-lg text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100",
+          "er-nav-link flex min-h-10 items-center rounded-lg text-sm font-medium text-foreground transition-colors hover:bg-accent",
           ringkas ? "justify-center px-2" : "gap-2.5 px-3",
         )}
       >
@@ -146,7 +146,7 @@ function KakiMenu({ ringkas = false }: { ringkas?: boolean }) {
           title={ringkas ? "Keluar" : undefined}
           aria-label={ringkas ? "Keluar" : undefined}
           className={cn(
-            "flex min-h-10 w-full items-center rounded-lg text-sm font-medium text-red-700 transition-colors hover:bg-red-50",
+            "flex min-h-10 w-full items-center rounded-lg text-sm font-medium text-red-500 transition-colors hover:bg-red-500/10",
             ringkas ? "justify-center px-2" : "gap-2.5 px-3",
           )}
         >
