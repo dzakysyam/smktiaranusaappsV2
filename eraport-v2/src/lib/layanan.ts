@@ -873,14 +873,44 @@ function rataNilaiFinal(nilai: Iterable<Nilai>): number | null {
   return n ? bulatkan2(jumlah / n) : null;
 }
 
-export async function ringkasanDasbor(store: ErapStore, a: Aktor, sekarang = new Date()) {
-  const [k, versi, semuaNotif] = await Promise.all([muatKonteks(store), store.versiData(), store.daftarNotifikasi()]);
+export async function ringkasanDasbor(
+  store: ErapStore,
+  a: Aktor,
+  sekarang = new Date(),
+  filter: { periodeId?: string; kelasId?: string } = {},
+) {
+  const [k, versi, semuaNotif] = await Promise.all([
+    muatKonteks(store, filter.periodeId),
+    store.versiData(),
+    store.daftarNotifikasi(),
+  ]);
   const notifSaya = semuaNotif.filter((n) => notifikasiUntukAktor(n, a));
   const notifikasiBelumDibaca = notifSaya.filter((n) => n.dibacaPada === null).length;
   if (!k) {
-    return { versi, periode: null, peran: a.peran, cakupanLabel: "-", notifikasiBelumDibaca, diperbarui: sekarang.toISOString() };
+    return {
+      versi,
+      periode: null,
+      peran: a.peran,
+      cakupanLabel: "-",
+      notifikasiBelumDibaca,
+      isDataUji: false,
+      opsiPeriode: [] as { id: string; label: string; aktif: boolean }[],
+      opsiKelas: [] as { id: string; nama: string }[],
+      filterKelasId: null as string | null,
+      diperbarui: sekarang.toISOString(),
+    };
   }
-  const bawah = a.peran === "SISWA" ? [] : await hitungBawahAmbang(k, a);
+  const isDataUji =
+    k.periode.id.startsWith("uji-") ||
+    (process.env.NODE_ENV !== "production" && process.env.ERAPORT_LOCAL_DEMO === "1");
+  const opsiPeriode = k.semuaPeriode
+    .slice()
+    .sort((x, y) => y.mulai.localeCompare(x.mulai))
+    .map((p) => ({ id: p.id, label: labelPeriode(p), aktif: p.aktif }));
+  const semuaKelasSorted = [...k.kelas.values()].sort((x, y) => x.nama.localeCompare(y.nama, "id"));
+  const filterKelasId = filter.kelasId && k.kelas.has(filter.kelasId) ? filter.kelasId : null;
+  const bawahSemua = a.peran === "SISWA" ? [] : await hitungBawahAmbang(k, a);
+  const bawah = filterKelasId ? bawahSemua.filter((b) => b.kelasId === filterKelasId) : bawahSemua;
   const ujian = a.peran === "SISWA" ? null : await daftarCatatanUjian(store, a);
   const tl = a.peran === "SISWA" ? null : await daftarTindakLanjut(store, a);
   const feedbackTerbaru = punyaIzin(a, "feedback:lihat")
@@ -900,7 +930,9 @@ export async function ringkasanDasbor(store: ErapStore, a: Aktor, sekarang = new
   const tanpaAmbang = [...mapelDiajar].filter((m) => !k.ambang.has(m)).map((m) => k.mapel.get(m)?.nama ?? m);
   const cakupanLabel =
     a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || a.peran === "BK"
-      ? "Seluruh sekolah"
+      ? filterKelasId
+        ? `Kelas ${k.kelas.get(filterKelasId)?.nama ?? filterKelasId}`
+        : "Seluruh sekolah"
       : a.peran === "GURU"
         ? a.kelasWali.length
           ? `${a.mengajar.length} mapel/kelas diampu · Wali ${a.kelasWali.length} kelas`
@@ -912,6 +944,10 @@ export async function ringkasanDasbor(store: ErapStore, a: Aktor, sekarang = new
     periode: { id: k.periode.id, label: labelPeriode(k.periode) },
     peran: a.peran,
     cakupanLabel,
+    isDataUji,
+    opsiPeriode,
+    opsiKelas: semuaKelasSorted.map((kl) => ({ id: kl.id, nama: kl.nama })),
+    filterKelasId,
     notifikasiBelumDibaca,
     feedbackTerbaru,
     diperbarui: sekarang.toISOString(),
@@ -927,25 +963,28 @@ export async function ringkasanDasbor(store: ErapStore, a: Aktor, sekarang = new
       : null,
   };
 
-  const kelasList = [...k.kelas.values()].sort((x, y) => x.nama.localeCompare(y.nama, "id"));
+  const kelasList = filterKelasId ? semuaKelasSorted.filter((kl) => kl.id === filterKelasId) : semuaKelasSorted;
   if (a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH") {
-    const siswaAktif = [...k.siswa.values()].filter((s) => s.status === "AKTIF");
+    const semuaSiswaTercakup = [...k.siswa.values()].filter((s) => !filterKelasId || s.kelasId === filterKelasId);
+    const siswaAktif = semuaSiswaTercakup.filter((s) => s.status === "AKTIF");
+    const siswaNonaktif = semuaSiswaTercakup.length - siswaAktif.length;
     const kelengkapan = kelasList.map((kl) => ({ kelasId: kl.id, kelas: kl.nama, program: kl.program, status: statusRapor(k, kl.id), ...kesiapanKelas(k, kl.id), perMapel: undefined }));
+    const idsAktif = new Set(siswaAktif.map((s) => s.id));
     const tren = [];
     for (const p of k.semuaPeriode.slice().sort((x, y) => x.mulai.localeCompare(y.mulai))) {
-      const n = p.id === k.periode.id ? [...k.nilai.values()] : await store.daftarNilai(p.id);
-      tren.push({ periode: labelPeriode(p), rata: rataNilaiFinal(n) });
+      const nSemua = p.id === k.periode.id ? [...k.nilai.values()] : await store.daftarNilai(p.id);
+      const nTercakup = filterKelasId ? nSemua.filter((x) => idsAktif.has(x.siswaId)) : nSemua;
+      tren.push({ periode: labelPeriode(p), rata: rataNilaiFinal(nTercakup) });
     }
     const perKelas = kelasList.map((kl) => {
       const ids = new Set(siswaAktif.filter((s) => s.kelasId === kl.id).map((s) => s.id));
-      return { label: kl.nama, rata: rataNilaiFinal([...k.nilai.values()].filter((n) => ids.has(n.siswaId))) };
+      return { kelasId: kl.id, label: kl.nama, rata: rataNilaiFinal([...k.nilai.values()].filter((n) => ids.has(n.siswaId))) };
     });
     const perProgram = [...new Set(kelasList.map((x) => x.program))].map((prog) => {
       const kids = new Set(kelasList.filter((x) => x.program === prog).map((x) => x.id));
       const ids = new Set(siswaAktif.filter((s) => kids.has(s.kelasId)).map((s) => s.id));
       return { label: prog, rata: rataNilaiFinal([...k.nilai.values()].filter((n) => ids.has(n.siswaId))) };
     });
-    const idsAktif = new Set(siswaAktif.map((s) => s.id));
     const perMapel = [...mapelDiajar].map((mid) => {
       const n = [...k.nilai.values()].filter((x) => x.mapelId === mid && idsAktif.has(x.siswaId));
       const amb = k.ambang.get(mid);
@@ -953,12 +992,21 @@ export async function ringkasanDasbor(store: ErapStore, a: Aktor, sekarang = new
       const tuntas = amb ? final.filter((x) => statusKetuntasan(x, amb) === "TUNTAS").length : null;
       return { label: k.mapel.get(mid)?.nama ?? mid, rata: rataNilaiFinal(n), persenTuntas: tuntas === null ? null : persen(tuntas, final.length), istilah: amb?.istilah ?? null };
     });
+    const nilaiFinalAktif = [...k.nilai.values()].filter(
+      (x) => idsAktif.has(x.siswaId) && x.status === "FINAL" && nilaiSah(x.nilaiAkhir),
+    );
+    const distribusiNilai = [
+      { rentang: "< 70", jumlah: nilaiFinalAktif.filter((x) => (x.nilaiAkhir ?? 0) < 70).length },
+      { rentang: "70–79", jumlah: nilaiFinalAktif.filter((x) => (x.nilaiAkhir ?? 0) >= 70 && (x.nilaiAkhir ?? 0) < 80).length },
+      { rentang: "80–89", jumlah: nilaiFinalAktif.filter((x) => (x.nilaiAkhir ?? 0) >= 80 && (x.nilaiAkhir ?? 0) < 90).length },
+      { rentang: "90–100", jumlah: nilaiFinalAktif.filter((x) => (x.nilaiAkhir ?? 0) >= 90).length },
+    ];
     return {
       ...dasar,
-      hitungan: { kelas: k.kelas.size, siswaAktif: siswaAktif.length, guru: k.guru.size, mapel: mapelDiajar.size },
+      hitungan: { kelas: kelasList.length, siswaAktif: siswaAktif.length, siswaNonaktif, guru: k.guru.size, mapel: mapelDiajar.size },
       kelengkapan,
       ambang: { ditetapkan: mapelDiajar.size - tanpaAmbang.length, belum: tanpaAmbang.length, tanpaAmbang },
-      capaian: { perKelas, perProgram, perMapel, tren },
+      capaian: { perKelas, perProgram, perMapel, tren, distribusiNilai },
       raporMenunggu: kelengkapan.filter((x) => x.status === "DIAJUKAN").length,
     };
   }

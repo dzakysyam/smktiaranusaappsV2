@@ -1,6 +1,14 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  ClipboardCheck,
+  Users,
+} from "lucide-react";
 import { LABEL_STATUS_FEEDBACK } from "@/domain/feedback";
 import { formatJam } from "@/domain/kalender";
 import { LABEL_STATUS_RAPOR, type StatusRapor } from "@/domain/rapor";
@@ -19,30 +27,252 @@ function nadaRapor(s: StatusRapor) {
   return s === "TERBIT" ? "sukses" : s === "PERLU_REVISI" ? "bahaya" : s === "DIAJUKAN" || s === "DISETUJUI" ? "info" : "netral";
 }
 
-function Tren({ data }: { data: { periode: string; rata: number | null }[] }) {
+function GrafikTren({
+  data,
+  periodeLabel,
+}: {
+  data: { periode: string; rata: number | null }[];
+  periodeLabel: string;
+}) {
   const sah = data.filter((d) => d.rata !== null) as { periode: string; rata: number }[];
-  if (sah.length < 2) return <p className="text-sm text-muted-foreground">Tren muncul setelah ada nilai final minimal dua periode.</p>;
+  const [aktif, setAktif] = React.useState<number | null>(null);
+
+  if (sah.length === 0) {
+    return (
+      <p className="py-6 text-center text-sm text-muted-foreground">
+        Belum ada nilai akhir final untuk menampilkan tren periode ({periodeLabel}).
+      </p>
+    );
+  }
+  if (sah.length < 2) {
+    return (
+      <div className="space-y-2 py-4">
+        <p className="text-sm text-muted-foreground">
+          Baru tersedia 1 periode ({sah[0]!.periode}: <strong className="text-foreground">{formatNilai(sah[0]!.rata)} poin</strong>). Grafik garis muncul setelah minimal 2 periode memiliki nilai final.
+        </p>
+      </div>
+    );
+  }
+
   const min = Math.max(0, Math.floor(Math.min(...sah.map((d) => d.rata)) - 5));
   const max = Math.min(100, Math.ceil(Math.max(...sah.map((d) => d.rata)) + 5));
   const w = 520;
-  const h = 150;
-  const x = (i: number) => 40 + (i * (w - 70)) / (sah.length - 1);
-  const y = (v: number) => 16 + ((max - v) * (h - 40)) / Math.max(1, max - min);
+  const h = 175;
+  const x = (i: number) => 46 + (i * (w - 80)) / (sah.length - 1);
+  const y = (v: number) => 22 + ((max - v) * (h - 52)) / Math.max(1, max - min);
+  const pilih = aktif !== null ? sah[aktif] : sah[sah.length - 1];
+
   return (
-    <figure>
-      <svg viewBox={`0 0 ${w} ${h}`} className="h-auto w-full" role="img" aria-label={`Tren rata-rata nilai final: ${sah.map((d) => `${d.periode} ${formatNilai(d.rata)}`).join(", ")}`}>
-        <line x1="40" x2={w - 30} y1={h - 24} y2={h - 24} stroke="#e4e4e7" />
-        <polyline fill="none" stroke="#18181b" strokeWidth="2" points={sah.map((d, i) => `${x(i)},${y(d.rata)}`).join(" ")} />
-        {sah.map((d, i) => (
-          <g key={d.periode}>
-            <circle cx={x(i)} cy={y(d.rata)} r="4" fill="#18181b" />
-            <text x={x(i)} y={y(d.rata) - 10} textAnchor="middle" fontSize="12" fill="#18181b">{formatNilai(d.rata)}</text>
-            <text x={x(i)} y={h - 6} textAnchor="middle" fontSize="11" fill="#5f5f68">{d.periode.replace(" · Semester ", " ")}</text>
-          </g>
-        ))}
+    <figure className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Satuan: poin (skala 0–100)</span>
+        {pilih ? (
+          <span className="rounded-md bg-muted px-2 py-0.5 font-medium text-foreground tabular-nums">
+            {pilih.periode}: {formatNilai(pilih.rata)} poin
+          </span>
+        ) : null}
+      </div>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className="h-auto w-full text-foreground"
+        role="img"
+        aria-label={`Tren rata-rata nilai final: ${sah.map((d) => `${d.periode} ${formatNilai(d.rata)} poin`).join(", ")}`}
+      >
+        <line x1="46" x2={w - 30} y1={h - 30} y2={h - 30} stroke="currentColor" strokeOpacity="0.18" />
+        <line x1="46" x2={w - 30} y1="22" y2="22" stroke="currentColor" strokeOpacity="0.1" strokeDasharray="4 4" />
+        <text x="38" y="26" textAnchor="end" fontSize="10" fill="currentColor" opacity="0.65">{max}</text>
+        <text x="38" y={h - 26} textAnchor="end" fontSize="10" fill="currentColor" opacity="0.65">{min}</text>
+        <polyline
+          fill="none"
+          stroke="#2563eb"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          points={sah.map((d, i) => `${x(i)},${y(d.rata)}`).join(" ")}
+        />
+        {sah.map((d, i) => {
+          const isHot = aktif === i;
+          return (
+            <g
+              key={d.periode}
+              className="cursor-pointer"
+              onMouseEnter={() => setAktif(i)}
+              onMouseLeave={() => setAktif(null)}
+            >
+              <circle cx={x(i)} cy={y(d.rata)} r={isHot ? 6.5 : 4.5} fill="#2563eb" />
+              <circle cx={x(i)} cy={y(d.rata)} r={12} fill="transparent" />
+              <text x={x(i)} y={y(d.rata) - 10} textAnchor="middle" fontSize="11.5" fontWeight="600" fill="currentColor">
+                {formatNilai(d.rata)}
+              </text>
+              <text x={x(i)} y={h - 8} textAnchor="middle" fontSize="10.5" fill="currentColor" opacity="0.72">
+                {d.periode.replace(" · Semester ", " ")}
+              </text>
+            </g>
+          );
+        })}
       </svg>
-      <figcaption className="mt-1 text-xs text-muted-foreground">Rata-rata seluruh nilai akhir final siswa aktif per periode.</figcaption>
+      <figcaption className="text-xs text-muted-foreground">
+        Rata-rata nilai akhir final siswa aktif lintas periode · Arahkan kursor pada titik untuk detail.
+      </figcaption>
     </figure>
+  );
+}
+
+function GrafikDistribusi({
+  data,
+  periodeLabel,
+}: {
+  data: { rentang: string; jumlah: number }[];
+  periodeLabel: string;
+}) {
+  const total = data.reduce((acc, d) => acc + d.jumlah, 0);
+  const maks = Math.max(1, ...data.map((d) => d.jumlah));
+  const [sorot, setSorot] = React.useState<number | null>(null);
+
+  if (total === 0) {
+    return (
+      <p className="py-6 text-center text-sm text-muted-foreground">
+        Belum ada nilai final pada {periodeLabel}.
+      </p>
+    );
+  }
+
+  const warna = ["#dc2626", "#d97706", "#2563eb", "#16a34a"];
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>Total: <strong className="text-foreground tabular-nums">{total}</strong> entri nilai final</span>
+        <span>Satuan: entri nilai</span>
+      </div>
+      <div className="space-y-2.5">
+        {data.map((item, idx) => {
+          const pct = Math.round((item.jumlah / total) * 100);
+          const lebar = Math.max(item.jumlah > 0 ? 6 : 0, Math.round((item.jumlah / maks) * 100));
+          return (
+            <Link
+              key={item.rentang}
+              href="/leger"
+              onMouseEnter={() => setSorot(idx)}
+              onMouseLeave={() => setSorot(null)}
+              className="block rounded-lg p-1.5 transition-colors hover:bg-muted/70"
+            >
+              <div className="mb-1 flex items-center justify-between text-xs">
+                <span className="font-semibold text-foreground">Rentang {item.rentang}</span>
+                <span className="tabular-nums text-muted-foreground">
+                  <strong className="text-foreground">{item.jumlah}</strong> ({pct}%)
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full transition-[width] duration-300"
+                  style={{
+                    width: `${lebar}%`,
+                    backgroundColor: warna[idx] ?? "#2563eb",
+                    opacity: sorot === null || sorot === idx ? 1 : 0.55,
+                  }}
+                />
+              </div>
+            </Link>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Klik batang mana saja untuk membuka leger nilai lengkap ({periodeLabel}).
+      </p>
+    </div>
+  );
+}
+
+function GrafikDonatSiswa({
+  aktif,
+  nonaktif,
+}: {
+  aktif: number;
+  nonaktif: number;
+}) {
+  const total = aktif + nonaktif;
+  if (total === 0) {
+    return <p className="py-6 text-center text-sm text-muted-foreground">Belum ada data siswa terdaftar.</p>;
+  }
+  const r = 46;
+  const keliling = 2 * Math.PI * r;
+  const pctAktif = Math.round((aktif / total) * 100);
+  const pctNonaktif = 100 - pctAktif;
+  const panjangAktif = (aktif / total) * keliling;
+
+  return (
+    <div className="flex flex-col items-center gap-4 sm:flex-row sm:justify-around">
+      <Link href="/klasemen" className="group relative flex items-center justify-center" aria-label={`Total ${total} siswa: ${aktif} aktif, ${nonaktif} nonaktif`}>
+        <svg width="132" height="132" viewBox="0 0 132 132" className="-rotate-90">
+          <circle cx="66" cy="66" r={r} fill="none" stroke="currentColor" strokeOpacity="0.14" strokeWidth="16" />
+          <circle
+            cx="66"
+            cy="66"
+            r={r}
+            fill="none"
+            stroke="#16a34a"
+            strokeWidth="16"
+            strokeDasharray={`${panjangAktif} ${keliling}`}
+            strokeLinecap="butt"
+          />
+        </svg>
+        <div className="absolute text-center">
+          <span className="block text-xl font-bold tabular-nums text-foreground">{total}</span>
+          <span className="block text-[11px] text-muted-foreground">Total siswa</span>
+        </div>
+      </Link>
+
+      <dl className="w-full max-w-[220px] space-y-2.5 text-sm">
+        <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+          <dt className="flex items-center gap-2 text-muted-foreground">
+            <span className="inline-block size-2.5 rounded-full bg-emerald-600" aria-hidden="true" />
+            <span>Aktif</span>
+          </dt>
+          <dd className="font-semibold tabular-nums text-foreground">{aktif} ({pctAktif}%)</dd>
+        </div>
+        <div className="flex items-center justify-between gap-3 rounded-lg border px-3 py-2">
+          <dt className="flex items-center gap-2 text-muted-foreground">
+            <span className="inline-block size-2.5 rounded-full bg-zinc-400" aria-hidden="true" />
+            <span>Nonaktif</span>
+          </dt>
+          <dd className="font-semibold tabular-nums text-foreground">{nonaktif} ({pctNonaktif}%)</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
+function KartuKpi({
+  href,
+  label,
+  nilai,
+  keterangan,
+  ikon,
+  nadaIkon,
+}: {
+  href: string;
+  label: string;
+  nilai: string | number;
+  keterangan: string;
+  ikon: React.ReactNode;
+  nadaIkon: string;
+}) {
+  return (
+    <Link
+      href={href}
+      className="group block rounded-2xl border bg-card p-4 shadow-xs transition-colors hover:border-blue-400/70"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <span className={`flex size-10 items-center justify-center rounded-xl ${nadaIkon}`} aria-hidden="true">
+          {ikon}
+        </span>
+        <ArrowUpRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
+      </div>
+      <p className="mt-3 text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-foreground">{nilai}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{keterangan}</p>
+    </Link>
   );
 }
 
@@ -64,19 +294,22 @@ function TindakLanjutTerbaru({ r }: { r: Ringkasan }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Tindak lanjut terbaru</CardTitle>
-        <a href="/tindak-lanjut" className="inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Lihat semua</a>
+        <CardTitle>Aktivitas & tindak lanjut terbaru</CardTitle>
+        <Link href="/tindak-lanjut" className="inline-flex min-h-9 items-center text-sm font-semibold text-blue-600 hover:underline">
+          Lihat semua
+        </Link>
       </CardHeader>
       <CardContent>
         {r.tindakLanjut.terbaru.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Belum ada tindak lanjut tercatat.</p>
+          <p className="text-sm text-muted-foreground">Belum ada tindak lanjut tercatat pada periode ini.</p>
         ) : (
           <ul className="divide-y">
             {r.tindakLanjut.terbaru.map((t) => (
               <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <a href={`/tindak-lanjut/${t.id}`} className="min-w-0 text-sm">
-                  <span className="font-semibold">{t.siswa}</span> <span className="text-muted-foreground">· {t.mapel}</span>
-                </a>
+                <Link href={`/tindak-lanjut/${t.id}`} className="min-w-0 text-sm hover:underline">
+                  <span className="font-semibold text-foreground">{t.siswa}</span>{" "}
+                  <span className="text-muted-foreground">· {t.mapel}</span>
+                </Link>
                 <Badge>{LABEL_STATUS_TL[t.status]}</Badge>
               </li>
             ))}
@@ -88,93 +321,162 @@ function TindakLanjutTerbaru({ r }: { r: Ringkasan }) {
 }
 
 function Pimpinan({ r }: { r: Dengan<"capaian"> }) {
+  const totalFinal = r.kelengkapan.reduce((s, k) => s + k.final, 0);
+  const totalNilai = r.kelengkapan.reduce((s, k) => s + k.total, 0);
+  const persenFinal = totalNilai > 0 ? Math.round((totalFinal / totalNilai) * 100) : 0;
+  const raporSiap = r.kelengkapan.filter((k) => k.status === "DISETUJUI" || k.status === "TERBIT").length;
+  const periodeLabel = r.periode?.label ?? "-";
+
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Angka label="Kelas" nilai={r.hitungan.kelas} />
-        <Angka label="Siswa aktif" nilai={r.hitungan.siswaAktif} />
-        <Angka label="Guru" nilai={r.hitungan.guru} />
-        <Angka label="Mapel diajarkan" nilai={r.hitungan.mapel} keterangan={r.ambang.belum ? `${r.ambang.belum} mapel belum punya ambang` : "Semua mapel punya ambang"} nada={r.ambang.belum ? "peringatan" : "sukses"} />
+      {/* 4 Kartu KPI Utama (adaptasi layout kartu ringkasan modern) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <KartuKpi
+          href="/klasemen"
+          label="Siswa aktif"
+          nilai={r.hitungan.siswaAktif}
+          keterangan={`${r.hitungan.siswaNonaktif} nonaktif · ${r.hitungan.kelas} kelas`}
+          ikon={<Users className="size-5" />}
+          nadaIkon="bg-blue-500/12 text-blue-600"
+        />
+        <KartuKpi
+          href="/leger"
+          label="Kelengkapan nilai"
+          nilai={`${persenFinal}%`}
+          keterangan={`${totalFinal}/${totalNilai} nilai final · ${r.hitungan.mapel} mapel`}
+          ikon={<CheckCircle2 className="size-5" />}
+          nadaIkon="bg-emerald-500/12 text-emerald-600"
+        />
+        <KartuKpi
+          href="/rapor"
+          label="Kesiapan rapor"
+          nilai={`${raporSiap}/${r.kelengkapan.length}`}
+          keterangan={r.raporMenunggu ? `${r.raporMenunggu} kelas menunggu tinjauan` : "Semua pengajuan sudah ditinjau"}
+          ikon={<ClipboardCheck className="size-5" />}
+          nadaIkon="bg-violet-500/12 text-violet-600"
+        />
+        <KartuKpi
+          href="/bawah-ambang"
+          label="Siswa di bawah ambang"
+          nilai={r.bawahAmbang.jumlahSiswa}
+          keterangan={`${r.bawahAmbang.jumlahEntri} nilai mapel perlu perhatian`}
+          ikon={<AlertTriangle className="size-5" />}
+          nadaIkon={r.bawahAmbang.jumlahSiswa > 0 ? "bg-amber-500/15 text-amber-600" : "bg-emerald-500/12 text-emerald-600"}
+        />
       </div>
-      <KartuRingkas r={r} />
+
       {r.raporMenunggu ? (
-        <p className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
-          {r.raporMenunggu} rapor kelas menunggu tinjauan Kepala Sekolah. <a href="/rapor" className="font-semibold underline underline-offset-4">Buka kesiapan rapor</a>
+        <p className="rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm text-foreground">
+          <strong>{r.raporMenunggu} rapor kelas</strong> menunggu tinjauan Kepala Sekolah.{" "}
+          <Link href="/rapor" className="font-semibold text-blue-600 underline underline-offset-4">
+            Buka kesiapan rapor
+          </Link>
         </p>
       ) : null}
-      <Card>
-        <CardHeader>
-          <CardTitle>Kelengkapan nilai & kesiapan rapor per kelas</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {r.kelengkapan.length === 0 ? (
-            <Kosong judul="Belum ada kelas pada periode ini" />
-          ) : (
-            <ul className="divide-y">
-              {r.kelengkapan.map((k) => (
-                <li key={k.kelasId} className="grid gap-2 grid-cols-1 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_auto] sm:items-center">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold">{k.kelas}</p>
-                    <p className="text-xs text-muted-foreground">{k.program} · {k.final}/{k.total} nilai final</p>
-                  </div>
-                  <Bilah persen={k.persen} label={`Kelengkapan ${k.kelas}`} />
-                  <Badge nada={nadaRapor(k.status)} className="justify-self-start">{LABEL_STATUS_RAPOR[k.status]}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-      <div className="grid gap-5 grid-cols-1 xl:grid-cols-2">
+
+      {/* Baris Grafik 1: Tren Rata-Rata & Distribusi Nilai */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Capaian per mapel</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Tren rata-rata nilai per periode</CardTitle>
+            <span className="text-xs text-muted-foreground">{r.cakupanLabel}</span>
+          </CardHeader>
+          <CardContent>
+            <GrafikTren data={r.capaian.tren} periodeLabel={periodeLabel} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Distribusi nilai final siswa</CardTitle>
+            <span className="text-xs text-muted-foreground">{periodeLabel}</span>
+          </CardHeader>
+          <CardContent>
+            <GrafikDistribusi data={r.capaian.distribusiNilai} periodeLabel={periodeLabel} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Baris Grafik 2: Perbandingan Kesiapan Rapor antar Kelas & Proporsi Siswa Aktif/Nonaktif */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Perbandingan kesiapan rapor antar kelas</CardTitle>
+            <Link href="/rapor" className="inline-flex min-h-9 items-center text-sm font-semibold text-blue-600 hover:underline">
+              Kelola rapor
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {r.kelengkapan.length === 0 ? (
+              <Kosong judul="Belum ada kelas pada periode ini" />
+            ) : (
+              <ul className="divide-y">
+                {r.kelengkapan.map((k) => (
+                  <li key={k.kelasId} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,2fr)_auto] sm:items-center">
+                    <div className="min-w-0">
+                      <Link href={`/klasemen?kelas=${encodeURIComponent(k.kelasId)}`} className="text-sm font-semibold hover:underline">
+                        {k.kelas}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">{k.program} · {k.final}/{k.total} nilai final</p>
+                    </div>
+                    <Bilah persen={k.persen} label={`Kelengkapan ${k.kelas}`} />
+                    <Badge nada={nadaRapor(k.status)} className="justify-self-start">{LABEL_STATUS_RAPOR[k.status]}</Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Proporsi siswa aktif & nonaktif</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <GrafikDonatSiswa aktif={r.hitungan.siswaAktif} nonaktif={r.hitungan.siswaNonaktif} />
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Baris Bawah: Aktivitas Tindak Lanjut & Capaian per Mapel */}
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+        <TindakLanjutTerbaru r={r} />
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Capaian per mata pelajaran</CardTitle>
+            <Link href="/leger" className="inline-flex min-h-9 items-center text-sm font-semibold text-blue-600 hover:underline">
+              Buka leger
+            </Link>
+          </CardHeader>
           <CardContent className="relative overflow-x-auto">
-            <table className="w-full min-w-[420px] text-sm">
+            <table className="w-full min-w-[380px] text-sm">
               <thead>
                 <tr className="border-b text-left text-xs text-muted-foreground">
                   <th className="py-2 pr-3 font-medium">Mapel</th>
                   <th className="py-2 pr-3 text-right font-medium">Rata-rata</th>
-                  <th className="py-2 text-right font-medium">Tuntas</th>
+                  <th className="py-2 text-right font-medium">Ketuntasan</th>
                 </tr>
               </thead>
               <tbody>
                 {r.capaian.perMapel.map((m) => (
                   <tr key={m.label} className="border-b last:border-0">
-                    <td className="py-2 pr-3">{m.label}</td>
+                    <td className="py-2 pr-3 font-medium">{m.label}</td>
                     <td className="py-2 pr-3 text-right tabular-nums">{formatNilai(m.rata)}</td>
-                    <td className="py-2 text-right tabular-nums">{m.persenTuntas === null ? <span className="text-xs text-amber-700">Ambang belum ada</span> : `${m.persenTuntas}% (${m.istilah})`}</td>
+                    <td className="py-2 text-right tabular-nums">
+                      {m.persenTuntas === null ? (
+                        <span className="text-xs text-amber-600">Ambang belum ada</span>
+                      ) : (
+                        `${m.persenTuntas}% (${m.istilah})`
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </CardContent>
         </Card>
-        <Card>
-          <CardHeader><CardTitle>Tren nilai per periode</CardTitle></CardHeader>
-          <CardContent><Tren data={r.capaian.tren} /></CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Rata-rata per program keahlian</CardTitle></CardHeader>
-          <CardContent>
-            <ul className="divide-y text-sm">
-              {r.capaian.perProgram.map((p) => (
-                <li key={p.label} className="flex justify-between gap-3 py-2"><span>{p.label}</span><span className="tabular-nums">{formatNilai(p.rata)}</span></li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader><CardTitle>Rata-rata per kelas</CardTitle></CardHeader>
-          <CardContent>
-            <ul className="divide-y text-sm">
-              {r.capaian.perKelas.map((p) => (
-                <li key={p.label} className="flex justify-between gap-3 py-2"><span>{p.label}</span><span className="tabular-nums">{formatNilai(p.rata)}</span></li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
       </div>
-      <TindakLanjutTerbaru r={r} />
     </div>
   );
 }
@@ -187,12 +489,14 @@ function Guru({ r }: { r: Dengan<"mengajar"> }) {
         <Card>
           <CardHeader>
             <CardTitle>Kelas binaan (wali kelas)</CardTitle>
-            <a href="/rapor" className="inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Kesiapan rapor</a>
+            <Link href="/rapor" className="inline-flex min-h-9 items-center text-sm font-semibold text-blue-600 hover:underline">
+              Kesiapan rapor
+            </Link>
           </CardHeader>
           <CardContent>
             <ul className="divide-y">
               {r.wali.map((w) => (
-                <li key={w.kelasId} className="grid gap-2 grid-cols-1 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-center">
+                <li key={w.kelasId} className="grid grid-cols-1 gap-2 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-center">
                   <p className="text-sm font-semibold">{w.kelas}</p>
                   <Bilah persen={w.persen} label={`Kelengkapan ${w.kelas}`} />
                   <Badge nada={nadaRapor(w.status)} className="justify-self-start">{LABEL_STATUS_RAPOR[w.status]}</Badge>
@@ -208,7 +512,7 @@ function Guru({ r }: { r: Dengan<"mengajar"> }) {
           {r.mengajar.length === 0 ? (
             <Kosong judul="Belum ada penugasan mengajar pada periode aktif" />
           ) : (
-            <ul className="grid gap-3 grid-cols-1 md:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {r.mengajar.map((m) => (
                 <li key={`${m.mapelId}-${m.kelasId}`} className="rounded-xl border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
@@ -220,9 +524,9 @@ function Guru({ r }: { r: Dengan<"mengajar"> }) {
                   </div>
                   <div className="mt-3"><Bilah persen={m.persen} label={`Nilai final ${m.mapel} ${m.kelas}`} /></div>
                   <p className="mt-2 text-xs text-muted-foreground">{m.final} final · {m.draf} draf · {m.kosong} belum diisi</p>
-                  <a href={`/nilai?mapel=${encodeURIComponent(m.mapelId)}&kelas=${encodeURIComponent(m.kelasId)}`} className="mt-3 inline-flex min-h-10 items-center rounded-lg border px-3 text-sm font-semibold">
+                  <Link href={`/nilai?mapel=${encodeURIComponent(m.mapelId)}&kelas=${encodeURIComponent(m.kelasId)}`} className="mt-3 inline-flex min-h-10 items-center rounded-lg border px-3 text-sm font-semibold hover:bg-accent">
                     Buka lembar nilai
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -241,7 +545,9 @@ function FeedbackRingkas({ r }: { r: Ringkasan }) {
     <Card>
       <CardHeader>
         <CardTitle>Feedback terbaru</CardTitle>
-        <a href="/feedback" className="inline-flex min-h-10 items-center text-sm font-semibold underline underline-offset-4">Buka feedback</a>
+        <Link href="/feedback" className="inline-flex min-h-9 items-center text-sm font-semibold text-blue-600 hover:underline">
+          Buka feedback
+        </Link>
       </CardHeader>
       <CardContent>
         {r.feedbackTerbaru.length === 0 ? (
@@ -250,10 +556,10 @@ function FeedbackRingkas({ r }: { r: Ringkasan }) {
           <ul className="divide-y">
             {r.feedbackTerbaru.map((f) => (
               <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                <a href="/feedback" className="min-w-0 text-sm">
+                <Link href="/feedback" className="min-w-0 text-sm hover:underline">
                   <span className="font-semibold">{f.subjek}</span>{" "}
                   <span className="text-muted-foreground">· {f.pengirimNama}{f.kelas ? ` · ${f.kelas}` : ""}</span>
-                </a>
+                </Link>
                 <Badge>{LABEL_STATUS_FEEDBACK[f.status]}</Badge>
               </li>
             ))}
@@ -265,7 +571,18 @@ function FeedbackRingkas({ r }: { r: Ringkasan }) {
 }
 
 export function HalamanDasbor() {
-  const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<Ringkasan>("/api/v1/ringkasan", { intervalMs: 15_000 });
+  const [periodeId, setPeriodeId] = React.useState("");
+  const [kelasId, setKelasId] = React.useState("");
+
+  const query = React.useMemo(() => {
+    const p = new URLSearchParams();
+    if (periodeId) p.set("periode", periodeId);
+    if (kelasId) p.set("kelas", kelasId);
+    const qs = p.toString();
+    return qs ? `/api/v1/ringkasan?${qs}` : "/api/v1/ringkasan";
+  }, [periodeId, kelasId]);
+
+  const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<Ringkasan>(query, { intervalMs: 15_000 });
   if (galat) return <PesanGalat galat={galat} coba={() => void muatUlang()} />;
   if (memuat || !data) return <Memuat />;
   if (!data.periode) {
@@ -273,25 +590,81 @@ export function HalamanDasbor() {
       <>
         <KepalaHalaman judul="Dasbor akademik" />
         <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
-        <Kosong judul="Periode aktif belum ditetapkan">Operator perlu mengimpor data dan menandai satu periode sebagai aktif.</Kosong>
+        <Kosong judul="Periode aktif belum ditetapkan">
+          Operator perlu menghubungkan database eRapor dan menandai satu periode akademik sebagai aktif sebelum grafik dan KPI dapat dihitung.
+        </Kosong>
       </>
     );
   }
+
   const notifCount = "notifikasiBelumDibaca" in data ? data.notifikasiBelumDibaca : 0;
   const cakupan = "cakupanLabel" in data ? data.cakupanLabel : "-";
+  const bisaFilter = "capaian" in data && (data.opsiPeriode.length > 0 || data.opsiKelas.length > 0);
+
   return (
     <>
       <KepalaHalaman
         judul="Dasbor akademik"
         deskripsi={`${data.periode.label} · Cakupan: ${cakupan} · diperbarui ${formatJam(data.diperbarui)}`}
-      />
-      <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
+      >
+        {data.isDataUji ? (
+          <Badge nada="peringatan">Data Uji</Badge>
+        ) : null}
+      </KepalaHalaman>
+
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
+
+        {bisaFilter ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {data.opsiPeriode.length > 1 ? (
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span>Periode</span>
+                <select
+                  aria-label="Filter periode"
+                  value={periodeId || data.periode.id}
+                  onChange={(e) => setPeriodeId(e.target.value)}
+                  className="min-h-9 rounded-lg border bg-card px-2.5 text-xs font-medium text-foreground"
+                >
+                  {data.opsiPeriode.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.label}{p.aktif ? " (Aktif)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            {data.opsiKelas.length > 1 ? (
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span>Kelas</span>
+                <select
+                  aria-label="Filter kelas"
+                  value={kelasId}
+                  onChange={(e) => setKelasId(e.target.value)}
+                  className="min-h-9 rounded-lg border bg-card px-2.5 text-xs font-medium text-foreground"
+                >
+                  <option value="">Semua kelas</option>
+                  {data.opsiKelas.map((k) => (
+                    <option key={k.id} value={k.id}>
+                      {k.nama}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
       {notifCount > 0 ? (
-        <p className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+        <p className="mb-4 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm text-foreground">
           Anda memiliki <strong>{notifCount}</strong> notifikasi belum dibaca.{" "}
-          <a href="/notifikasi" className="font-semibold underline underline-offset-4">Lihat notifikasi</a>
+          <Link href="/notifikasi" className="font-semibold text-blue-600 underline underline-offset-4">
+            Lihat notifikasi
+          </Link>
         </p>
       ) : null}
+
       {"capaian" in data ? <Pimpinan r={data} /> : "mengajar" in data ? <Guru r={data} /> : (
         <div className="space-y-5">
           <KartuRingkas r={data} />

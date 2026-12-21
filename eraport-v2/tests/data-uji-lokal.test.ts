@@ -66,6 +66,21 @@ describe("Data uji lokal & monitoring Kepala Sekolah", () => {
     const notif = (await rNotif.json()) as { belumDibaca: number; total: number };
     assert.equal(notif.belumDibaca, 1);
     assert.equal(notif.total, 1);
+
+    // Filter kelas memperbarui hitungan siswa, kelas, dan distribusi nilai secara konsisten
+    const rKelas = await getRingkasan(req("/api/v1/ringkasan?kelas=uji-k-xa", { cookie: ks }));
+    assert.equal(rKelas.status, 200);
+    const ringKelas = (await rKelas.json()) as {
+      isDataUji: boolean;
+      filterKelasId: string | null;
+      hitungan: { kelas: number; siswaAktif: number; siswaNonaktif: number };
+      capaian: { distribusiNilai: { rentang: string; jumlah: number }[] };
+    };
+    assert.equal(ringKelas.isDataUji, true);
+    assert.equal(ringKelas.filterKelasId, "uji-k-xa");
+    assert.equal(ringKelas.hitungan.kelas, 1);
+    assert.equal(ringKelas.hitungan.siswaAktif, 8);
+    assert.equal(ringKelas.capaian.distribusiNilai.reduce((s, d) => s + d.jumlah, 0), 40);
   });
 
   it("Kepala Sekolah tetap tidak boleh mengubah nilai atau ambang; ADMIN & SISWA tetap ditolak CR-003", async () => {

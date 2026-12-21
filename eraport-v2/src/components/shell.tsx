@@ -17,8 +17,10 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  Moon,
   PencilLine,
   SlidersHorizontal,
+  Sun,
   TriangleAlert,
   Trophy,
   UserRound,
@@ -36,6 +38,7 @@ import { useApi } from "./use-api";
 
 const HUMANIS = (process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000").replace(/\/$/, "");
 const SIDEBAR_KEY = "eraport-sidebar-ringkas";
+const THEME_KEY = "eraport-dashboard-theme";
 
 type Sesi = { nama: string; peran: string; labelPeran: string; izin: Izin[]; tertaut: boolean };
 type Item = { href: string; label: string; ikon: React.ComponentType<{ className?: string }>; bisa: (s: Sesi) => boolean };
@@ -103,7 +106,7 @@ function Navigasi({ sesi, path, ringkas = false, onPilih }: { sesi: Sesi; path: 
                       aria-label={ringkas ? i.label : undefined}
                       aria-current={aktif ? "page" : undefined}
                       className={cn(
-                        "flex min-h-10 items-center rounded-lg text-sm font-medium transition-colors",
+                        "er-nav-link flex min-h-10 items-center rounded-lg text-sm font-medium transition-colors",
                         ringkas ? "justify-center px-2" : "gap-2.5 px-3",
                         aktif ? "bg-zinc-200/70 text-foreground" : "text-zinc-600 hover:bg-zinc-100 hover:text-foreground",
                       )}
@@ -261,14 +264,27 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
   const { data: sesi, galat, memuat } = useApi<Sesi>("/api/v1/sesi");
   const [laci, setLaci] = React.useState(false);
   const [ringkas, setRingkas] = React.useState(false);
+  const [gelap, setGelap] = React.useState(false);
 
   React.useEffect(() => {
     try {
       setRingkas(window.localStorage.getItem(SIDEBAR_KEY) === "1");
+      setGelap(window.localStorage.getItem(THEME_KEY) === "dark");
     } catch {
       // Abaikan bila localStorage tidak tersedia.
     }
   }, []);
+
+  const ubahTema = () =>
+    setGelap((v) => {
+      const next = !v;
+      try {
+        window.localStorage.setItem(THEME_KEY, next ? "dark" : "light");
+      } catch {
+        // Abaikan bila localStorage tidak tersedia.
+      }
+      return next;
+    });
 
   const ubahRingkas = () =>
     setRingkas((v) => {
@@ -301,7 +317,10 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
           : sesi.izin.includes(izin);
 
   return (
-    <div className={cn("min-h-dvh lg:grid lg:transition-[grid-template-columns] lg:duration-200", ringkas ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[256px_minmax(0,1fr)]")}>
+    <div
+      data-eraport-theme={gelap ? "dark" : "light"}
+      className={cn("min-h-dvh bg-background text-foreground lg:grid lg:transition-[grid-template-columns] lg:duration-200", ringkas ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[256px_minmax(0,1fr)]")}
+    >
       <a href="#isi" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:p-3">Lewati ke isi</a>
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-zinc-50 lg:flex">
         <div className={cn("flex items-center p-3", ringkas ? "flex-col gap-2" : "justify-between gap-2")}>
@@ -312,7 +331,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
             aria-label={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
             aria-expanded={!ringkas}
             title={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             {ringkas ? <ChevronsRight className="size-4" aria-hidden="true" /> : <ChevronsLeft className="size-4" aria-hidden="true" />}
           </button>
@@ -321,20 +340,29 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
         <KakiMenu ringkas={ringkas} />
       </aside>
 
-      <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur lg:hidden">
+      <div className="er-mobile-bar sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setLaci(true)}
             aria-label="Buka menu navigasi"
             aria-expanded={laci}
-            className="flex size-10 items-center justify-center rounded-xl border bg-card text-zinc-700 hover:bg-zinc-100"
+            className="flex size-10 items-center justify-center rounded-xl border bg-card text-foreground hover:bg-accent"
           >
             <Menu className="size-5" aria-hidden="true" />
           </button>
           <Merek />
         </div>
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={ubahTema}
+            aria-label={gelap ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+            title={gelap ? "Mode terang" : "Mode gelap"}
+            className="flex size-10 items-center justify-center rounded-xl border bg-card text-foreground transition-colors hover:bg-accent"
+          >
+            {gelap ? <Sun className="size-[18px]" aria-hidden="true" /> : <Moon className="size-[18px]" aria-hidden="true" />}
+          </button>
           <NotifikasiBell />
           <AkunPojok sesi={sesi} />
         </div>
@@ -342,7 +370,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
       {laci ? (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button type="button" aria-label="Tutup menu" className="absolute inset-0 bg-zinc-950/40" onClick={() => setLaci(false)} />
-          <div role="dialog" aria-modal="true" aria-label="Menu" className="absolute inset-y-0 left-0 flex w-[min(86vw,300px)] flex-col bg-zinc-50 shadow-xl">
+          <div role="dialog" aria-modal="true" aria-label="Menu" className="er-drawer-panel absolute inset-y-0 left-0 flex w-[min(86vw,300px)] flex-col bg-zinc-50 shadow-xl">
             <div className="flex items-center justify-between p-4">
               <Merek />
               <button type="button" onClick={() => setLaci(false)} aria-label="Tutup menu" className="flex size-11 items-center justify-center rounded-lg border bg-card">
@@ -356,7 +384,16 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
       ) : null}
 
       <div className="min-w-0">
-      <header className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-3 border-b bg-background/90 px-8 backdrop-blur lg:flex">
+      <header className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-2.5 border-b bg-background/90 px-8 backdrop-blur lg:flex">
+        <button
+          type="button"
+          onClick={ubahTema}
+          aria-label={gelap ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
+          title={gelap ? "Mode terang" : "Mode gelap"}
+          className="flex size-11 items-center justify-center rounded-xl border bg-card text-foreground transition-colors hover:bg-accent"
+        >
+          {gelap ? <Sun className="size-[18px]" aria-hidden="true" /> : <Moon className="size-[18px]" aria-hidden="true" />}
+        </button>
         <NotifikasiBell />
         <AkunPojok sesi={sesi} />
       </header>
