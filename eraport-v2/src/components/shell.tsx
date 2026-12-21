@@ -6,13 +6,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
-  Bell,
   CalendarDays,
+  ChevronsLeft,
+  ChevronsRight,
   ClipboardCheck,
   FileSpreadsheet,
   FileWarning,
   LayoutDashboard,
   ListChecks,
+  LogOut,
   Menu,
   MessageSquareText,
   PencilLine,
@@ -27,11 +29,13 @@ import { cn } from "@/lib/utils";
 import { Dock, DockIcon, DockSeparator } from "./ui/dock";
 import StickerPeel from "./ui/sticker-peel";
 import { NotifikasiBell } from "./notifikasi-panel";
+import { NotifikasiPopup } from "./notifikasi-popup";
 import { AccountMenu, useProfileShell } from "./profile-menu";
 import { Ditolak, Memuat, PesanGalat } from "./status";
 import { useApi } from "./use-api";
 
 const HUMANIS = (process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000").replace(/\/$/, "");
+const SIDEBAR_KEY = "eraport-sidebar-ringkas";
 
 type Sesi = { nama: string; peran: string; labelPeran: string; izin: Izin[]; tertaut: boolean };
 type Item = { href: string; label: string; ikon: React.ComponentType<{ className?: string }>; bisa: (s: Sesi) => boolean };
@@ -60,7 +64,6 @@ const GRUP: { judul: string; item: Item[] }[] = [
     judul: "Komunikasi",
     item: [
       { href: "/feedback", label: "Feedback", ikon: MessageSquareText, bisa: (s) => has(s, "feedback:lihat") },
-      { href: "/notifikasi", label: "Notifikasi", ikon: Bell, bisa: (s) => has(s, "notifikasi:lihat") },
     ],
   },
   {
@@ -76,15 +79,17 @@ const GRUP: { judul: string; item: Item[] }[] = [
   },
 ];
 
-function Navigasi({ sesi, path, onPilih }: { sesi: Sesi; path: string; onPilih?: () => void }) {
+function Navigasi({ sesi, path, ringkas = false, onPilih }: { sesi: Sesi; path: string; ringkas?: boolean; onPilih?: () => void }) {
   return (
-    <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-3 py-2">
+    <nav aria-label="Menu utama" className="flex-1 overflow-y-auto px-2.5 py-2">
       {GRUP.map((g) => {
         const item = g.item.filter((i) => i.bisa(sesi));
         if (!item.length) return null;
         return (
           <div key={g.judul} className="mb-4">
-            <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{g.judul}</p>
+            {!ringkas ? (
+              <p className="px-3 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">{g.judul}</p>
+            ) : null}
             <ul className="space-y-0.5">
               {item.map((i) => {
                 const aktif = path === i.href || path.startsWith(`${i.href}/`);
@@ -94,11 +99,17 @@ function Navigasi({ sesi, path, onPilih }: { sesi: Sesi; path: string; onPilih?:
                     <Link
                       href={i.href}
                       onClick={onPilih}
+                      title={ringkas ? i.label : undefined}
+                      aria-label={ringkas ? i.label : undefined}
                       aria-current={aktif ? "page" : undefined}
-                      className={cn("flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors", aktif ? "bg-zinc-200/70 text-foreground" : "text-zinc-600 hover:bg-zinc-100 hover:text-foreground")}
+                      className={cn(
+                        "flex min-h-10 items-center rounded-lg text-sm font-medium transition-colors",
+                        ringkas ? "justify-center px-2" : "gap-2.5 px-3",
+                        aktif ? "bg-zinc-200/70 text-foreground" : "text-zinc-600 hover:bg-zinc-100 hover:text-foreground",
+                      )}
                     >
                       <Ikon className="size-4 shrink-0" />
-                      {i.label}
+                      {!ringkas ? <span className="truncate">{i.label}</span> : null}
                     </Link>
                   </li>
                 );
@@ -111,12 +122,35 @@ function Navigasi({ sesi, path, onPilih }: { sesi: Sesi; path: string; onPilih?:
   );
 }
 
-function KakiMenu() {
+function KakiMenu({ ringkas = false }: { ringkas?: boolean }) {
   return (
-    <div className="border-t p-3">
-      <a href={`${HUMANIS}/modul`} className="flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm text-zinc-600 hover:bg-zinc-100">
-        <ArrowLeft className="size-4" /> Kembali ke Humanis
+    <div className="space-y-1 border-t p-2.5">
+      <a
+        href={`${HUMANIS}/modul`}
+        title={ringkas ? "Kembali ke Humanis" : undefined}
+        aria-label={ringkas ? "Kembali ke Humanis" : undefined}
+        className={cn(
+          "flex min-h-10 items-center rounded-lg text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100",
+          ringkas ? "justify-center px-2" : "gap-2.5 px-3",
+        )}
+      >
+        <ArrowLeft className="size-4 shrink-0" />
+        {!ringkas ? <span className="truncate">Kembali ke Humanis</span> : null}
       </a>
+      <form method="post" action="/api/auth/logout">
+        <button
+          type="submit"
+          title={ringkas ? "Keluar" : undefined}
+          aria-label={ringkas ? "Keluar" : undefined}
+          className={cn(
+            "flex min-h-10 w-full items-center rounded-lg text-sm font-medium text-red-700 transition-colors hover:bg-red-50",
+            ringkas ? "justify-center px-2" : "gap-2.5 px-3",
+          )}
+        >
+          <LogOut className="size-4 shrink-0" />
+          {!ringkas ? <span className="truncate">Keluar</span> : null}
+        </button>
+      </form>
     </div>
   );
 }
@@ -195,9 +229,9 @@ function NavBawah({ sesi, path, onLainnya, lainnyaTerbuka }: { sesi: Sesi; path:
   );
 }
 
-function Merek() {
+function Merek({ ringkas = false }: { ringkas?: boolean }) {
   return (
-    <Link href="/dasbor" className="flex items-center gap-2.5">
+    <Link href="/dasbor" className={cn("flex items-center", ringkas ? "justify-center" : "gap-2.5")} title={ringkas ? "eRapor SMK Tiara Nusa One" : undefined}>
       <span className="relative block size-9 shrink-0">
         <StickerPeel
           imageSrc="/logo-tiara-nusa-sticker.png"
@@ -209,10 +243,12 @@ function Merek() {
           intro={false}
         />
       </span>
-      <span className="leading-tight">
-        <span className="block text-[15px] font-bold tracking-tight">eRapor</span>
-        <span className="block text-[11px] text-muted-foreground">SMK Tiara Nusa One</span>
-      </span>
+      {!ringkas ? (
+        <span className="leading-tight">
+          <span className="block text-[15px] font-bold tracking-tight">eRapor</span>
+          <span className="block text-[11px] text-muted-foreground">SMK Tiara Nusa One</span>
+        </span>
+      ) : null}
     </Link>
   );
 }
@@ -224,6 +260,26 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
   const activePath = pathname || path;
   const { data: sesi, galat, memuat } = useApi<Sesi>("/api/v1/sesi");
   const [laci, setLaci] = React.useState(false);
+  const [ringkas, setRingkas] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      setRingkas(window.localStorage.getItem(SIDEBAR_KEY) === "1");
+    } catch {
+      // Abaikan bila localStorage tidak tersedia.
+    }
+  }, []);
+
+  const ubahRingkas = () =>
+    setRingkas((v) => {
+      const next = !v;
+      try {
+        window.localStorage.setItem(SIDEBAR_KEY, next ? "1" : "0");
+      } catch {
+        // Abaikan bila localStorage tidak tersedia.
+      }
+      return next;
+    });
 
   React.useEffect(() => {
     if (!laci) return;
@@ -245,16 +301,39 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
           : sesi.izin.includes(izin);
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
+    <div className={cn("min-h-dvh lg:grid lg:transition-[grid-template-columns] lg:duration-200", ringkas ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[256px_minmax(0,1fr)]")}>
       <a href="#isi" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:p-3">Lewati ke isi</a>
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-zinc-50 lg:flex">
-        <div className="p-4"><Merek /></div>
-        <Navigasi sesi={sesi} path={activePath} />
-        <KakiMenu />
+        <div className={cn("flex items-center p-3", ringkas ? "flex-col gap-2" : "justify-between gap-2")}>
+          <Merek ringkas={ringkas} />
+          <button
+            type="button"
+            onClick={ubahRingkas}
+            aria-label={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
+            aria-expanded={!ringkas}
+            title={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-white text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-900"
+          >
+            {ringkas ? <ChevronsRight className="size-4" aria-hidden="true" /> : <ChevronsLeft className="size-4" aria-hidden="true" />}
+          </button>
+        </div>
+        <Navigasi sesi={sesi} path={activePath} ringkas={ringkas} />
+        <KakiMenu ringkas={ringkas} />
       </aside>
 
-      <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/95 px-4 py-2.5 backdrop-blur lg:hidden">
-        <Merek />
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b bg-background/95 px-3 py-2.5 backdrop-blur lg:hidden">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setLaci(true)}
+            aria-label="Buka menu navigasi"
+            aria-expanded={laci}
+            className="flex size-10 items-center justify-center rounded-xl border bg-card text-zinc-700 hover:bg-zinc-100"
+          >
+            <Menu className="size-5" aria-hidden="true" />
+          </button>
+          <Merek />
+        </div>
         <div className="flex items-center gap-2">
           <NotifikasiBell />
           <AkunPojok sesi={sesi} />
@@ -293,6 +372,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
       </main>
       </div>
       <NavBawah sesi={sesi} path={activePath} onLainnya={() => setLaci(true)} lainnyaTerbuka={laci} />
+      <NotifikasiPopup />
     </div>
   );
 }

@@ -21,6 +21,7 @@ export type DataAwal = {
   catatanUjian?: CatatanUjian[];
   agenda?: Agenda[];
   raporKelas?: RaporKelas[];
+  notifikasi?: Notifikasi[];
 };
 
 let urut = 0;
@@ -67,6 +68,10 @@ export class MemoryStore implements ErapStore {
     for (const n of awal.nilai ?? []) this.nilai.set(`${n.periodeId}::${kunciNilai(n.siswaId, n.mapelId)}`, n);
     for (const c of awal.catatanUjian ?? []) this.catatan.set(c.id, c);
     for (const r of awal.raporKelas ?? []) this.rapor.set(`${r.periodeId}::${r.kelasId}`, r);
+    for (const nf of awal.notifikasi ?? []) {
+      this.notifikasi.set(nf.id, nf);
+      this.eventKeys.add(nf.eventKey);
+    }
   }
 
   async versiData() {

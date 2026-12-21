@@ -208,7 +208,7 @@ function gambarDepan(p: { nama: string; peran: string; situs: string; foto: HTML
   ctx.fillStyle = BIRU;
   ctx.fillRect(0, H - 116, W, 6);
   ctx.fillStyle = "rgba(255,255,255,0.88)";
-  teksMuat(ctx, `${p.situs} · Masuk lewat SSO Humanis Insight`, W / 2, H - 46, 900, 600, 30, p.font);
+  teksMuat(ctx, `${p.situs} · SMK Tiara Nusa One`, W / 2, H - 46, 900, 600, 30, p.font);
   return c;
 }
 
@@ -236,8 +236,6 @@ function gambarBelakang(p: { situs: string; logo: HTMLImageElement | null; font:
   teksMuat(ctx, "SMK Tiara Nusa One", W / 2, 960, 880, 800, 70, p.font);
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   teksMuat(ctx, p.situs, W / 2, 1030, 880, 600, 40, p.font);
-  ctx.fillStyle = "rgba(255,255,255,0.55)";
-  teksMuat(ctx, "Kartu ini hanya tampilan profil di aplikasi sekolah.", W / 2, H - 120, 880, 500, 28, p.font);
   return c;
 }
 
@@ -313,48 +311,50 @@ export function KartuLanyard({ nama, peran, situs, fotoUrl, logoUrl, tinggi = 44
   useEffect(() => () => lama.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
   return (
-    <figure className="kartu-stage" style={{ height: tinggi }} aria-label={`Kartu profil ${nama}, ${peran}`}>
-      {webgl ? (
-        gambar ? (
-          <BatasGalat
-            cadangan={
-              // eslint-disable-next-line @next/next/no-img-element -- cadangan bila three.js gagal dimuat
-              <img className="kartu-datar" src={gambar.depan} alt="" />
-            }
-          >
-          <Suspense fallback={<div className="kartu-muat" aria-hidden="true" />}>
-            <Lanyard
-              frontImage={gambar.depan}
-              backImage={gambar.belakang}
-              strapImage={gambar.tali}
-              imageFit="cover"
-              cardColor="#ffffff"
-              orientation="portrait"
-              finish="glossy"
-              cornerRadius={0.3}
-              size={0.62}
-              anchor="center"
-              strapLength={0.42}
-              strapColor={NAVY}
-              strapWidth={0.65}
-              metal="silver"
-              gravity={1}
-              damping={0.5}
-              elasticity={0.5}
-              breeze={0.5}
-              interactive
-              intro
-            />
-          </Suspense>
-          </BatasGalat>
-        ) : (
-          <div className="kartu-muat" aria-hidden="true" />
-        )
-      ) : gambar ? (
-        // eslint-disable-next-line @next/next/no-img-element -- cadangan tanpa WebGL: gambar kartu datar
-        <img className="kartu-datar" src={gambar.depan} alt="" />
-      ) : null}
-      <figcaption className="kartu-hint">{webgl ? "Seret kartunya · klik untuk membalik" : "Tampilan kartu profil"}</figcaption>
+    <figure className="kartu-wrap" aria-label={`Kartu profil ${nama}, ${peran}`}>
+      <div className="kartu-stage" style={{ height: tinggi }}>
+        {webgl ? (
+          gambar ? (
+            <BatasGalat
+              cadangan={
+                // eslint-disable-next-line @next/next/no-img-element -- cadangan bila three.js gagal dimuat
+                <img className="kartu-datar" src={gambar.depan} alt="" />
+              }
+            >
+              <Suspense fallback={<div className="kartu-muat" aria-hidden="true" />}>
+                <Lanyard
+                  frontImage={gambar.depan}
+                  backImage={gambar.belakang}
+                  strapImage={gambar.tali}
+                  imageFit="cover"
+                  cardColor="#ffffff"
+                  orientation="portrait"
+                  finish="glossy"
+                  cornerRadius={0.3}
+                  size={0.62}
+                  anchor="center"
+                  strapLength={0.42}
+                  strapColor={NAVY}
+                  strapWidth={0.65}
+                  metal="silver"
+                  gravity={1}
+                  damping={0.5}
+                  elasticity={0.5}
+                  breeze={0.5}
+                  interactive
+                  intro
+                />
+              </Suspense>
+            </BatasGalat>
+          ) : (
+            <div className="kartu-muat" aria-hidden="true" />
+          )
+        ) : gambar ? (
+          // eslint-disable-next-line @next/next/no-img-element -- cadangan tanpa WebGL: gambar kartu datar
+          <img className="kartu-datar" src={gambar.depan} alt="" />
+        ) : null}
+      </div>
+      <figcaption className="kartu-hint">{webgl ? "Seret kartu atau klik untuk membalik" : "Pratinjau kartu profil"}</figcaption>
     </figure>
   );
 }

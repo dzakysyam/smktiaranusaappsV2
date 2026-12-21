@@ -101,7 +101,7 @@ export function useProfile(enabled: boolean) {
     };
     load(false);
     const onFocusOrVisible = () => {
-      if (document.visibilityState === "visible") load(false);
+      if (document.visibilityState === "visible") load(true);
     };
     const onPhotoEvent = (ev: Event) => {
       const detail = (ev as CustomEvent<{ photoVersion?: number | null }>).detail;
@@ -113,14 +113,29 @@ export function useProfile(enabled: boolean) {
         load(true);
       }
     };
+    let bc: BroadcastChannel | null = null;
+    try {
+      bc = new BroadcastChannel("eraport-profile-photo");
+      bc.onmessage = (ev) => {
+        const nextVer = (ev.data as { photoVersion?: number | null } | null)?.photoVersion;
+        if (nextVer !== undefined) {
+          cachedProfile = { ...cachedProfile, sso: true, photoVersion: nextVer };
+          lastProfileAt = Date.now();
+          if (alive) setState(cachedProfile);
+        }
+      };
+    } catch {
+      bc = null;
+    }
     window.addEventListener("focus", onFocusOrVisible);
     document.addEventListener("visibilitychange", onFocusOrVisible);
     window.addEventListener("portal:photo-changed", onPhotoEvent);
     const poll = window.setInterval(() => {
       if (document.visibilityState === "visible") load(true);
-    }, 60_000);
+    }, 30_000);
     return () => {
       alive = false;
+      bc?.close();
       window.removeEventListener("focus", onFocusOrVisible);
       document.removeEventListener("visibilitychange", onFocusOrVisible);
       window.removeEventListener("portal:photo-changed", onPhotoEvent);
@@ -411,11 +426,18 @@ function PhotoDialog({
     setMessage(null);
     try {
       const res = await fetch(`${PROFILE_API}/foto`, { method: "PUT", headers: { "content-type": blob.type }, body: blob, credentials: "same-origin" });
-      const data = (await res.json().catch(() => null)) as { photoVersion?: number; error?: string } | null;
+      const data = (await res.json().catch(() => null)) as { photoVersion?: number; tersinkron?: boolean; error?: string } | null;
       if (!res.ok || !data?.photoVersion) throw new Error(data?.error || "Foto belum tersimpan, coba lagi");
       onSaved(data.photoVersion);
       window.dispatchEvent(new CustomEvent("portal:photo-changed", { detail: { photoVersion: data.photoVersion } }));
-      setMessage({ tone: "ok", text: "Foto profil tersimpan & tersinkron ke seluruh portal" });
+      try {
+        const bc = new BroadcastChannel("eraport-profile-photo");
+        bc.postMessage({ photoVersion: data.photoVersion });
+        bc.close();
+      } catch {
+        // Abaikan bila BroadcastChannel tidak didukung.
+      }
+      setMessage({ tone: "ok", text: data.tersinkron ? "Foto profil tersimpan dan tersinkron" : "Foto profil tersimpan" });
       setBlob(null);
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Foto belum tersimpan, coba lagi" });
@@ -433,9 +455,16 @@ function PhotoDialog({
       if (!res.ok) throw new Error(data?.error || "Foto belum terhapus, coba lagi");
       onSaved(null);
       window.dispatchEvent(new CustomEvent("portal:photo-changed", { detail: { photoVersion: null } }));
+      try {
+        const bc = new BroadcastChannel("eraport-profile-photo");
+        bc.postMessage({ photoVersion: null });
+        bc.close();
+      } catch {
+        // Abaikan bila BroadcastChannel tidak didukung.
+      }
       setPreview(null);
       setBlob(null);
-      setMessage({ tone: "ok", text: "Foto profil dihapus dari seluruh portal" });
+      setMessage({ tone: "ok", text: "Foto profil dihapus" });
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Foto belum terhapus, coba lagi" });
     } finally {
@@ -458,7 +487,7 @@ function PhotoDialog({
     >
       <div className="photo-dialog-body has-kartu">
         <h2 id={titleId}>Foto & kartu profil</h2>
-        <p className="photo-dialog-sub">Tersinkron otomatis ke seluruh portal SSO SMK Tiara Nusa One. Format JPG, PNG, atau WebP.</p>
+        <p className="photo-dialog-sub">Format JPG, PNG, atau WebP maksimal 15 MB</p>
         <KartuLanyard
           nama={name}
           peran={role}

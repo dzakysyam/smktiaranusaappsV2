@@ -22,8 +22,8 @@ function readPhotoSyncConfig(env: Record<string, string | undefined> = process.e
     privateKeyPem,
     issuer,
     audience: env.OIDC_SERVICE_AUDIENCE?.trim() || "smk-tiara-nusa-services",
-    // Humanis harus mengizinkan subjek ini di SERVICE_SUBJECT_SOURCES (field-compliance.ts).
-    // Per 19 Des 2026 belum ada; sampai ditambahkan, permintaan ditolak 403 dan eRapor memakai foto lokal.
+    // Subjek 'eraport-v2' sudah terdaftar pada SERVICE_SUBJECT_SOURCES (Humanis field-compliance.ts).
+    // Aktif otomatis ketika SERVICE_PRIVATE_KEY_PEM dan OIDC_ISSUER terpasang di environment server.
     subject: "eraport-v2",
   };
 }

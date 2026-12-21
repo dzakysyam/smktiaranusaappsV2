@@ -12,7 +12,9 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "impor:eraport-lama": "tsx scripts/impor-eraport-lama.ts"
+    "impor:eraport-lama": "tsx scripts/impor-eraport-lama.ts",
+    "seed:uji": "tsx scripts/seed-data-uji.ts",
+    "seed:uji:reset": "tsx scripts/seed-data-uji.ts --reset"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.14.0",

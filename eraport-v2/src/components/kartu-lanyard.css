@@ -1,4 +1,10 @@
-/* Panggung kartu Lanyard di dialog foto profil */
+/* Panggung kartu Lanyard di dialog foto profil: animasi terisolasi di .kartu-stage, teks keterangan statis di bawahnya */
+.kartu-wrap {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
 .kartu-stage {
   position: relative;
   margin: 0;
@@ -36,15 +42,11 @@
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
 }
 .kartu-hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 10px;
+  margin: 0;
   text-align: center;
   font-size: 12px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.6);
-  pointer-events: none;
+  font-weight: 500;
+  color: #526071;
   letter-spacing: 0.01em;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -53,7 +55,7 @@
 
 /* Dialog foto + kartu: dua kolom di layar lebar, bertumpuk di ponsel */
 .photo-dialog:has(.photo-dialog-body.has-kartu) { width: min(780px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
-.photo-dialog-body.has-kartu .kartu-stage { height: 360px !important; }
+.photo-dialog-body.has-kartu .kartu-stage { height: 340px !important; }
 @media (min-width: 720px) {
   .photo-dialog-body.has-kartu {
     grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
@@ -70,7 +72,8 @@
   }
   .photo-dialog-body.has-kartu > h2 { grid-area: judul; }
   .photo-dialog-body.has-kartu > .photo-dialog-sub { grid-area: sub; }
-  .photo-dialog-body.has-kartu > .kartu-stage { grid-area: kartu; height: 460px !important; }
+  .photo-dialog-body.has-kartu > .kartu-wrap { grid-area: kartu; }
+  .photo-dialog-body.has-kartu .kartu-stage { height: 430px !important; }
   .photo-dialog-body.has-kartu > .photo-dialog-msg { grid-area: pesan; }
   .photo-dialog-body.has-kartu > .photo-dialog-actions { grid-area: aksi; }
   .photo-dialog-body.has-kartu > .photo-dialog-foot { grid-area: kaki; }
