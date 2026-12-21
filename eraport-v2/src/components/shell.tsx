@@ -2,6 +2,8 @@
 
 /** Kerangka halaman eRapor: menu samping sesuai izin (diperiksa ulang di setiap API), drawer di ponsel. */
 import * as React from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
   Bell,
@@ -89,15 +91,15 @@ function Navigasi({ sesi, path, onPilih }: { sesi: Sesi; path: string; onPilih?:
                 const Ikon = i.ikon;
                 return (
                   <li key={i.href}>
-                    <a
+                    <Link
                       href={i.href}
                       onClick={onPilih}
                       aria-current={aktif ? "page" : undefined}
-                      className={cn("flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium", aktif ? "bg-zinc-200/70 text-foreground" : "text-zinc-600 hover:bg-zinc-100 hover:text-foreground")}
+                      className={cn("flex min-h-10 items-center gap-2.5 rounded-lg px-3 text-sm font-medium transition-colors", aktif ? "bg-zinc-200/70 text-foreground" : "text-zinc-600 hover:bg-zinc-100 hover:text-foreground")}
                     >
                       <Ikon className="size-4 shrink-0" />
                       {i.label}
-                    </a>
+                    </Link>
                   </li>
                 );
               })}
@@ -163,15 +165,15 @@ function NavBawah({ sesi, path, onLainnya, lainnyaTerbuka }: { sesi: Sesi; path:
           const Ikon = i.ikon;
           return (
             <DockIcon key={i.href} label={i.label}>
-              <a
+              <Link
                 href={i.href}
                 aria-label={i.label}
                 aria-current={aktif ? "page" : undefined}
-                className={cn("flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium", aktif ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100")}
+                className={cn("flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors", aktif ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100")}
               >
                 <Ikon className="size-[18px]" />
                 <span aria-hidden="true">{LABEL_PENDEK[i.href] ?? i.label}</span>
-              </a>
+              </Link>
             </DockIcon>
           );
         })}
@@ -195,7 +197,7 @@ function NavBawah({ sesi, path, onLainnya, lainnyaTerbuka }: { sesi: Sesi; path:
 
 function Merek() {
   return (
-    <a href="/dasbor" className="flex items-center gap-2.5">
+    <Link href="/dasbor" className="flex items-center gap-2.5">
       <span className="relative block size-9 shrink-0">
         <StickerPeel
           imageSrc="/logo-tiara-nusa-sticker.png"
@@ -211,11 +213,15 @@ function Merek() {
         <span className="block text-[15px] font-bold tracking-tight">eRapor</span>
         <span className="block text-[11px] text-muted-foreground">SMK Tiara Nusa One</span>
       </span>
-    </a>
+    </Link>
   );
 }
 
-export function ShellEraport({ path, children, izin }: { path: string; children: React.ReactNode; izin?: Izin | ((s: Sesi) => boolean) }) {
+export type IzinShell = Izin | "non_siswa" | "rapor_siap";
+
+export function ShellEraport({ path, children, izin }: { path: string; children: React.ReactNode; izin?: IzinShell }) {
+  const pathname = usePathname();
+  const activePath = pathname || path;
   const { data: sesi, galat, memuat } = useApi<Sesi>("/api/v1/sesi");
   const [laci, setLaci] = React.useState(false);
 
@@ -229,14 +235,21 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
   if (galat) return <div className="p-6"><PesanGalat galat={galat} /></div>;
   if (memuat || !sesi) return <div className="mx-auto max-w-5xl p-6"><Memuat label="Memeriksa sesi…" /></div>;
 
-  const boleh = !izin ? true : typeof izin === "function" ? izin(sesi) : sesi.izin.includes(izin);
+  const boleh =
+    !izin
+      ? true
+      : izin === "non_siswa"
+        ? sesi.peran !== "SISWA"
+        : izin === "rapor_siap"
+          ? sesi.izin.includes("rapor:ajukan") || sesi.izin.includes("rapor:tinjau") || sesi.peran === "ADMIN"
+          : sesi.izin.includes(izin);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[256px_minmax(0,1fr)]">
       <a href="#isi" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-card focus:p-3">Lewati ke isi</a>
       <aside className="sticky top-0 hidden h-dvh flex-col border-r bg-zinc-50 lg:flex">
         <div className="p-4"><Merek /></div>
-        <Navigasi sesi={sesi} path={path} />
+        <Navigasi sesi={sesi} path={activePath} />
         <KakiMenu />
       </aside>
 
@@ -257,7 +270,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
                 <X className="size-5" />
               </button>
             </div>
-            <Navigasi sesi={sesi} path={path} onPilih={() => setLaci(false)} />
+            <Navigasi sesi={sesi} path={activePath} onPilih={() => setLaci(false)} />
             <KakiMenu />
           </div>
         </div>
@@ -279,7 +292,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
         </div>
       </main>
       </div>
-      <NavBawah sesi={sesi} path={path} onLainnya={() => setLaci(true)} lainnyaTerbuka={laci} />
+      <NavBawah sesi={sesi} path={activePath} onLainnya={() => setLaci(true)} lainnyaTerbuka={laci} />
     </div>
   );
 }

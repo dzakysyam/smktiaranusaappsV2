@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import type { Actor } from "@/lib/workflow";
 import type { ClientActor } from "@/lib/public-dto";
@@ -107,6 +108,7 @@ export function AppShell({
   preview?: boolean;
   children?: React.ReactNode;
 }) {
+  const pathname = usePathname() || "/";
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const isAdmin = !preview && actor.role === "admin";
@@ -280,6 +282,8 @@ export function AppShell({
           ariaLabel="Navigasi cepat"
           items={mobileItems.map(page => {
             const active =
+              pathname === page.href ||
+              pathname.startsWith(`${page.href}/`) ||
               page.label.toLowerCase() === normalizedTitle ||
               page.matchTitles.includes(normalizedTitle);
             return {

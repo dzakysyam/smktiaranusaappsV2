@@ -19,42 +19,48 @@ export async function panggil<T>(url: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
+const apiCache = new Map<string, { data: unknown; etag: string | null }>();
+
 /**
  * Ambil data dari API. `intervalMs` mengaktifkan pembaruan berkala berbasis ETag/304 yang berhenti saat tab
  * disembunyikan. Bila polling latar belakang gagal, `gagalSinkron` menjadi true agar UI menampilkan fallback.
  */
 export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}) {
-  const [data, setData] = React.useState<T | null>(null);
+  const cached = url ? (apiCache.get(url) as { data: T; etag: string | null } | undefined) : undefined;
+  const [data, setData] = React.useState<T | null>(cached ? cached.data : null);
   const [galat, setGalat] = React.useState<GalatApi | null>(null);
-  const [memuat, setMemuat] = React.useState(Boolean(url));
+  const [memuat, setMemuat] = React.useState(Boolean(url) && !cached);
   const [diperbarui, setDiperbarui] = React.useState<Date | null>(null);
   const [gagalSinkron, setGagalSinkron] = React.useState(false);
-  const etag = React.useRef<string | null>(null);
+  const etag = React.useRef<string | null>(cached?.etag ?? null);
 
   const muat = React.useCallback(
     async (diam = false) => {
       if (!url) return;
-      if (!diam) setMemuat(true);
+      if (!diam && !apiCache.has(url)) setMemuat(true);
       try {
-        const res = await fetch(url, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json", ...(diam && etag.current ? { "if-none-match": etag.current } : {}) } });
+        const res = await fetch(url, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json", ...(etag.current ? { "if-none-match": etag.current } : {}) } });
         if (res.status === 304) {
           setGagalSinkron(false);
           setDiperbarui(new Date());
           return;
         }
         if (res.status === 401) {
+          apiCache.delete(url);
           window.location.assign(`/api/auth/login?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
           return;
         }
         const body = (await res.json().catch(() => ({}))) as T & { error?: string };
         if (!res.ok) throw new GalatApi(res.status, body.error ?? "Data gagal dimuat.");
-        etag.current = res.headers.get("etag");
+        const nextEtag = res.headers.get("etag");
+        etag.current = nextEtag;
+        apiCache.set(url, { data: body, etag: nextEtag });
         setData(body);
         setGalat(null);
         setGagalSinkron(false);
         setDiperbarui(new Date());
       } catch (e) {
-        if (!diam) {
+        if (!diam && !apiCache.has(url)) {
           setGalat(e instanceof GalatApi ? e : new GalatApi(0, "Tidak dapat terhubung ke server eRapor."));
         } else {
           setGagalSinkron(true);
@@ -67,10 +73,19 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
   );
 
   React.useEffect(() => {
+    const hit = url ? (apiCache.get(url) as { data: T; etag: string | null } | undefined) : undefined;
+    if (hit) {
+      setData(hit.data);
+      etag.current = hit.etag;
+      setMemuat(false);
+      setGagalSinkron(false);
+      void muat(true);
+      return;
+    }
     etag.current = null;
     setGagalSinkron(false);
-    void muat();
-  }, [muat]);
+    void muat(false);
+  }, [muat, url]);
 
   React.useEffect(() => {
     if (!opsi.intervalMs || !url) return;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChartBar, CreditCard, FileText, FlowArrow } from "@/app/icons";
@@ -45,6 +45,38 @@ export function SiteHeaderChrome() {
 export function SiteFooterChrome() {
   const pathname = usePathname() || "/";
   const [activeHref, setActiveHref] = useState("/#beranda");
+
+  useEffect(() => {
+    if (pathname !== "/") return;
+    const sections = ["beranda", "perjalanan", "ringkasan-akhir"] as const;
+    const syncHash = () => {
+      const h = window.location.hash.replace(/^#/, "");
+      if ((sections as readonly string[]).includes(h)) setActiveHref(`/#${h}`);
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("popstate", syncHash);
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && (sections as readonly string[]).includes(entry.target.id)) {
+            setActiveHref(`/#${entry.target.id}`);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0 },
+    );
+    for (const id of sections) {
+      const el = document.getElementById(id);
+      if (el) obs.observe(el);
+    }
+    return () => {
+      obs.disconnect();
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+    };
+  }, [pathname]);
+
   if (!PUBLIC_PATHS.has(pathname)) return null;
 
   return (

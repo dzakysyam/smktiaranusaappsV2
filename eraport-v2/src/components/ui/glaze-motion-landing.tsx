@@ -754,6 +754,7 @@ export interface GlazeLandingProps {
 
 export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeLandingProps) {
   const [isCompact, setIsCompact] = useState(false);
+  const [activeSection, setActiveSection] = useState<"glaze-hero" | "alur" | "fitur" | "faq">("glaze-hero");
   const [isPaused, setIsPaused] = useState(false);
   const [loaderDone, setLoaderDone] = useState(false);
   const [statis, setStatis] = useState(false);
@@ -1141,6 +1142,40 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
     };
   }, []);
 
+  useEffect(() => {
+    const validIds = ["glaze-hero", "alur", "fitur", "faq"] as const;
+    type SectionId = (typeof validIds)[number];
+    const isValid = (id: string): id is SectionId => (validIds as readonly string[]).includes(id);
+
+    const syncHash = () => {
+      const hash = window.location.hash.replace(/^#/, "");
+      if (isValid(hash)) setActiveSection(hash);
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("popstate", syncHash);
+
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && isValid(entry.target.id)) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0 },
+    );
+    for (const id of validIds) {
+      const el = document.getElementById(id);
+      if (el) obs.observe(el);
+    }
+    return () => {
+      obs.disconnect();
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+    };
+  }, []);
+
   const togglePause = () => {
     isPlayingRef.current = !isPlayingRef.current;
     setIsPaused(!isPlayingRef.current);
@@ -1148,7 +1183,14 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
 
   const scrollToSection = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault();
-    rootRef.current?.querySelector(`#${id}`)?.scrollIntoView({ behavior: kurangiGerak() ? "auto" : "smooth" });
+    if (id === "glaze-hero" || id === "alur" || id === "fitur" || id === "faq") {
+      setActiveSection(id);
+      if (typeof window !== "undefined" && window.location.hash !== `#${id}`) {
+        window.history.pushState(null, "", `#${id}`);
+      }
+    }
+    const target = rootRef.current?.querySelector(`#${id}`) ?? document.getElementById(id);
+    target?.scrollIntoView({ behavior: kurangiGerak() ? "auto" : "smooth" });
   };
 
   const KALIMAT = ["eRapor", "menyatukan nilai", "dari guru, ketuntasan", "tiap mapel, klasemen", "kelas, dan kalender", "akademik sampai rapor terbit."];
@@ -1302,10 +1344,10 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
       <FloatingDockNav
         ariaLabel="Navigasi cepat eRapor"
         items={[
-          { label: "Beranda", href: "#glaze-hero", active: true, icon: <Home size={20} />, onClick: scrollToSection("glaze-hero") },
-          { label: "Alur", href: "#alur", icon: <ListChecks size={20} />, onClick: scrollToSection("alur") },
-          { label: "Fitur", href: "#fitur", icon: <Layers size={20} />, onClick: scrollToSection("fitur") },
-          { label: "Tanya jawab", href: "#faq", icon: <HelpCircle size={20} />, onClick: scrollToSection("faq") },
+          { label: "Beranda", href: "#glaze-hero", active: activeSection === "glaze-hero", icon: <Home size={20} />, onClick: scrollToSection("glaze-hero") },
+          { label: "Alur", href: "#alur", active: activeSection === "alur", icon: <ListChecks size={20} />, onClick: scrollToSection("alur") },
+          { label: "Fitur", href: "#fitur", active: activeSection === "fitur", icon: <Layers size={20} />, onClick: scrollToSection("fitur") },
+          { label: "Tanya jawab", href: "#faq", active: activeSection === "faq", icon: <HelpCircle size={20} />, onClick: scrollToSection("faq") },
           { label: "Masuk SSO", href: hrefMasuk, icon: <LogIn size={20} /> },
         ]}
       />

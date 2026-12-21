@@ -5,7 +5,7 @@ import { HalamanTerlindung } from "@/components/terlindung";
 export default async function Page() {
   return (
     <HalamanTerlindung path="/dasbor">
-      <ShellEraport path="/dasbor" izin={(s) => s.peran !== "SISWA"}><HalamanDasbor /></ShellEraport>
+      <ShellEraport path="/dasbor" izin="non_siswa"><HalamanDasbor /></ShellEraport>
     </HalamanTerlindung>
   );
 }

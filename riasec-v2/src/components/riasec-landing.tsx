@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ClipboardList, Compass, Home, LogIn, Menu, X } from "lucide-react";
 import Crosshair from "@/components/bits/crosshair";
@@ -56,6 +56,36 @@ export function RiasecLanding({
   const heroRef = useRef<HTMLElement | null>(null);
   const [activeHref, setActiveHref] = useState("#beranda");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const sections = ["beranda", "tentang", "tipe"] as const;
+    const syncHash = () => {
+      const h = window.location.hash;
+      if (sections.some((s) => `#${s}` === h)) setActiveHref(h);
+    };
+    syncHash();
+    window.addEventListener("hashchange", syncHash);
+    window.addEventListener("popstate", syncHash);
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && (sections as readonly string[]).includes(entry.target.id)) {
+            setActiveHref(`#${entry.target.id}`);
+          }
+        }
+      },
+      { rootMargin: "-35% 0px -45% 0px", threshold: 0 },
+    );
+    for (const id of sections) {
+      const el = document.getElementById(id);
+      if (el) obs.observe(el);
+    }
+    return () => {
+      obs.disconnect();
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+    };
+  }, []);
 
   const primaryHref = isSignedIn
     ? isStaff

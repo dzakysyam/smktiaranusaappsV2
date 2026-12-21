@@ -16,7 +16,7 @@ export async function HalamanTerlindung({ path, children }: { path: string; chil
   if ("ditolak" in h) {
     return (
       <main className="grid min-h-dvh place-items-center p-6">
-        <Ditolak pesan="Matriks akses Humanis saat ini memberi modul eRapor hanya untuk Guru dan BK. Akses peran Anda menunggu persetujuan sekolah (CR-003)." />
+        <Ditolak pesan="Matriks akses Humanis saat ini memberi modul eRapor untuk Guru, BK, dan Kepala Sekolah. Akses peran Anda menunggu persetujuan sekolah (CR-003)." />
       </main>
     );
   }

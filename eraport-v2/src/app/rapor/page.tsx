@@ -5,7 +5,7 @@ import { HalamanTerlindung } from "@/components/terlindung";
 export default async function Page() {
   return (
     <HalamanTerlindung path="/rapor">
-      <ShellEraport path="/rapor" izin={(s) => s.izin.includes("rapor:ajukan") || s.izin.includes("rapor:tinjau") || s.peran === "ADMIN"}><HalamanRapor /></ShellEraport>
+      <ShellEraport path="/rapor" izin="rapor_siap"><HalamanRapor /></ShellEraport>
     </HalamanTerlindung>
   );
 }

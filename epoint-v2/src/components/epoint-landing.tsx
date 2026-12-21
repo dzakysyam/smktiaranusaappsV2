@@ -73,6 +73,36 @@ export function EpointLandingPage({
   const [dockActive, setDockActive] = useState('#beranda');
 
   useEffect(() => {
+    const sections = ['beranda', 'galeri', 'fitur', 'skala'] as const;
+    const syncHash = () => {
+      const h = window.location.hash;
+      if (sections.some((s) => `#${s}` === h)) setDockActive(h);
+    };
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    window.addEventListener('popstate', syncHash);
+    const obs = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && (sections as readonly string[]).includes(entry.target.id)) {
+            setDockActive(`#${entry.target.id}`);
+          }
+        }
+      },
+      { rootMargin: '-35% 0px -45% 0px', threshold: 0 },
+    );
+    for (const id of sections) {
+      const el = document.getElementById(id);
+      if (el) obs.observe(el);
+    }
+    return () => {
+      obs.disconnect();
+      window.removeEventListener('hashchange', syncHash);
+      window.removeEventListener('popstate', syncHash);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setMobileMenuOpen(false);
