@@ -1250,14 +1250,11 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
           <div className="glaze-hero-content">
             <h1 className="glaze-hero-title" id="judul-hero">
               <span className="glaze-hero-line-mask"><span className="glaze-hero-line-inner" ref={heroLine0Ref}>Rapor yang</span></span>
-              <span className="glaze-hero-line-mask"><span className="glaze-hero-line-inner" ref={heroLine1Ref}>jelas.</span></span>
+              <span className="glaze-hero-line-mask"><span className="glaze-hero-line-inner" ref={heroLine1Ref}>jelas</span></span>
             </h1>
-            <div className="glaze-hero-right">
-              <p className="glaze-hero-subtitle" ref={heroSubtitleRef}>
-                Tempat guru, wali kelas, dan Kepala Sekolah SMK Tiara Nusa One menyiapkan rapor siswa
-              </p>
-              <a href={hrefMasuk} className="glaze-hero-cta" ref={heroCtaRef}>Masuk ke eRapor</a>
-            </div>
+            <p className="glaze-hero-subtitle" ref={heroSubtitleRef}>
+              Tempat guru, wali kelas, dan Kepala Sekolah SMK Tiara Nusa One menyiapkan rapor siswa
+            </p>
           </div>
         </section>
 

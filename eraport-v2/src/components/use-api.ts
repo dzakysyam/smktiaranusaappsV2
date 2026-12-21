@@ -30,16 +30,26 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
   const [data, setData] = React.useState<T | null>(cached ? cached.data : null);
   const [galat, setGalat] = React.useState<GalatApi | null>(null);
   const [memuat, setMemuat] = React.useState(Boolean(url) && !cached);
+  const [sedangSegar, setSedangSegar] = React.useState(false);
   const [diperbarui, setDiperbarui] = React.useState<Date | null>(null);
   const [gagalSinkron, setGagalSinkron] = React.useState(false);
   const etag = React.useRef<string | null>(cached?.etag ?? null);
 
   const muat = React.useCallback(
-    async (diam = false) => {
+    async (diam = false, paksa = false) => {
       if (!url) return;
+      if (!diam) setSedangSegar(true);
       if (!diam && !apiCache.has(url)) setMemuat(true);
       try {
-        const res = await fetch(url, { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json", ...(etag.current ? { "if-none-match": etag.current } : {}) } });
+        if (paksa) etag.current = null;
+        const res = await fetch(url, {
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: {
+            accept: "application/json",
+            ...(etag.current && !paksa ? { "if-none-match": etag.current } : {}),
+          },
+        });
         if (res.status === 304) {
           setGagalSinkron(false);
           setDiperbarui(new Date());
@@ -66,7 +76,10 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
           setGagalSinkron(true);
         }
       } finally {
-        if (!diam) setMemuat(false);
+        if (!diam) {
+          setMemuat(false);
+          setSedangSegar(false);
+        }
       }
     },
     [url],
@@ -109,5 +122,10 @@ export function useApi<T>(url: string | null, opsi: { intervalMs?: number } = {}
     };
   }, [muat, opsi.intervalMs, url]);
 
-  return { data, galat, memuat, diperbarui, gagalSinkron, muatUlang: muat };
+  const segarkan = React.useCallback(
+    (diam = false) => muat(diam, !diam),
+    [muat],
+  );
+
+  return { data, galat, memuat, sedangSegar, diperbarui, gagalSinkron, muatUlang: segarkan };
 }

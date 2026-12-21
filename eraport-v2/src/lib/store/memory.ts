@@ -5,7 +5,7 @@ import type { Notifikasi } from "@/domain/notifikasi";
 import type { FeedbackRapor, RaporKelas } from "@/domain/rapor";
 import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
-import type { ErapStore, Guru, Kelas, Mapel, Pengampu, Periode, PerubahanNilai, RiwayatNilai, Siswa, Wali } from "./types";
+import type { ErapStore, Guru, JadwalPelajaran, Kelas, Mapel, Pengampu, Periode, PerubahanNilai, RiwayatNilai, Siswa, Wali } from "./types";
 
 export type DataAwal = {
   periode?: Periode[];
@@ -22,6 +22,7 @@ export type DataAwal = {
   agenda?: Agenda[];
   raporKelas?: RaporKelas[];
   notifikasi?: Notifikasi[];
+  jadwal?: JadwalPelajaran[];
 };
 
 let urut = 0;
@@ -53,6 +54,7 @@ export class MemoryStore implements ErapStore {
   private riwayatFb: RiwayatFeedback[] = [];
   private notifikasi = new Map<string, Notifikasi>();
   private eventKeys = new Set<string>();
+  private jadwal = new Map<string, JadwalPelajaran>();
 
   constructor(awal: DataAwal = {}) {
     this.periode = [...(awal.periode ?? [])];
@@ -72,6 +74,7 @@ export class MemoryStore implements ErapStore {
       this.notifikasi.set(nf.id, nf);
       this.eventKeys.add(nf.eventKey);
     }
+    for (const j of awal.jadwal ?? []) this.jadwal.set(j.id, j);
   }
 
   async versiData() {
@@ -247,5 +250,20 @@ export class MemoryStore implements ErapStore {
     }
     if (berubah) this.tulis();
     return berubah;
+  }
+
+  async daftarJadwal(periodeId?: string) {
+    const semua = [...this.jadwal.values()];
+    return periodeId ? semua.filter((j) => j.periodeId === periodeId) : semua;
+  }
+  async simpanJadwal(items: readonly JadwalPelajaran[]) {
+    for (const item of items) this.jadwal.set(item.id, item);
+    if (items.length) this.tulis();
+    return items.length;
+  }
+  async hapusJadwal(id: string) {
+    const ok = this.jadwal.delete(id);
+    if (ok) this.tulis();
+    return ok;
   }
 }

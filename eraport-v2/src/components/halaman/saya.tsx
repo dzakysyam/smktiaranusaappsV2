@@ -5,7 +5,8 @@
  * dengan identitas visual eRapor. Hanya data milik siswa yang masuk; nilai tampil setelah rapor terbit.
  */
 import * as React from "react";
-import { FileText } from "lucide-react";
+import Link from "next/link";
+import { CalendarClock, FileText } from "lucide-react";
 import { LABEL_KETUNTASAN, type StatusKetuntasan } from "@/domain/nilai";
 import type { nilaiSaya } from "@/lib/layanan";
 import { cn, formatNilai, inisial } from "@/lib/utils";
@@ -17,7 +18,7 @@ import { useApi } from "../use-api";
 
 type Data = Awaited<ReturnType<typeof nilaiSaya>>;
 const TAB = [
-  { id: "rapor", label: "Rapor" },
+  { id: "rapor", label: "Rapor & Tabel Nilai" },
   { id: "perkembangan", label: "Perkembangan" },
   { id: "lainnya", label: "Lainnya" },
 ] as const;
@@ -50,7 +51,16 @@ export function HalamanSaya() {
 
   return (
     <>
-      <h1 className="mb-3 text-[22px] font-semibold tracking-tight sm:text-2xl">Rapor saya</h1>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-[22px] font-semibold tracking-tight sm:text-2xl">Dasbor &amp; Rapor Saya</h1>
+        <Link
+          href="/jadwal"
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+        >
+          <CalendarClock className="size-4" aria-hidden="true" />
+          <span>Lihat Jadwal Pelajaran</span>
+        </Link>
+      </div>
       <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
       <div className="mb-5 grid gap-3 md:grid-cols-3">
         <div className="flex items-center gap-4 rounded-2xl border bg-card p-4">
@@ -150,9 +160,19 @@ export function HalamanSaya() {
             )}
           </section>
         ) : (
-          <section className="grid gap-3 grid-cols-1 sm:grid-cols-2">
-            <a href="/klasemen" className="rounded-2xl border bg-card p-4 hover:border-zinc-400"><p className="font-semibold">Klasemen kelas</p><p className="text-sm text-muted-foreground">Podium tiga besar dan posisimu sendiri (belum resmi).</p></a>
-            <a href="/kalender" className="rounded-2xl border bg-card p-4 hover:border-zinc-400"><p className="font-semibold">Kalender akademik</p><p className="text-sm text-muted-foreground">Jadwal ujian, remedial, dan pembagian rapor.</p></a>
+          <section className="grid gap-3 grid-cols-1 sm:grid-cols-3">
+            <Link href="/jadwal" className="rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+              <p className="font-semibold">Jadwal pelajaran</p>
+              <p className="text-sm text-muted-foreground">Pantau jadwal pelajaran kelas dan unduh versi PDF.</p>
+            </Link>
+            <Link href="/klasemen" className="rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+              <p className="font-semibold">Klasemen kelas</p>
+              <p className="text-sm text-muted-foreground">Podium tiga besar dan posisimu sendiri (belum resmi).</p>
+            </Link>
+            <Link href="/kalender" className="rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
+              <p className="font-semibold">Kalender akademik</p>
+              <p className="text-sm text-muted-foreground">Jadwal ujian, remedial, dan pembagian rapor.</p>
+            </Link>
           </section>
         )}
       </div>

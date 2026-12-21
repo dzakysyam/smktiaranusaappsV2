@@ -65,13 +65,23 @@
   }
   :focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
   button, input, select, textarea { font: inherit; color: inherit; }
+  button:not(:disabled), a[href] { cursor: pointer; }
+  button { user-select: none; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
   }
 }
 
+/* Transisi View Transition API untuk AnimatedThemeToggler (sama seperti bidang lain). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* Dark mode khusus dashboard eRapor (tidak memengaruhi landing page). */
 [data-eraport-theme="dark"] {
+  color-scheme: dark;
   --background: #0b1120;
   --foreground: #f1f5f9;
   --card: #111827;
@@ -105,8 +115,42 @@
   color: #f8fafc;
 }
 [data-eraport-theme="dark"] .er-nav-link[aria-current="page"] {
-  background-color: rgba(59, 130, 246, 0.22);
-  color: #93c5fd;
+  background-color: rgba(59, 130, 246, 0.24);
+  color: #bfdbfe;
+}
+[data-eraport-theme="dark"] .bg-zinc-50 {
+  background-color: #162033 !important;
+}
+[data-eraport-theme="dark"] .bg-zinc-100 {
+  background-color: #1e293b !important;
+}
+[data-eraport-theme="dark"] .text-zinc-600,
+[data-eraport-theme="dark"] .text-zinc-700 {
+  color: #cbd5e1 !important;
+}
+[data-eraport-theme="dark"] .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(245, 158, 11, 0.35) !important;
+  color: #fde68a !important;
+}
+[data-eraport-theme="dark"] .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.14) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #fecaca !important;
+}
+[data-eraport-theme="dark"] .bg-green-50 {
+  background-color: rgba(34, 197, 94, 0.14) !important;
+  border-color: rgba(34, 197, 94, 0.35) !important;
+  color: #bbf7d0 !important;
+}
+[data-eraport-theme="dark"] .text-red-700 {
+  color: #fca5a5 !important;
+}
+[data-eraport-theme="dark"] .text-amber-700 {
+  color: #fcd34d !important;
+}
+[data-eraport-theme="dark"] .text-green-700 {
+  color: #86efac !important;
 }
 [data-eraport-theme="dark"] .account-trigger {
   color: #f1f5f9;

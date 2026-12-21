@@ -54,6 +54,20 @@ export type RiwayatNilai = {
 
 export type PerubahanNilai = { readonly siswaId: string; readonly nilaiAkhir: number | null; readonly status: StatusNilai };
 
+export type JadwalPelajaran = {
+  readonly id: string;
+  readonly periodeId: string;
+  readonly kelasNama: string;
+  readonly hari: string;
+  readonly jamMulai: string;
+  readonly jamSelesai: string;
+  readonly mapelNama: string;
+  readonly guruNama: string;
+  readonly ruang: string | null;
+  readonly diunggahOleh: string;
+  readonly dibuatPada: string;
+};
+
 export interface ErapStore {
   readonly jenis: "memory" | "prisma";
   /** Naik setiap ada penulisan. Dipakai klien real-time untuk tahu ada perubahan. */
@@ -101,4 +115,8 @@ export interface ErapStore {
   daftarNotifikasi(): Promise<Notifikasi[]>;
   tambahNotifikasi(items: readonly Notifikasi[]): Promise<number>;
   tandaiNotifikasiDibaca(ids: readonly string[], pada: string): Promise<number>;
+
+  daftarJadwal(periodeId?: string): Promise<JadwalPelajaran[]>;
+  simpanJadwal(items: readonly JadwalPelajaran[]): Promise<number>;
+  hapusJadwal(id: string): Promise<boolean>;
 }

@@ -278,4 +278,50 @@ export class PrismaStore implements ErapStore {
     if (res.count > 0) await this.naikkanVersi();
     return res.count;
   }
+
+  async daftarJadwal(periodeId?: string) {
+    const rows = await this.db.jadwalPelajaran.findMany({
+      where: periodeId ? { periodeId } : undefined,
+      orderBy: [{ kelasNama: "asc" }, { jamMulai: "asc" }],
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      periodeId: r.periodeId,
+      kelasNama: r.kelasNama,
+      hari: r.hari,
+      jamMulai: r.jamMulai,
+      jamSelesai: r.jamSelesai,
+      mapelNama: r.mapelNama,
+      guruNama: r.guruNama,
+      ruang: r.ruang,
+      diunggahOleh: r.diunggahOleh,
+      dibuatPada: r.dibuatPada.toISOString(),
+    }));
+  }
+  async simpanJadwal(items: readonly import("./types").JadwalPelajaran[]): Promise<number> {
+    if (!items.length) return 0;
+    const res = await this.db.jadwalPelajaran.createMany({
+      data: items.map((j) => ({
+        id: j.id,
+        periodeId: j.periodeId,
+        kelasNama: j.kelasNama,
+        hari: j.hari,
+        jamMulai: j.jamMulai,
+        jamSelesai: j.jamSelesai,
+        mapelNama: j.mapelNama,
+        guruNama: j.guruNama,
+        ruang: j.ruang,
+        diunggahOleh: j.diunggahOleh,
+        dibuatPada: new Date(j.dibuatPada),
+      })),
+      skipDuplicates: true,
+    });
+    if (res.count > 0) await this.naikkanVersi();
+    return res.count;
+  }
+  async hapusJadwal(id: string): Promise<boolean> {
+    const res = await this.db.jadwalPelajaran.deleteMany({ where: { id } });
+    if (res.count > 0) await this.naikkanVersi();
+    return res.count > 0;
+  }
 }

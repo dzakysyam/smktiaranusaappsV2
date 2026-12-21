@@ -93,6 +93,8 @@
   background: transparent;
   border: 1px solid transparent;
   color: var(--pm-ink);
+  cursor: pointer;
+  user-select: none;
 }
 .account-trigger:hover { border-color: var(--pm-border); background: var(--pm-hover); }
 .account-trigger[aria-expanded="true"] { border-color: var(--pm-border-strong); background: var(--pm-surface); }
@@ -206,3 +208,59 @@
 @media (max-width: 640px) { .er-topbar-akun .account-trigger-meta { display: none; } }
 /* Preflight Tailwind mereset margin semua elemen; kembalikan pemusatan bawaan <dialog> modal. */
 .photo-dialog { margin: auto; }
+
+/* Token mode gelap profil akun & dialog foto (mencegah teks/ikon nyaru atau latar putih di mode malam). */
+[data-eraport-theme="dark"] {
+  --pm-accent: #1d4ed8;
+  --pm-accent-tint: #1e293b;
+  --pm-on-accent: #ffffff;
+  --pm-surface: #111827;
+  --pm-border: #243047;
+  --pm-border-strong: #334155;
+  --pm-separator: #243047;
+  --pm-hover: #1e293b;
+  --pm-ink: #f8fafc;
+  --pm-ink-soft: #e2e8f0;
+  --pm-muted: #94a3b8;
+}
+[data-eraport-theme="dark"] .account-trigger:hover,
+[data-eraport-theme="dark"] .account-trigger[aria-expanded="true"] {
+  background: #1e293b;
+  border-color: #334155;
+  color: #f8fafc;
+}
+[data-eraport-theme="dark"] .account-panel {
+  background: #111827;
+  border-color: #243047;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+}
+[data-eraport-theme="dark"] .account-panel-head {
+  background: #123568;
+  color: #ffffff;
+}
+[data-eraport-theme="dark"] .account-item {
+  color: #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+}
+[data-eraport-theme="dark"] .account-item:hover {
+  background: #1e293b;
+  color: #93c5fd;
+}
+[data-eraport-theme="dark"] .account-item-out,
+[data-eraport-theme="dark"] .account-item-out:hover {
+  color: #fca5a5;
+}
+[data-eraport-theme="dark"] .photo-dialog {
+  background: #111827;
+  border-color: #243047;
+  color: #f8fafc;
+}
+[data-eraport-theme="dark"] .photo-dialog h2 {
+  color: #f8fafc;
+}
+[data-eraport-theme="dark"] .pm-btn-secondary {
+  background: #1e293b;
+  color: #f8fafc;
+  border-color: #334155;
+}

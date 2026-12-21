@@ -418,3 +418,21 @@ model Notifikasi {
   @@index([penerimaPeran, dibacaPada])
   @@map("notifikasi")
 }
+
+/// Jadwal pelajaran per kelas yang diunggah guru/operator dan dapat dipantau serta diunduh PDF oleh siswa.
+model JadwalPelajaran {
+  id           String   @id
+  periodeId    String   @map("periode_id")
+  kelasNama    String   @map("kelas_nama")
+  hari         String
+  jamMulai     String   @map("jam_mulai")
+  jamSelesai   String   @map("jam_selesai")
+  mapelNama    String   @map("mapel_nama")
+  guruNama     String   @map("guru_nama")
+  ruang        String?
+  diunggahOleh String   @map("diunggah_oleh")
+  dibuatPada   DateTime @default(now()) @map("dibuat_pada")
+
+  @@index([periodeId, kelasNama, hari])
+  @@map("jadwal_pelajaran")
+}

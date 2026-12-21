@@ -10,13 +10,14 @@ import { useApi } from "./use-api";
 
 type DataNotif = { versi: number; belumDibaca: number; total: number; item: Notifikasi[]; diperbarui: string };
 
-const DISMISS_KEY = "eraport-notif-popup-dismissed-v1";
+const DISMISS_KEY = "eraport-glass-reminder-v2";
 
 /**
- * Popup notifikasi tengah layar bergaya frosted glass (mengikuti pola portal bidang lain).
- * - Sumber data tunggal: `/api/v1/notifikasi` (sama dengan `NotifikasiBell` & `/notifikasi`).
- * - Hanya tampil jika ada notifikasi belum dibaca.
- * - Tidak muncul ulang untuk notifikasi yang sudah ditutup, kecuali muncul notifikasi belum dibaca baru.
+ * Popup pengingat pelaporan & notifikasi bergaya frosted-glass iPhone di tengah layar,
+ * konsisten dengan SENTRA, PRESTA, Tracer Study, E-Point, dan RIASEC.
+ * - Muncul otomatis setiap kali pengguna masuk sesi eRapor bila belum melakukan pelaporan
+ *   atau masih memiliki notifikasi belum dibaca.
+ * - Dapat ditutup lewat tombol "Ingatkan nanti", klik latar, atau tombol Escape.
  */
 export function NotifikasiPopup() {
   const { data } = useApi<DataNotif>("/api/v1/notifikasi");
@@ -27,32 +28,27 @@ export function NotifikasiPopup() {
     [data?.item],
   );
   const signature = React.useMemo(
-    () => belumDibaca.map((n) => n.id).sort().join(","),
+    () => (belumDibaca.length > 0 ? belumDibaca.map((n) => n.id).sort().join(",") : "reminder-pelaporan"),
     [belumDibaca],
   );
 
   React.useEffect(() => {
-    if (!signature) {
-      setTerbuka(false);
-      return;
-    }
+    if (!data) return;
     try {
       const ditutup = window.sessionStorage.getItem(DISMISS_KEY);
       if (ditutup === signature) return;
     } catch {
       // Abaikan bila sessionStorage tidak tersedia.
     }
-    const timer = window.setTimeout(() => setTerbuka(true), 350);
+    const timer = window.setTimeout(() => setTerbuka(true), 480);
     return () => window.clearTimeout(timer);
-  }, [signature]);
+  }, [data, signature]);
 
   const tutup = React.useCallback(() => {
-    if (signature) {
-      try {
-        window.sessionStorage.setItem(DISMISS_KEY, signature);
-      } catch {
-        // Abaikan bila sessionStorage tidak tersedia.
-      }
+    try {
+      window.sessionStorage.setItem(DISMISS_KEY, signature);
+    } catch {
+      // Abaikan bila sessionStorage tidak tersedia.
     }
     setTerbuka(false);
   }, [signature]);
@@ -66,81 +62,197 @@ export function NotifikasiPopup() {
     return () => document.removeEventListener("keydown", onKey);
   }, [terbuka, tutup]);
 
-  if (!terbuka || belumDibaca.length === 0 || typeof document === "undefined") return null;
+  if (!terbuka || typeof document === "undefined") return null;
 
   const ringkas = belumDibaca.slice(0, 3);
+  const adaNotif = ringkas.length > 0;
 
   return createPortal(
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 p-4 backdrop-blur-sm"
       role="presentation"
+      className="no-print"
       onClick={(e) => {
         if (e.target === e.currentTarget) tutup();
+      }}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 9999,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        background: "rgba(10, 15, 24, 0.36)",
+        backdropFilter: "blur(8px)",
+        WebkitBackdropFilter: "blur(8px)",
       }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="eraport-notif-popup-title"
-        className="w-full max-w-md rounded-3xl border border-white/60 bg-white/92 p-6 shadow-[0_24px_64px_-16px_rgba(18,53,104,0.38)] backdrop-blur-xl"
+        style={{
+          position: "relative",
+          width: "100%",
+          maxWidth: "400px",
+          borderRadius: "28px",
+          overflow: "hidden",
+          color: "#0f172a",
+          background: "linear-gradient(160deg, rgba(255,255,255,0.9) 0%, rgba(245,248,255,0.82) 100%)",
+          backdropFilter: "blur(28px) saturate(190%)",
+          WebkitBackdropFilter: "blur(28px) saturate(190%)",
+          border: "1px solid rgba(255,255,255,0.82)",
+          boxShadow:
+            "0 28px 60px -18px rgba(10,20,38,0.38), inset 0 1px 0 rgba(255,255,255,0.95), 0 0 0 1px rgba(15,23,42,0.06)",
+        }}
       >
-        <div className="flex items-start gap-3">
-          <span
-            className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-[#123568]/10 text-[#123568]"
+        <div style={{ padding: "24px 22px 18px", textAlign: "center" }}>
+          <div
+            style={{
+              width: "46px",
+              height: "46px",
+              margin: "0 auto",
+              borderRadius: "14px",
+              display: "grid",
+              placeItems: "center",
+              background: "rgba(18,53,104,0.1)",
+              color: "#123568",
+            }}
             aria-hidden="true"
           >
             <BellRing className="size-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold tracking-[0.12em] text-[#123568] uppercase">
-              Notifikasi eRapor
-            </p>
-            <h2 id="eraport-notif-popup-title" className="mt-0.5 text-lg font-bold text-zinc-900">
-              {belumDibaca.length} notifikasi belum dibaca
-            </h2>
-            <p className="mt-1 text-xs text-zinc-600">
-              Tinjau pembaruan terbaru terkait rapor, feedback, atau tindak lanjut akademik.
-            </p>
           </div>
+          <p
+            style={{
+              margin: "12px 0 0",
+              fontSize: "11px",
+              fontWeight: 700,
+              letterSpacing: "0.11em",
+              textTransform: "uppercase",
+              color: "#123568",
+            }}
+          >
+            Pengingat Pelaporan · eRapor
+          </p>
+          <h2
+            id="eraport-notif-popup-title"
+            style={{
+              margin: "6px 0 0",
+              fontSize: "18px",
+              fontWeight: 700,
+              letterSpacing: "-0.02em",
+              color: "#0f172a",
+            }}
+          >
+            {adaNotif ? `${belumDibaca.length} notifikasi perlu ditinjau` : "Cek kelengkapan pelaporan eRapor"}
+          </h2>
+
+          {adaNotif ? (
+            <ul style={{ margin: "12px 0 0", padding: 0, listStyle: "none", display: "grid", gap: "8px", textAlign: "left" }}>
+              {ringkas.map((n) => (
+                <li
+                  key={n.id}
+                  style={{
+                    padding: "10px 12px",
+                    borderRadius: "16px",
+                    background: "rgba(255,255,255,0.78)",
+                    border: "1px solid rgba(15,23,42,0.08)",
+                    fontSize: "12px",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "8px",
+                      fontSize: "10.5px",
+                      color: "#64748b",
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, color: "#123568" }}>{LABEL_JENIS_NOTIFIKASI[n.jenis]}</span>
+                    <span>
+                      {formatTanggalIso(n.dibuatPada)} · {formatJam(n.dibuatPada)}
+                    </span>
+                  </div>
+                  <div style={{ marginTop: "2px", fontWeight: 700, color: "#0f172a" }}>{n.judul}</div>
+                  <div style={{ marginTop: "2px", color: "#475569" }}>{n.ringkasan}</div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p style={{ margin: "8px 0 0", fontSize: "13.5px", lineHeight: 1.55, color: "#475569" }}>
+              Pastikan nilai siswa, kesiapan rapor kelas, dan tindak lanjut akademik periode ini sudah diperbarui agar
+              terpantau rapi di Humanis Insight
+            </p>
+          )}
+
+          {belumDibaca.length > ringkas.length ? (
+            <p style={{ margin: "8px 0 0", fontSize: "11.5px", color: "#64748b" }}>
+              +{belumDibaca.length - ringkas.length} notifikasi belum dibaca lainnya
+            </p>
+          ) : null}
         </div>
 
-        <ul className="mt-4 divide-y divide-zinc-200/80 rounded-2xl border border-zinc-200/80 bg-white/80">
-          {ringkas.map((n) => (
-            <li key={n.id} className="px-3.5 py-2.5">
-              <div className="flex items-center justify-between gap-2 text-[11px] text-zinc-500">
-                <span className="font-semibold text-[#123568]">{LABEL_JENIS_NOTIFIKASI[n.jenis]}</span>
-                <span>
-                  {formatTanggalIso(n.dibuatPada)} · {formatJam(n.dibuatPada)}
-                </span>
-              </div>
-              <p className="mt-0.5 text-sm font-semibold text-zinc-900">{n.judul}</p>
-              <p className="mt-0.5 line-clamp-2 text-xs text-zinc-600">{n.ringkasan}</p>
-            </li>
-          ))}
-        </ul>
-
-        {belumDibaca.length > ringkas.length ? (
-          <p className="mt-2 text-center text-xs text-zinc-500">
-            +{belumDibaca.length - ringkas.length} notifikasi belum dibaca lainnya
-          </p>
-        ) : null}
-
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={tutup}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-zinc-300 bg-white px-4 text-sm font-semibold text-zinc-700 transition-colors hover:bg-zinc-50"
-          >
-            Tutup
-          </button>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            borderTop: "1px solid rgba(15,23,42,0.09)",
+            background: "rgba(255,255,255,0.45)",
+          }}
+        >
           <Link
             href="/notifikasi"
             onClick={tutup}
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#123568] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#0e2a53]"
+            style={{
+              minHeight: "48px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRight: "1px solid rgba(15,23,42,0.09)",
+              fontSize: "13.5px",
+              fontWeight: 600,
+              color: "#334155",
+              textDecoration: "none",
+            }}
           >
-            Lihat notifikasi
+            Lihat Notifikasi
+          </Link>
+          <Link
+            href="/rapor"
+            onClick={tutup}
+            style={{
+              minHeight: "48px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: "13.5px",
+              fontWeight: 700,
+              color: "#123568",
+              textDecoration: "none",
+            }}
+          >
+            Buka Pelaporan
           </Link>
         </div>
+        <button
+          type="button"
+          onClick={tutup}
+          style={{
+            width: "100%",
+            minHeight: "42px",
+            border: 0,
+            borderTop: "1px solid rgba(15,23,42,0.08)",
+            background: "rgba(255,255,255,0.35)",
+            fontSize: "12.5px",
+            fontWeight: 500,
+            color: "#64748b",
+            cursor: "pointer",
+          }}
+        >
+          Ingatkan nanti
+        </button>
       </div>
     </div>,
     document.body,

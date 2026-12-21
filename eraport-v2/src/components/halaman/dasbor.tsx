@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowUpRight,
+  CalendarClock,
   CheckCircle2,
   ClipboardCheck,
   Users,
@@ -588,11 +589,79 @@ export function HalamanDasbor() {
   if (!data.periode) {
     return (
       <>
-        <KepalaHalaman judul="Dasbor akademik" />
+        <KepalaHalaman
+          judul="Dasbor akademik"
+          deskripsi="Ringkasan capaian nilai, kesiapan rapor, dan tindak lanjut akademik SMK Tiara Nusa One"
+          aksi={
+            <Link
+              href="/jadwal"
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+            >
+              <CalendarClock className="size-4" aria-hidden="true" />
+              <span>Jadwal Pelajaran</span>
+            </Link>
+          }
+        />
         <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
-        <Kosong judul="Periode aktif belum ditetapkan">
-          Operator perlu menghubungkan database eRapor dan menandai satu periode akademik sebagai aktif sebelum grafik dan KPI dapat dihitung.
-        </Kosong>
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <KartuKpi
+              href="/klasemen"
+              label="Total siswa aktif"
+              nilai={0}
+              keterangan="Menunggu periode aktif"
+              ikon={<Users className="size-5 text-blue-500" />}
+              nadaIkon="bg-blue-500/10"
+            />
+            <KartuKpi
+              href="/leger"
+              label="Kelengkapan nilai final"
+              nilai="0%"
+              keterangan="0 dari 0 entri nilai"
+              ikon={<CheckCircle2 className="size-5 text-emerald-500" />}
+              nadaIkon="bg-emerald-500/10"
+            />
+            <KartuKpi
+              href="/rapor"
+              label="Kesiapan rapor kelas"
+              nilai="0/0"
+              keterangan="Kelas disetujui atau terbit"
+              ikon={<ClipboardCheck className="size-5 text-indigo-500" />}
+              nadaIkon="bg-indigo-500/10"
+            />
+            <KartuKpi
+              href="/bawah-ambang"
+              label="Siswa di bawah kriteria"
+              nilai={0}
+              keterangan="Perlu tindak lanjut akademik"
+              ikon={<AlertTriangle className="size-5 text-amber-500" />}
+              nadaIkon="bg-amber-500/10"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Tren rata-rata nilai final</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <GrafikTren data={[]} periodeLabel="Periode aktif belum ditetapkan" />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Status siswa terdaftar</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <GrafikDonatSiswa aktif={0} nonaktif={0} />
+              </CardContent>
+            </Card>
+          </div>
+
+          <Kosong judul="Periode aktif belum ditetapkan">
+            Hubungkan database PostgreSQL khusus eRapor (terpisah dari database akun) dan tetapkan satu periode akademik aktif agar grafik tren, distribusi nilai, dan KPI terisi otomatis dari data nyata sekolah.
+          </Kosong>
+        </div>
       </>
     );
   }

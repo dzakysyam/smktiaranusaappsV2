@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileText } from "lucide-react";
+import { Download, FileText, X } from "lucide-react";
 import { LABEL_STATUS_RAPOR, type StatusRapor } from "@/domain/rapor";
 import type { legerKelas } from "@/lib/layanan";
 import { formatNilai } from "@/lib/utils";
@@ -24,6 +24,8 @@ const NADA: Record<StatusRapor, "netral" | "info" | "bahaya" | "sukses"> = {
 export function HalamanLeger() {
   const [kelasId, setKelasId] = React.useState("");
   const [periodeId, setPeriodeId] = React.useState("");
+  const [mapelPdfId, setMapelPdfId] = React.useState("");
+  const [bukaPdfMapel, setBukaPdfMapel] = React.useState(false);
   const [pratinjauSiswaId, setPratinjauSiswaId] = React.useState<string | null>(null);
 
   const qs = new URLSearchParams({
@@ -37,6 +39,7 @@ export function HalamanLeger() {
   if (!data || !data.periode) return <Kosong judul="Periode aktif belum ditetapkan" />;
 
   const terbit = data.statusRapor === "TERBIT";
+  const mapelDipilih = data.mapel.find((m) => m.id === mapelPdfId) ?? data.mapel[0] ?? null;
 
   return (
     <>
@@ -79,6 +82,25 @@ export function HalamanLeger() {
               ))}
             </select>
           </label>
+        ) : null}
+        {data.mapel.length > 0 && data.barisSiswa.length > 0 ? (
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="text-xs text-muted-foreground">
+              Unduh PDF per mata pelajaran
+              <select
+                value={mapelDipilih?.id ?? ""}
+                onChange={(e) => setMapelPdfId(e.target.value)}
+                className="mt-1 block min-h-11 rounded-lg border bg-card px-3 text-sm text-foreground"
+              >
+                {data.mapel.map((m) => (
+                  <option key={m.id} value={m.id}>{m.nama}</option>
+                ))}
+              </select>
+            </label>
+            <Button varian="garis" onClick={() => setBukaPdfMapel(true)} className="min-h-11">
+              <Download className="mr-1.5 size-4" aria-hidden="true" /> Unduh PDF Mapel
+            </Button>
+          </div>
         ) : null}
       </div>
 
@@ -194,6 +216,75 @@ export function HalamanLeger() {
           periodeId={data.periode.id}
           onTutup={() => setPratinjauSiswaId(null)}
         />
+      ) : null}
+
+      {bukaPdfMapel && mapelDipilih && data.kelas ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/55 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Log nilai ${mapelDipilih.nama}`}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setBukaPdfMapel(false);
+          }}
+        >
+          <div className="rapor-print-area max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl border bg-card p-6 shadow-2xl">
+            <div className="no-print mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+              <div>
+                <p className="text-xs text-muted-foreground">Pratinjau PDF Log Nilai per Mata Pelajaran</p>
+                <h2 className="text-base font-semibold">{mapelDipilih.nama} · {data.kelas.nama}</h2>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button onClick={() => window.print()}>
+                  <Download className="mr-1.5 size-4" aria-hidden="true" /> Cetak / Simpan PDF
+                </Button>
+                <Button varian="garis" onClick={() => setBukaPdfMapel(false)} aria-label="Tutup pratinjau">
+                  <X className="size-4" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+
+            <div className="mb-4 border-b pb-3">
+              <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">SMK TIARA NUSA ONE</p>
+              <h3 className="mt-0.5 text-lg font-bold">Log Nilai Mata Pelajaran: {mapelDipilih.nama}</h3>
+              <p className="text-xs text-muted-foreground">
+                {data.periode.label} · Kelas {data.kelas.nama} ({data.kelas.program}) · Wali: {data.kelas.wali ?? "–"} ·{" "}
+                {mapelDipilih.ambang !== null ? `${mapelDipilih.istilah} ${formatNilai(mapelDipilih.ambang)}` : "Tanpa ambang"}
+              </p>
+            </div>
+
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b bg-muted/60 text-left text-xs text-muted-foreground">
+                  <th className="px-3 py-2 font-medium">No</th>
+                  <th className="px-3 py-2 font-medium">NIS</th>
+                  <th className="px-3 py-2 font-medium">Nama Siswa</th>
+                  <th className="px-3 py-2 text-right font-medium">Nilai</th>
+                  <th className="px-3 py-2 font-medium">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.barisSiswa.map((s, idx) => {
+                  const sel = s.nilai[mapelDipilih.id];
+                  const bawah = sel?.ketuntasan === "DI_BAWAH";
+                  return (
+                    <tr key={s.siswaId} className="border-b last:border-0">
+                      <td className="px-3 py-2 tabular-nums">{idx + 1}</td>
+                      <td className="px-3 py-2 tabular-nums">{s.nis}</td>
+                      <td className="px-3 py-2 font-medium">{s.nama}</td>
+                      <td className={`px-3 py-2 text-right font-semibold tabular-nums ${bawah ? "text-red-700" : ""}`}>
+                        {sel?.nilai !== null && sel?.nilai !== undefined ? formatNilai(sel.nilai) : "–"}
+                      </td>
+                      <td className="px-3 py-2 text-xs">
+                        {sel?.status === "FINAL" ? (bawah ? "Di bawah ambang" : "Tuntas (Final)") : sel?.status === "DRAF" ? "Draf" : "Belum ada"}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
       ) : null}
     </>
   );

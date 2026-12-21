@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowLeft,
+  CalendarClock,
   CalendarDays,
   ChevronsLeft,
   ChevronsRight,
@@ -14,13 +15,10 @@ import {
   FileWarning,
   LayoutDashboard,
   ListChecks,
-  LogOut,
   Menu,
   MessageSquareText,
-  Moon,
   PencilLine,
   SlidersHorizontal,
-  Sun,
   TriangleAlert,
   Trophy,
   UserRound,
@@ -28,6 +26,7 @@ import {
 } from "lucide-react";
 import type { Izin } from "@/domain/akses";
 import { cn } from "@/lib/utils";
+import { AnimatedThemeToggler } from "./ui/animated-theme-toggler";
 import { Dock, DockIcon, DockSeparator } from "./ui/dock";
 import StickerPeel from "./ui/sticker-peel";
 import { NotifikasiBell } from "./notifikasi-panel";
@@ -72,6 +71,7 @@ const GRUP: { judul: string; item: Item[] }[] = [
   {
     judul: "Akademik",
     item: [
+      { href: "/jadwal", label: "Jadwal pelajaran", ikon: CalendarClock, bisa: () => true },
       { href: "/klasemen", label: "Klasemen", ikon: Trophy, bisa: (s) => has(s, "klasemen:lihat") },
       { href: "/kalender", label: "Kalender akademik", ikon: CalendarDays, bisa: (s) => has(s, "kalender:lihat") },
     ],
@@ -127,33 +127,19 @@ function Navigasi({ sesi, path, ringkas = false, onPilih }: { sesi: Sesi; path: 
 
 function KakiMenu({ ringkas = false }: { ringkas?: boolean }) {
   return (
-    <div className="space-y-1 border-t p-2.5">
+    <div className="border-t p-2.5">
       <a
         href={`${HUMANIS}/modul`}
         title={ringkas ? "Kembali ke Humanis" : undefined}
         aria-label={ringkas ? "Kembali ke Humanis" : undefined}
         className={cn(
-          "er-nav-link flex min-h-10 items-center rounded-lg text-sm font-medium text-foreground transition-colors hover:bg-accent",
+          "er-nav-link flex min-h-10 select-none items-center rounded-lg text-sm font-medium text-foreground transition-colors hover:bg-accent",
           ringkas ? "justify-center px-2" : "gap-2.5 px-3",
         )}
       >
         <ArrowLeft className="size-4 shrink-0" />
         {!ringkas ? <span className="truncate">Kembali ke Humanis</span> : null}
       </a>
-      <form method="post" action="/api/auth/logout">
-        <button
-          type="submit"
-          title={ringkas ? "Keluar" : undefined}
-          aria-label={ringkas ? "Keluar" : undefined}
-          className={cn(
-            "flex min-h-10 w-full items-center rounded-lg text-sm font-medium text-red-500 transition-colors hover:bg-red-500/10",
-            ringkas ? "justify-center px-2" : "gap-2.5 px-3",
-          )}
-        >
-          <LogOut className="size-4 shrink-0" />
-          {!ringkas ? <span className="truncate">Keluar</span> : null}
-        </button>
-      </form>
     </div>
   );
 }
@@ -275,16 +261,14 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
     }
   }, []);
 
-  const ubahTema = () =>
-    setGelap((v) => {
-      const next = !v;
-      try {
-        window.localStorage.setItem(THEME_KEY, next ? "dark" : "light");
-      } catch {
-        // Abaikan bila localStorage tidak tersedia.
-      }
-      return next;
-    });
+  const ubahTema = (next: "light" | "dark") => {
+    setGelap(next === "dark");
+    try {
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Abaikan bila localStorage tidak tersedia.
+    }
+  };
 
   const ubahRingkas = () =>
     setRingkas((v) => {
@@ -331,7 +315,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
             aria-label={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
             aria-expanded={!ringkas}
             title={ringkas ? "Perluas sidebar" : "Ringkas sidebar"}
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="flex size-9 shrink-0 cursor-pointer select-none items-center justify-center rounded-lg bg-transparent text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
             {ringkas ? <ChevronsRight className="size-4" aria-hidden="true" /> : <ChevronsLeft className="size-4" aria-hidden="true" />}
           </button>
@@ -354,15 +338,11 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
           <Merek />
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={ubahTema}
-            aria-label={gelap ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
-            title={gelap ? "Mode terang" : "Mode gelap"}
-            className="flex size-10 items-center justify-center rounded-xl border bg-card text-foreground transition-colors hover:bg-accent"
-          >
-            {gelap ? <Sun className="size-[18px]" aria-hidden="true" /> : <Moon className="size-[18px]" aria-hidden="true" />}
-          </button>
+          <AnimatedThemeToggler
+            theme={gelap ? "dark" : "light"}
+            onThemeChange={ubahTema}
+            className="flex size-10 cursor-pointer select-none items-center justify-center rounded-xl border bg-card text-foreground transition-colors hover:bg-accent"
+          />
           <NotifikasiBell />
           <AkunPojok sesi={sesi} />
         </div>
@@ -385,15 +365,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
 
       <div className="min-w-0">
       <header className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-2.5 border-b bg-background/90 px-8 backdrop-blur lg:flex">
-        <button
-          type="button"
-          onClick={ubahTema}
-          aria-label={gelap ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
-          title={gelap ? "Mode terang" : "Mode gelap"}
-          className="flex size-11 items-center justify-center rounded-xl border bg-card text-foreground transition-colors hover:bg-accent"
-        >
-          {gelap ? <Sun className="size-[18px]" aria-hidden="true" /> : <Moon className="size-[18px]" aria-hidden="true" />}
-        </button>
+        <AnimatedThemeToggler theme={gelap ? "dark" : "light"} onThemeChange={ubahTema} />
         <NotifikasiBell />
         <AkunPojok sesi={sesi} />
       </header>

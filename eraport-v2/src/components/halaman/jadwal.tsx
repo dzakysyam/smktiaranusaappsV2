@@ -1,0 +1,355 @@
+"use client";
+
+import * as React from "react";
+import { Download, FileUp, Plus, Trash2 } from "lucide-react";
+import type { JadwalPelajaran } from "@/lib/store/types";
+import { Button } from "../ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
+import { KepalaHalaman, Kosong, Memuat, PesanGalat, StatusPembaruan } from "../status";
+import { GalatApi, panggil, useApi } from "../use-api";
+
+type DataJadwal = {
+  periode: { id: string; label: string } | null;
+  bisaKelola: boolean;
+  kelasTersedia: string[];
+  item: JadwalPelajaran[];
+};
+
+const HARI_LIST = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
+
+function parseCsvJadwal(teks: string) {
+  const baris = teks
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (baris.length === 0) return [];
+  const start = baris[0]!.toLowerCase().includes("kelas") && baris[0]!.toLowerCase().includes("hari") ? 1 : 0;
+  const sep = baris[0]!.includes(";") ? ";" : ",";
+  return baris.slice(start).map((line) => {
+    const cols = line.split(sep).map((c) => c.trim().replace(/^"|"$/g, ""));
+    return {
+      kelasNama: cols[0] ?? "",
+      hari: cols[1] ?? "",
+      jamMulai: cols[2] ?? "",
+      jamSelesai: cols[3] ?? "",
+      mapelNama: cols[4] ?? "",
+      guruNama: cols[5] ?? "",
+      ruang: cols[6] ?? "",
+    };
+  });
+}
+
+export function HalamanJadwal() {
+  const [kelasFilter, setKelasFilter] = React.useState("");
+  const url = kelasFilter ? `/api/v1/jadwal?kelas=${encodeURIComponent(kelasFilter)}` : "/api/v1/jadwal";
+  const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<DataJadwal>(url, { intervalMs: 30_000 });
+
+  const [bukaForm, setBukaForm] = React.useState(false);
+  const [kelasNama, setKelasNama] = React.useState("");
+  const [hari, setHari] = React.useState<string>("Senin");
+  const [jamMulai, setJamMulai] = React.useState("07:00");
+  const [jamSelesai, setJamSelesai] = React.useState("08:30");
+  const [mapelNama, setMapelNama] = React.useState("");
+  const [guruNama, setGuruNama] = React.useState("");
+  const [ruang, setRuang] = React.useState("");
+  const [kirim, setKirim] = React.useState(false);
+  const [pesan, setPesan] = React.useState<{ ok: boolean; teks: string } | null>(null);
+  const csvRef = React.useRef<HTMLInputElement | null>(null);
+
+  if (galat) return <PesanGalat galat={galat} coba={() => void muatUlang()} />;
+  if (memuat && !data) return <Memuat />;
+  if (!data) return null;
+
+  const kelompokHari = HARI_LIST.map((h) => ({
+    hari: h,
+    rows: data.item.filter((j) => j.hari === h),
+  })).filter((g) => g.rows.length > 0);
+
+  async function tambahSatu(e: React.FormEvent) {
+    e.preventDefault();
+    setKirim(true);
+    setPesan(null);
+    try {
+      await panggil("/api/v1/jadwal", {
+        method: "POST",
+        body: JSON.stringify({ kelasNama, hari, jamMulai, jamSelesai, mapelNama, guruNama, ruang }),
+      });
+      setMapelNama("");
+      setRuang("");
+      setPesan({ ok: true, teks: "Jadwal pelajaran berhasil ditambahkan" });
+      await muatUlang(false);
+    } catch (err) {
+      setPesan({ ok: false, teks: err instanceof GalatApi ? err.message : "Gagal menyimpan jadwal" });
+    } finally {
+      setKirim(false);
+    }
+  }
+
+  async function unggahCsv(file: File | undefined) {
+    if (!file) return;
+    setKirim(true);
+    setPesan(null);
+    try {
+      const teks = await file.text();
+      const items = parseCsvJadwal(teks);
+      if (items.length === 0) throw new Error("File CSV kosong atau format kolom belum sesuai.");
+      const res = await panggil<{ tersimpan: number }>("/api/v1/jadwal", {
+        method: "POST",
+        body: JSON.stringify({ items }),
+      });
+      setPesan({ ok: true, teks: `${res.tersimpan} baris jadwal berhasil diunggah` });
+      await muatUlang(false);
+    } catch (err) {
+      setPesan({ ok: false, teks: err instanceof Error ? err.message : "Gagal mengunggah CSV jadwal" });
+    } finally {
+      setKirim(false);
+    }
+  }
+
+  async function hapusItem(id: string) {
+    setKirim(true);
+    setPesan(null);
+    try {
+      await panggil(`/api/v1/jadwal?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+      setPesan({ ok: true, teks: "Baris jadwal dihapus" });
+      await muatUlang(false);
+    } catch (err) {
+      setPesan({ ok: false, teks: err instanceof GalatApi ? err.message : "Gagal menghapus jadwal" });
+    } finally {
+      setKirim(false);
+    }
+  }
+
+  function unduhTemplateCsv() {
+    const isi = [
+      "kelas,hari,jam_mulai,jam_selesai,mata_pelajaran,guru,ruang",
+      "X TKJ 1,Senin,07:00,08:30,Matematika,Budi Santoso,R.101",
+      "X TKJ 1,Senin,08:30,10:00,Bahasa Indonesia,Siti Aminah,R.101",
+    ].join("\n");
+    const blob = new Blob([isi], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "template-jadwal-pelajaran-smktn.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  return (
+    <>
+      <div className="no-print">
+        <KepalaHalaman
+          judul="Jadwal pelajaran"
+          deskripsi={data.periode ? `${data.periode.label} · SMK Tiara Nusa One` : "SMK Tiara Nusa One"}
+          aksi={
+            <>
+              <Button varian="garis" onClick={() => window.print()} disabled={data.item.length === 0}>
+                <Download className="mr-1.5 size-4" aria-hidden="true" /> Unduh PDF
+              </Button>
+              {data.bisaKelola ? (
+                <Button onClick={() => setBukaForm((v) => !v)}>
+                  <Plus className="mr-1.5 size-4" aria-hidden="true" /> {bukaForm ? "Tutup form" : "Unggah / tambah jadwal"}
+                </Button>
+              ) : null}
+            </>
+          }
+        />
+        <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
+
+        {pesan ? (
+          <p
+            role={pesan.ok ? "status" : "alert"}
+            className={`mb-4 rounded-xl border px-3.5 py-2.5 text-sm ${pesan.ok ? "border-green-200 bg-green-50 text-green-900" : "border-red-200 bg-red-50 text-red-900"}`}
+          >
+            {pesan.teks}
+          </p>
+        ) : null}
+
+        {data.bisaKelola && bukaForm ? (
+          <Card className="mb-5">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+              <CardTitle>Tambah atau unggah jadwal pelajaran</CardTitle>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  ref={csvRef}
+                  type="file"
+                  accept=".csv,text/csv"
+                  className="hidden"
+                  onChange={(e) => {
+                    void unggahCsv(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+                <Button varian="garis" type="button" onClick={unduhTemplateCsv} className="min-h-9 px-3 text-xs">
+                  Template CSV
+                </Button>
+                <Button varian="garis" type="button" disabled={kirim} onClick={() => csvRef.current?.click()} className="min-h-9 px-3 text-xs">
+                  <FileUp className="mr-1.5 size-3.5" aria-hidden="true" /> Impor CSV
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={tambahSatu} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <label className="text-xs text-muted-foreground">
+                  Kelas
+                  <input
+                    required
+                    value={kelasNama}
+                    onChange={(e) => setKelasNama(e.target.value)}
+                    placeholder="Contoh: X TKJ 1"
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  Hari
+                  <select
+                    value={hari}
+                    onChange={(e) => setHari(e.target.value)}
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  >
+                    {HARI_LIST.map((h) => (
+                      <option key={h} value={h}>{h}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  Jam mulai
+                  <input
+                    required
+                    type="time"
+                    value={jamMulai}
+                    onChange={(e) => setJamMulai(e.target.value)}
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  Jam selesai
+                  <input
+                    required
+                    type="time"
+                    value={jamSelesai}
+                    onChange={(e) => setJamSelesai(e.target.value)}
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  Mata pelajaran
+                  <input
+                    required
+                    value={mapelNama}
+                    onChange={(e) => setMapelNama(e.target.value)}
+                    placeholder="Contoh: Matematika"
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  Guru pengampu
+                  <input
+                    value={guruNama}
+                    onChange={(e) => setGuruNama(e.target.value)}
+                    placeholder="Kosongkan untuk nama Anda"
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="text-xs text-muted-foreground">
+                  Ruangan (opsional)
+                  <input
+                    value={ruang}
+                    onChange={(e) => setRuang(e.target.value)}
+                    placeholder="Contoh: Lab 1 / R.102"
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <div className="flex items-end">
+                  <Button type="submit" disabled={kirim} className="w-full">
+                    {kirim ? "Menyimpan…" : "Simpan jadwal"}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
+        ) : null}
+
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <label className="text-xs text-muted-foreground">
+            Filter kelas
+            <select
+              value={kelasFilter}
+              onChange={(e) => setKelasFilter(e.target.value)}
+              className="mt-1 block min-h-10 rounded-lg border bg-card px-3 text-sm text-foreground"
+            >
+              <option value="">Semua kelas</option>
+              {data.kelasTersedia.map((k) => (
+                <option key={k} value={k}>{k}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>
+
+      {/* Header cetak PDF */}
+      <div className="hidden print:mb-4 print:block print:border-b print:pb-3">
+        <p className="text-xs font-semibold tracking-wider uppercase">SMK TIARA NUSA ONE</p>
+        <h2 className="text-lg font-bold">Jadwal Pelajaran {kelasFilter ? `Kelas ${kelasFilter}` : "Semua Kelas"}</h2>
+        {data.periode ? <p className="text-xs">{data.periode.label}</p> : null}
+      </div>
+
+      {kelompokHari.length === 0 ? (
+        <Kosong judul="Belum ada jadwal pelajaran">
+          {data.bisaKelola
+            ? "Klik tombol 'Unggah / tambah jadwal' di atas untuk memasukkan jadwal pelajaran secara manual atau lewat file CSV."
+            : "Jadwal pelajaran belum diunggah oleh guru atau operator sekolah."}
+        </Kosong>
+      ) : (
+        <div className="space-y-4">
+          {kelompokHari.map((g) => (
+            <div key={g.hari} className="overflow-hidden rounded-2xl border bg-card">
+              <div className="border-b bg-muted/60 px-4 py-2.5">
+                <h2 className="text-sm font-semibold">{g.hari}</h2>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[560px] text-sm">
+                  <thead>
+                    <tr className="border-b text-left text-xs text-muted-foreground">
+                      <th className="px-4 py-2.5 font-medium">Waktu</th>
+                      <th className="px-3 py-2.5 font-medium">Kelas</th>
+                      <th className="px-3 py-2.5 font-medium">Mata pelajaran</th>
+                      <th className="px-3 py-2.5 font-medium">Guru pengampu</th>
+                      <th className="px-3 py-2.5 font-medium">Ruang</th>
+                      {data.bisaKelola ? <th className="no-print px-3 py-2.5 text-right font-medium">Aksi</th> : null}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {g.rows.map((r) => (
+                      <tr key={r.id} className="border-b last:border-0">
+                        <td className="px-4 py-2.5 font-medium tabular-nums">
+                          {r.jamMulai} – {r.jamSelesai}
+                        </td>
+                        <td className="px-3 py-2.5">{r.kelasNama}</td>
+                        <td className="px-3 py-2.5 font-semibold">{r.mapelNama}</td>
+                        <td className="px-3 py-2.5 text-muted-foreground">{r.guruNama}</td>
+                        <td className="px-3 py-2.5 text-muted-foreground">{r.ruang || "–"}</td>
+                        {data.bisaKelola ? (
+                          <td className="no-print px-3 py-2.5 text-right">
+                            <button
+                              type="button"
+                              disabled={kirim}
+                              onClick={() => void hapusItem(r.id)}
+                              aria-label={`Hapus jadwal ${r.mapelNama}`}
+                              className="inline-flex size-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                            >
+                              <Trash2 className="size-4" aria-hidden="true" />
+                            </button>
+                          </td>
+                        ) : null}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}

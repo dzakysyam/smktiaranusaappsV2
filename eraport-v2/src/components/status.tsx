@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { GalatApi } from "./use-api";
 
@@ -24,7 +25,7 @@ export function Memuat({ label = "Memuat data…" }: { label?: string }) {
     <div role="status" className="space-y-3" aria-live="polite">
       <span className="sr-only">{label}</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-16 animate-pulse rounded-xl bg-zinc-100" />
+        <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
       ))}
     </div>
   );
@@ -101,11 +102,22 @@ export function StatusPembaruan({
   diperbarui: Date | null;
   gagalSinkron: boolean;
   intervalDetik?: number;
-  onMuatUlang: () => void;
+  onMuatUlang: () => void | Promise<unknown>;
 }) {
+  const [menyegarkan, setMenyegarkan] = React.useState(false);
   const jam = diperbarui
     ? diperbarui.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Jakarta" })
     : "–";
+
+  const klikSegarkan = async () => {
+    setMenyegarkan(true);
+    try {
+      await Promise.resolve(onMuatUlang());
+    } finally {
+      window.setTimeout(() => setMenyegarkan(false), 320);
+    }
+  };
+
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
       <span>
@@ -117,19 +129,23 @@ export function StatusPembaruan({
           <span>Sinkron otomatis tertunda.</span>
           <button
             type="button"
-            onClick={onMuatUlang}
-            className="min-h-8 rounded-md border border-amber-500/40 bg-card px-2.5 font-semibold text-amber-600 hover:bg-accent"
+            disabled={menyegarkan}
+            onClick={() => void klikSegarkan()}
+            className="inline-flex min-h-8 cursor-pointer select-none items-center gap-1.5 rounded-md border border-amber-500/40 bg-card px-2.5 font-semibold text-amber-600 transition-colors hover:bg-accent active:scale-[0.98] disabled:opacity-60"
           >
-            Muat ulang
+            <RefreshCw className={cn("size-3.5", menyegarkan && "animate-spin")} aria-hidden="true" />
+            <span>{menyegarkan ? "Memuat…" : "Muat ulang"}</span>
           </button>
         </span>
       ) : (
         <button
           type="button"
-          onClick={onMuatUlang}
-          className="min-h-8 rounded-md border bg-card px-2.5 font-semibold text-foreground hover:bg-accent"
+          disabled={menyegarkan}
+          onClick={() => void klikSegarkan()}
+          className="inline-flex min-h-8 cursor-pointer select-none items-center gap-1.5 rounded-md border bg-card px-2.5 font-semibold text-foreground transition-colors hover:bg-accent active:scale-[0.98] disabled:opacity-60"
         >
-          Segarkan
+          <RefreshCw className={cn("size-3.5", menyegarkan && "animate-spin")} aria-hidden="true" />
+          <span>{menyegarkan ? "Menyegarkan…" : "Segarkan"}</span>
         </button>
       )}
     </div>
