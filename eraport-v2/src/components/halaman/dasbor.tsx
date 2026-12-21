@@ -659,7 +659,7 @@ export function HalamanDasbor() {
           </div>
 
           <Kosong judul="Periode aktif belum ditetapkan">
-            Hubungkan database PostgreSQL khusus eRapor (terpisah dari database akun) dan tetapkan satu periode akademik aktif agar grafik tren, distribusi nilai, dan KPI terisi otomatis dari data nyata sekolah.
+            Belum ada periode akademik yang aktif. Tetapkan periode semester aktif untuk mulai menampilkan grafik dan ringkasan nilai sekolah.
           </Kosong>
         </div>
       </>

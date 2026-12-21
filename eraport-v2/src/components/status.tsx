@@ -121,7 +121,7 @@ export function StatusPembaruan({
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
       <span>
-        Pembaruan otomatis tiap {intervalDetik} detik saat tab aktif (ETag). Terakhir diperiksa:{" "}
+        Data diperbarui otomatis · Terakhir diperiksa:{" "}
         <span className="font-medium text-foreground tabular-nums">{jam}</span>
       </span>
       {gagalSinkron ? (
