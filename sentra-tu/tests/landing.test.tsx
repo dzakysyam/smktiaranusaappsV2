@@ -75,11 +75,14 @@ test("beranda produksi tidak mengiklankan preview lokal", () => {
 });
 
 test("identitas resmi menggantikan placeholder di navbar dan halaman masuk", async () => {
-  const shell = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+  const layout = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
+  const chrome = readFileSync(new URL("../src/components/site-chrome.tsx", import.meta.url), "utf8");
   const login = renderToStaticMarkup(await Masuk({ searchParams: Promise.resolve({}) }));
-  assert.match(shell, /branding\/sentra-logo\.webp/);
-  assert.match(login, /%2Fbranding%2Fsentra-logo\.webp/);
-  assert.doesNotMatch(shell, /className="brand-mark"/);
+  assert.match(layout, /SiteHeaderChrome/);
+  assert.match(chrome, /NavbarLogoSticker/);
+  assert.match(login, /src="\/logo-tiara-nusa-sticker\.png"/);
+  assert.doesNotMatch(layout, /className="brand-mark"/);
+  assert.doesNotMatch(chrome, /className="brand-mark"/);
   assert.doesNotMatch(login, /class="login-card-mark"/);
 });
 
@@ -102,14 +105,15 @@ test("ruang kerja memiliki navigasi nyata, identitas akun, dan logout", () => {
       createElement("p", null, "Daftar surat"),
     ),
   );
-  assert.match(html, /%2Fbranding%2Fsentra-logo\.webp/);
+  assert.match(html, /src="\/logo-tiara-nusa-sticker\.png"/);
   assert.match(html, /href="\/surat"/);
   assert.match(html, /href="\/dashboard"/);
   assert.match(html, /href="\/laporan"/);
   assert.match(html, /href="\/keuangan"/);
   assert.match(html, /action="\/api\/auth\/logout"/);
   assert.match(html, /Petugas Demo/);
-  assert.doesNotMatch(html, /href="\/disposisi"|href="\/arsip"/);
+  assert.match(html, /href="\/arsip"/);
+  assert.doesNotMatch(html, /href="\/disposisi"/);
 });
 
 test("dashboard menghitung data surat dan laporan tanpa mengarang keuangan", () => {
