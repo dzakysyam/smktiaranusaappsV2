@@ -42,6 +42,7 @@ export default async function DashboardPage({
       session={session}
       title="Dashboard Utama"
       breadcrumb="E-Point / Ikhtisar"
+      isDemo={data.isDemo}
     >
       <ReminderBanner />
       {params.denied === "1" && (

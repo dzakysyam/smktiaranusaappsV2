@@ -101,11 +101,13 @@ export function AppShell({
   title,
   actor,
   preview = false,
+  isDemo = false,
   children,
 }: {
   title: string;
   actor: Actor | ClientActor;
   preview?: boolean;
+  isDemo?: boolean;
   children?: React.ReactNode;
 }) {
   const pathname = usePathname() || "/";
@@ -263,6 +265,24 @@ export function AppShell({
           <div className="app-topbar-center" />
 
           <div className="app-account">
+            {isDemo ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "4px 10px",
+                  borderRadius: "999px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  background: "#fef3c7",
+                  color: "#78350f",
+                  border: "1px solid #fcd34d",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Data Uji
+              </span>
+            ) : null}
             <DashboardThemeToggle />
             {preview ? null : <ReminderBell />}
             <AccountMenu

@@ -15,6 +15,12 @@ const prisma = new PrismaClient();
  * Data sintetis untuk uji lokal hanya dibuat bila EPOINT_SEED_SYNTHETIC=1 dan bukan produksi.
  */
 async function main() {
+  const isReset = process.argv.includes("--reset");
+  const wantSynthetic = process.env.EPOINT_SEED_SYNTHETIC === "1";
+  if ((isReset || wantSynthetic) && (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production")) {
+    throw new Error("Seed/reset data sintetis epoint ditolak pada produksi");
+  }
+
   const violationCategories = [
     { kode: "KH01", kategori: "Kehadiran (KH)", namaPelanggaran: "Terlambat hadir ke sekolah", tingkat: TingkatPelanggaran.RINGAN, poin: 3 },
     { kode: "KH02", kategori: "Kehadiran (KH)", namaPelanggaran: "Tidak mengikuti pembelajaran tanpa keterangan", tingkat: TingkatPelanggaran.RINGAN, poin: 5 },
@@ -66,10 +72,7 @@ async function main() {
     achievementCatMap.set(a.kode, saved.id);
   }
 
-  if (process.argv.includes("--reset")) {
-    if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
-      throw new Error("Reset sintetis ditolak pada produksi");
-    }
+  if (isReset) {
     const demoStudents = await prisma.siswa.findMany({
       where: { nis: { startsWith: "DEMO-" } },
       select: { id: true },
@@ -85,10 +88,7 @@ async function main() {
   }
 
   // Data siswa sintetis khusus development dan QA (bukan data asli sekolah)
-  if (process.env.EPOINT_SEED_SYNTHETIC === "1") {
-    if (process.env.NODE_ENV === "production") {
-      throw new Error("Seed sintetis ditolak pada produksi");
-    }
+  if (wantSynthetic) {
     await seedSyntheticForLocalTesting(violationCatMap, achievementCatMap);
   }
 

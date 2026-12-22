@@ -10,11 +10,11 @@ export const metadata: Metadata = { title: "Dasbor" };
 export const dynamic = "force-dynamic";
 
 export default async function HalamanDasbor({ searchParams }: { searchParams: Promise<{ ditolak?: string }> }) {
-  const { aktor, store, nav, peran, jamServer } = await siapkanHalaman("/dasbor");
+  const { aktor, store, nav, peran, jamServer, isDataUji } = await siapkanHalaman("/dasbor");
   const sp = await searchParams;
   const awal = await ringkasan(store, aktor, null);
   return (
-    <PrestaShell nama={aktor.nama} peran={peran} nav={nav} judul="Dasbor Presensi" sub={awal.labelTanggal} jamServer={jamServer}>
+    <PrestaShell nama={aktor.nama} peran={peran} nav={nav} judul="Dasbor Presensi" sub={awal.labelTanggal} jamServer={jamServer} isDataUji={isDataUji}>
       {sp.ditolak ? <div className="alert alert-error" role="alert">Halaman tadi tidak tersedia untuk peran Anda.</div> : null}
       <ReminderBanner />
       <Dasbor awal={awal} nama={aktor.nama} bisaPindai={punyaIzin(aktor, "pindai")} />

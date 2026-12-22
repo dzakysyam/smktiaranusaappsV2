@@ -66,7 +66,7 @@ async function main() {
       { nis: "DEMO-PRE-06", nama: "Siswa Uji Presta Nonaktif", jk: "P", kelas: "X MPLB 1 (Uji)", status: StatusSiswa.KELUAR },
     ];
 
-    const dates = ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21"];
+    const dates = ["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-21", "2026-12-22"];
     for (let sIdx = 0; sIdx < siswaDefs.length; sIdx++) {
       const s = siswaDefs[sIdx]!;
       const kelasId = kelasMap.get(s.kelas)!;

@@ -26,6 +26,10 @@ export default async function DashboardPage() {
   const workOk = letters.status === "fulfilled" && reports.status === "fulfilled";
   const financeOk = chargeRows.status === "fulfilled" && payments.status === "fulfilled";
   const charges = settled(chargeRows);
+  const isDemo =
+    process.env.NODE_ENV !== "production" &&
+    ((charges ?? []).some((c) => c.charge.studentRef.startsWith("DEMO-")) ||
+      (settled(letters) ?? []).some((l) => l.id === "11111111-1111-4111-8111-111111111111"));
   const now = new Date();
   const updatedAt = `${new Intl.DateTimeFormat("id-ID", {
     day: "numeric",
@@ -37,7 +41,7 @@ export default async function DashboardPage() {
     timeZone: "Asia/Jakarta",
   }).format(now)} WIB`;
   return (
-    <AppShell title="Beranda" actor={toClientActor(actor)}>
+    <AppShell title="Beranda" actor={toClientActor(actor)} isDemo={isDemo}>
       <ReminderBanner />
       <WorkOverview
         letters={settled(letters) ?? []}

@@ -258,6 +258,9 @@ export async function getDashboardData() {
     .slice(0, 10);
 
   return {
+    isDemo:
+      process.env.NODE_ENV !== "production" &&
+      students.some((s) => s.nis.startsWith("DEMO-")),
     kpi: {
       totalSiswaAktif: students.length,
       totalPelanggaran: violationSeverityRows.length,

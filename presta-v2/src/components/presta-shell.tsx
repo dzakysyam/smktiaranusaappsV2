@@ -54,6 +54,7 @@ export function PrestaShell({
   sub,
   jamServer,
   aksi,
+  isDataUji = false,
   children,
 }: {
   nama: string;
@@ -63,6 +64,7 @@ export function PrestaShell({
   sub?: string;
   jamServer?: string;
   aksi?: React.ReactNode;
+  isDataUji?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname() ?? "/";
@@ -228,6 +230,24 @@ export function PrestaShell({
             </div>
           </div>
           <div className="topbar-right">
+            {isDataUji ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "4px 10px",
+                  borderRadius: "999px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  background: "#fef3c7",
+                  color: "#78350f",
+                  border: "1px solid #fcd34d",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Data Uji
+              </span>
+            ) : null}
             {aksi}
             <DashboardThemeToggle />
             <ReminderBell />

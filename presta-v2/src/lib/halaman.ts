@@ -16,6 +16,7 @@ export type KonteksHalaman = {
   peran: string;
   jamServer: string;
   hariIni: string;
+  isDataUji: boolean;
 };
 
 /**
@@ -53,5 +54,8 @@ export async function siapkanHalaman(returnTo: string, izin: Izin = "lihat.ringk
     ...(punyaIzin(aktor, "pengaturan") ? [{ href: "/pengaturan", label: "Pengaturan", ikon: "pengaturan" as const, grup: "Sistem" }] : []),
     { href: "/panduan", label: "Panduan", ikon: "panduan" as const, grup: "Sistem" },
   ];
-  return { aktor, store, nav, peran: labelPeran(aktor), jamServer: w.jam, hariIni: w.tanggal };
+  const isDataUji =
+    process.env.NODE_ENV !== "production" &&
+    (await store.daftarKelas()).some((k) => k.nama.endsWith("(Uji)"));
+  return { aktor, store, nav, peran: labelPeran(aktor), jamServer: w.jam, hariIni: w.tanggal, isDataUji };
 }

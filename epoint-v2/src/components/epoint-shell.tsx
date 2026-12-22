@@ -63,11 +63,13 @@ export function EpointShell({
   session,
   title,
   breadcrumb,
+  isDemo = false,
   children,
 }: {
   readonly session: EpointSession;
   readonly title: string;
   readonly breadcrumb: string;
+  readonly isDemo?: boolean;
   readonly children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -197,6 +199,24 @@ export function EpointShell({
           </div>
 
           <div className="topbar-right">
+            {isDemo ? (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: "4px 10px",
+                  borderRadius: "999px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  background: "#fef3c7",
+                  color: "#78350f",
+                  border: "1px solid #fcd34d",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Data Uji
+              </span>
+            ) : null}
             <DashboardThemeToggle />
             <ReminderBell />
             <AccountMenu
