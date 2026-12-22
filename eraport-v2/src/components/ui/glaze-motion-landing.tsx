@@ -250,7 +250,7 @@ function mulaiAdegan(
     const h = heroEl.clientHeight || window.innerHeight;
     camera.aspect = w / h;
     if (w / h >= 0.9) camera.position.set(0, 1.06, -4.4);
-    else camera.position.set(0, -0.9, 2.2);
+    else camera.position.set(0, 0.75, 2.2);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));

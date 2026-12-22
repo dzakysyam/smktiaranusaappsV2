@@ -182,7 +182,8 @@
 @media (max-width: 767px) {
   .glaze-header-nav { display: none; }
   .glaze-brand-logo { padding-right: 6px; }
-  .glaze-hero-content { flex-direction: column; align-items: flex-start; gap: 18px; }
+  .glaze-hero { min-height: clamp(540px, 76svh, 640px); padding: 92px 16px 28px; }
+  .glaze-hero-content { flex-direction: column; align-items: flex-start; gap: 14px; }
   .glaze-hero-right { max-width: none; }
   .glaze-timeline-box { aspect-ratio: auto; height: 300px; }
   .glaze-clip-slot { width: 17%; }
