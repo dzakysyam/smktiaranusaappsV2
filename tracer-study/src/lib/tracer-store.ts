@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { createDemoSeeds } from './demo-lokal';
 import {
   computeTracerSummary,
   type ActivityStatus,
@@ -306,7 +307,8 @@ const globalStore = globalThis as typeof globalThis & { __tracerStore?: TracerSt
 
 export function getTracerStore(): TracerStore {
   if (!globalStore.__tracerStore) {
-    globalStore.__tracerStore = new TracerStore();
+    const useDemo = process.env.NODE_ENV !== 'production' && process.env.TRACER_LOCAL_DEMO === '1';
+    globalStore.__tracerStore = new TracerStore(useDemo ? createDemoSeeds() : []);
   }
   return globalStore.__tracerStore;
 }

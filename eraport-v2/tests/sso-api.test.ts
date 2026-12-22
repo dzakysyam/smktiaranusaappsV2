@@ -137,7 +137,8 @@ describe("API memeriksa akses di backend", () => {
     assert.equal((await GET(req("/api/v1/ringkasan"))).status, 401);
     const kadaluarsa = signPayload({ sub: "x", nama: "x", peran: "GURU", exp: Math.floor(Date.now() / 1000) - 5 });
     assert.equal((await GET(req("/api/v1/ringkasan", { cookie: `${SESSION_COOKIE_NAME}=${kadaluarsa}` }))).status, 401);
-    const dipalsukan = sesi("GURU").replace(/.$/, "A");
+    const tokenGuru = sesi("GURU");
+    const dipalsukan = tokenGuru.slice(0, -1) + (tokenGuru.endsWith("A") ? "B" : "A");
     assert.equal((await GET(req("/api/v1/ringkasan", { cookie: dipalsukan }))).status, 401);
   });
   it("sesi Kepala Sekolah langsung diizinkan API; Admin ditolak sampai CR-003, lalu diizinkan", async () => {

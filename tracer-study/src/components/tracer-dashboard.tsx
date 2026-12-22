@@ -119,7 +119,14 @@ export function TracerDashboardView({
     <div className="stack">
       <div className="row-between">
         <div>
-          <h1>Dashboard Tracer Study</h1>
+          <div className="row" style={{ gap: '8px', alignItems: 'center' }}>
+            <h1>Dashboard Tracer Study</h1>
+            {summary.isDemo ? (
+              <span className="pill" style={{ background: '#fef3c7', color: '#92400e', fontWeight: 700 }}>
+                Data Uji
+              </span>
+            ) : null}
+          </div>
           <p className="muted">
             Ringkasan statistik lulusan per angkatan dan jurusan. Data agregat ini dibaca langsung
             oleh Dashboard Tracer Study di Humanis Insight.

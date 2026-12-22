@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { buatDataUjiRiasec } from "./demo-lokal";
 import { getPgPool } from "./pg-pool";
 import {
   computeRiasecResult,
@@ -69,6 +70,7 @@ export type ClassCompletionRow = {
 };
 
 export type BkDashboardData = {
+  readonly isDemo?: boolean;
   readonly periodLabel: string;
   readonly availablePeriods: readonly string[];
   readonly availableClasses: readonly string[];
@@ -86,6 +88,16 @@ const memStudents: MasterStudentRecord[] = [];
 const memAssessments: AssessmentRecord[] = [];
 const memDrafts = new Map<string, AssessmentDraftRecord>();
 const memPhotos = new Map<string, { contentType: string; data: Buffer; updatedAt: Date }>();
+let memDemoSeeded = false;
+
+function ensureLocalDemoMemory(): void {
+  if (memDemoSeeded || getPgPool()) return;
+  if (process.env.NODE_ENV === "production" || process.env.RIASEC_LOCAL_DEMO !== "1") return;
+  const demo = buatDataUjiRiasec();
+  memStudents.push(...demo.students);
+  memAssessments.push(...demo.assessments);
+  memDemoSeeded = true;
+}
 
 let schemaReady = false;
 
@@ -166,6 +178,7 @@ export class DuplicateAssessmentError extends Error {
 }
 
 export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Promise<MasterStudentRecord[]> {
+  ensureLocalDemoMemory();
   const pool = getPgPool();
   if (!pool) {
     return memStudents
@@ -455,6 +468,7 @@ export async function getBkDashboardData(options?: {
   periodLabel?: string;
   kelas?: string;
 }): Promise<BkDashboardData> {
+  ensureLocalDemoMemory();
   const periodLabel = options?.periodLabel?.trim() || DEFAULT_PERIOD_LABEL;
   const kelasFilter = options?.kelas?.trim() || "";
 
@@ -521,7 +535,12 @@ export async function getBkDashboardData(options?: {
     typeCounts[a.dominant] = (typeCounts[a.dominant] ?? 0) + 1;
   }
 
+  const isDemo =
+    process.env.NODE_ENV !== "production" &&
+    students.some((s) => s.id.startsWith("uji-") || s.nis.startsWith("UJI") || s.nis === "demo-student-001");
+
   return {
+    isDemo,
     periodLabel,
     availablePeriods: [DEFAULT_PERIOD_LABEL],
     availableClasses,

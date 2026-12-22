@@ -66,6 +66,24 @@ async function main() {
     achievementCatMap.set(a.kode, saved.id);
   }
 
+  if (process.argv.includes("--reset")) {
+    if (process.env.NODE_ENV === "production" || process.env.VERCEL_ENV === "production") {
+      throw new Error("Reset sintetis ditolak pada produksi");
+    }
+    const demoStudents = await prisma.siswa.findMany({
+      where: { nis: { startsWith: "DEMO-" } },
+      select: { id: true },
+    });
+    const ids = demoStudents.map((s) => s.id);
+    if (ids.length > 0) {
+      await prisma.riwayatPelanggaran.deleteMany({ where: { siswaId: { in: ids } } });
+      await prisma.riwayatPrestasi.deleteMany({ where: { siswaId: { in: ids } } });
+      await prisma.siswa.deleteMany({ where: { id: { in: ids } } });
+    }
+    console.log("Reset data sintetis epoint selesai (hanya siswa DEMO- yang dihapus).");
+    return;
+  }
+
   // Data siswa sintetis khusus development dan QA (bukan data asli sekolah)
   if (process.env.EPOINT_SEED_SYNTHETIC === "1") {
     if (process.env.NODE_ENV === "production") {

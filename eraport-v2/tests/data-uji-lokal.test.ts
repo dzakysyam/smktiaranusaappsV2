@@ -39,12 +39,13 @@ describe("Data uji lokal & monitoring Kepala Sekolah", () => {
     assert.equal(rRing.status, 200);
     const ring = (await rRing.json()) as {
       periode: { id: string; label: string } | null;
-      hitungan: { kelas: number; siswaAktif: number; mapel: number };
+      hitungan: { kelas: number; siswaAktif: number; siswaNonaktif: number; mapel: number };
       bawahAmbang: { jumlahSiswa: number };
     };
     assert.match(ring.periode?.label ?? "", /2026\/2027/);
     assert.equal(ring.hitungan.kelas, 3);
-    assert.equal(ring.hitungan.siswaAktif, 24);
+    assert.equal(ring.hitungan.siswaAktif, 25);
+    assert.equal(ring.hitungan.siswaNonaktif, 2);
     assert.ok(ring.bawahAmbang.jumlahSiswa >= 2);
 
     const rKlas = await getKlasemen(req("/api/v1/klasemen?kelas=uji-k-xa", { cookie: ks }));
@@ -81,6 +82,13 @@ describe("Data uji lokal & monitoring Kepala Sekolah", () => {
     assert.equal(ringKelas.hitungan.kelas, 1);
     assert.equal(ringKelas.hitungan.siswaAktif, 8);
     assert.equal(ringKelas.capaian.distribusiNilai.reduce((s, d) => s + d.jumlah, 0), 40);
+
+    const { GET: getJadwal } = await import("../src/app/api/v1/jadwal/route");
+    const rJadwal = await getJadwal(req("/api/v1/jadwal", { cookie: ks }));
+    assert.equal(rJadwal.status, 200);
+    const jdw = (await rJadwal.json()) as { isDataUji: boolean; item: unknown[] };
+    assert.equal(jdw.isDataUji, true);
+    assert.ok(jdw.item.length >= 9);
   });
 
   it("Kepala Sekolah tetap tidak boleh mengubah nilai atau ambang; ADMIN & SISWA tetap ditolak CR-003", async () => {

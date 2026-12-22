@@ -14,11 +14,15 @@ export async function GET(req: NextRequest) {
   const h = await aktorDariRequest(req);
   if (!h.ok) return h.res;
   const a = h.aktor;
+  const isDataUji =
+    process.env.NODE_ENV !== "production" &&
+    (await h.store.daftarPeriode()).some((p) => p.aktif && p.id.startsWith("uji-"));
   return NextResponse.json({
     nama: a.nama,
     peran: a.peran,
     labelPeran: a.kelasWali.length ? `${LABEL_PERAN[a.peran]} · Wali kelas` : LABEL_PERAN[a.peran],
     izin: SEMUA.filter((i) => punyaIzin(a, i)),
     tertaut: a.peran === "SISWA" ? a.siswaId !== null : a.peran === "GURU" || a.peran === "BK" ? a.guruId !== null : true,
+    isDataUji,
   });
 }

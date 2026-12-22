@@ -182,13 +182,12 @@ export function RiasecLanding({
               {mobileMenuOpen ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
             </button>
 
-            <Link
+            <a
               href={ssoNavHref}
-              prefetch={false}
               className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full bg-[#0F2547] px-4 py-2 text-xs font-bold text-white shadow-sm ring-1 ring-[#0F2547]/15 transition hover:bg-[#193B70] sm:px-5 sm:text-sm"
             >
               <span>{isSignedIn ? userName || "Ruang Kerja" : "Masuk SSO"}</span>
-            </Link>
+            </a>
           </div>
         </div>
         {mobileMenuOpen ? (
@@ -288,15 +287,14 @@ export function RiasecLanding({
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                <Link
+                <a
                   href={primaryHref}
-                  prefetch={false}
                   data-crosshair-target
                   className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#1D7347] px-7 py-3 text-base font-semibold text-white shadow-lg ring-1 ring-white/20 transition hover:bg-[#155936]"
                 >
                   <span>{primaryLabel}</span>
                   <ArrowRight size={18} aria-hidden="true" />
-                </Link>
+                </a>
               </div>
 
               <dl className="mt-10 grid grid-cols-2 gap-3 pt-4 sm:grid-cols-4">

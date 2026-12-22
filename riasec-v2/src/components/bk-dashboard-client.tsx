@@ -271,6 +271,11 @@ export function BkDashboardClient({
           {loadingFilter ? (
             <span className="pb-2.5 text-xs font-semibold text-[#1D7347]">Memperbarui...</span>
           ) : null}
+          {data.isDemo ? (
+            <span className="inline-flex min-h-[34px] items-center rounded-full border border-amber-300 bg-amber-100 px-3 text-xs font-bold text-amber-900">
+              Data Uji
+            </span>
+          ) : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">

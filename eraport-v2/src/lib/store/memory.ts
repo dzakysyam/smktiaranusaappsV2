@@ -19,8 +19,13 @@ export type DataAwal = {
   nilai?: Nilai[];
   ujian?: Ujian[];
   catatanUjian?: CatatanUjian[];
+  tindakLanjut?: TindakLanjut[];
+  riwayatTindakLanjut?: RiwayatTindakLanjut[];
   agenda?: Agenda[];
   raporKelas?: RaporKelas[];
+  feedbackUtas?: FeedbackUtas[];
+  balasanFeedback?: BalasanFeedback[];
+  riwayatFeedback?: RiwayatFeedback[];
   notifikasi?: Notifikasi[];
   jadwal?: JadwalPelajaran[];
 };
@@ -69,7 +74,12 @@ export class MemoryStore implements ErapStore {
     for (const a of awal.ambang ?? []) this.ambang.set(`${a.periodeId}::${a.mapelId}`, a);
     for (const n of awal.nilai ?? []) this.nilai.set(`${n.periodeId}::${kunciNilai(n.siswaId, n.mapelId)}`, n);
     for (const c of awal.catatanUjian ?? []) this.catatan.set(c.id, c);
+    for (const t of awal.tindakLanjut ?? []) this.tl.set(t.id, t);
+    for (const rt of awal.riwayatTindakLanjut ?? []) this.riwayatTl.push(rt);
     for (const r of awal.raporKelas ?? []) this.rapor.set(`${r.periodeId}::${r.kelasId}`, r);
+    for (const fu of awal.feedbackUtas ?? []) this.feedbackUtas.set(fu.id, fu);
+    for (const bf of awal.balasanFeedback ?? []) this.balasanFb.push(bf);
+    for (const rf of awal.riwayatFeedback ?? []) this.riwayatFb.push(rf);
     for (const nf of awal.notifikasi ?? []) {
       this.notifikasi.set(nf.id, nf);
       this.eventKeys.add(nf.eventKey);

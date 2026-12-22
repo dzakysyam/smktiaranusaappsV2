@@ -159,6 +159,30 @@ function pad5(n: number): string {
 }
 
 async function main() {
+  if (process.argv.includes("--reset")) {
+    const demoStudents = await db.student.findMany({
+      where: { OR: [{ nis: { startsWith: "DEMO-" } }, { createdBy: "seed-demo" }] },
+      select: { id: true },
+    });
+    const studentIds = demoStudents.map((s) => s.id);
+    if (studentIds.length > 0) {
+      await db.paymentAllocation.deleteMany({ where: { charge: { studentId: { in: studentIds } } } });
+      await db.studentPayment.deleteMany({ where: { studentId: { in: studentIds } } });
+      await db.studentCharge.deleteMany({ where: { studentId: { in: studentIds } } });
+      await db.student.deleteMany({ where: { id: { in: studentIds } } });
+    }
+    await db.tariffRule.deleteMany({ where: { dibuatOleh: "seed-demo" } });
+    await db.staffAssignment.deleteMany({ where: { assignedBy: "seed-demo" } });
+    await db.letterEvent.deleteMany({
+      where: { letterId: { in: ["11111111-1111-4111-8111-111111111111", "11111111-1111-4111-8111-111111111112"] } },
+    });
+    await db.outgoingLetter.deleteMany({
+      where: { id: { in: ["11111111-1111-4111-8111-111111111111", "11111111-1111-4111-8111-111111111112"] } },
+    });
+    console.log("Reset data demo SENTRA selesai (hanya data DEMO-/seed-demo yang dihapus).");
+    return;
+  }
+
   // 1. Surat keluar contoh sintetis
   const letter1 = await db.outgoingLetter.upsert({
     where: { id: "11111111-1111-4111-8111-111111111111" },

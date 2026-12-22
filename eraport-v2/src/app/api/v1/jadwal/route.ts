@@ -49,8 +49,11 @@ export async function GET(req: NextRequest) {
     const bisaKelola =
       h.aktor.peran === "GURU" || h.aktor.peran === "KEPALA_SEKOLAH" || h.aktor.peran === "ADMIN";
 
+    const isDataUji = Boolean(aktif?.id.startsWith("uji-")) && process.env.NODE_ENV !== "production";
+
     return NextResponse.json({
       periode: aktif ? { id: aktif.id, label: `${aktif.tahunAjaran} · Semester ${aktif.semester === "GANJIL" ? "Ganjil" : "Genap"}` } : null,
+      isDataUji,
       bisaKelola,
       kelasSaya,
       kelasTersedia: daftarKelasNama,

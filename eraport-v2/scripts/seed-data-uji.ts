@@ -21,6 +21,12 @@ async function main() {
 
   try {
     if (reset) {
+      await db.jadwalPelajaran.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
+      await db.riwayatFeedback.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
+      await db.balasanFeedback.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
+      await db.feedbackUtas.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
+      await db.riwayatTindakLanjut.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
+      await db.tindakLanjut.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
       await db.notifikasi.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
       await db.agenda.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
       await db.raporKelas.deleteMany({ where: { periodeId: { startsWith: PREFIX_UJI } } });
@@ -110,6 +116,48 @@ async function main() {
         update: { judul: nf.judul, ringkasan: nf.ringkasan },
       });
     }
+    for (const tl of d.tindakLanjut ?? []) {
+      await db.tindakLanjut.upsert({
+        where: { id: tl.id },
+        create: { ...tl, dibuatPada: new Date(tl.dibuatPada), diperbaruiPada: new Date(tl.diperbaruiPada) },
+        update: { status: tl.status, hasil: tl.hasil, diperbaruiPada: new Date(tl.diperbaruiPada) },
+      });
+    }
+    for (const rtl of d.riwayatTindakLanjut ?? []) {
+      await db.riwayatTindakLanjut.upsert({
+        where: { id: rtl.id },
+        create: { ...rtl, pada: new Date(rtl.pada) },
+        update: { catatan: rtl.catatan },
+      });
+    }
+    for (const fb of d.feedbackUtas ?? []) {
+      await db.feedbackUtas.upsert({
+        where: { id: fb.id },
+        create: { ...fb, dibuatPada: new Date(fb.dibuatPada), diperbaruiPada: new Date(fb.diperbaruiPada) },
+        update: { status: fb.status, diperbaruiPada: new Date(fb.diperbaruiPada) },
+      });
+    }
+    for (const bfb of d.balasanFeedback ?? []) {
+      await db.balasanFeedback.upsert({
+        where: { id: bfb.id },
+        create: { ...bfb, pada: new Date(bfb.pada) },
+        update: { isi: bfb.isi },
+      });
+    }
+    for (const rfb of d.riwayatFeedback ?? []) {
+      await db.riwayatFeedback.upsert({
+        where: { id: rfb.id },
+        create: { ...rfb, pada: new Date(rfb.pada) },
+        update: { catatan: rfb.catatan },
+      });
+    }
+    for (const j of d.jadwal ?? []) {
+      await db.jadwalPelajaran.upsert({
+        where: { id: j.id },
+        create: { ...j, dibuatPada: new Date(j.dibuatPada) },
+        update: { mapelNama: j.mapelNama, guruNama: j.guruNama, jamMulai: j.jamMulai, jamSelesai: j.jamSelesai, ruang: j.ruang },
+      });
+    }
 
     console.log(
       JSON.stringify(
@@ -119,6 +167,9 @@ async function main() {
           kelas: d.kelas?.length ?? 0,
           siswa: d.siswa?.length ?? 0,
           nilai: d.nilai?.length ?? 0,
+          jadwal: d.jadwal?.length ?? 0,
+          tindakLanjut: d.tindakLanjut?.length ?? 0,
+          feedback: d.feedbackUtas?.length ?? 0,
           notifikasi: d.notifikasi?.length ?? 0,
         },
         null,

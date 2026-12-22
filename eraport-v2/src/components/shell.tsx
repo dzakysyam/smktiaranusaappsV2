@@ -39,7 +39,7 @@ const HUMANIS = (process.env.NEXT_PUBLIC_HUMANIS_URL || "http://localhost:3000")
 const SIDEBAR_KEY = "eraport-sidebar-ringkas";
 const THEME_KEY = "eraport-dashboard-theme";
 
-type Sesi = { nama: string; peran: string; labelPeran: string; izin: Izin[]; tertaut: boolean };
+type Sesi = { nama: string; peran: string; labelPeran: string; izin: Izin[]; tertaut: boolean; isDataUji?: boolean };
 type Item = { href: string; label: string; ikon: React.ComponentType<{ className?: string }>; bisa: (s: Sesi) => boolean };
 
 const has = (s: Sesi, i: Izin) => s.izin.includes(i);
@@ -339,6 +339,11 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
           <Merek />
         </div>
         <div className="flex items-center gap-2">
+          {sesi.isDataUji ? (
+            <span className="rounded-full border border-amber-300 bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-900">
+              Data Uji
+            </span>
+          ) : null}
           <AnimatedThemeToggler
             theme={gelap ? "dark" : "light"}
             onThemeChange={ubahTema}
@@ -366,6 +371,11 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
 
       <div className="min-w-0">
       <header className="sticky top-0 z-20 hidden h-16 items-center justify-end gap-2.5 border-b bg-background/90 px-8 backdrop-blur lg:flex">
+        {sesi.isDataUji ? (
+          <span className="rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
+            Data Uji
+          </span>
+        ) : null}
         <AnimatedThemeToggler theme={gelap ? "dark" : "light"} onThemeChange={ubahTema} />
         <NotifikasiBell />
         <AkunPojok sesi={sesi} />

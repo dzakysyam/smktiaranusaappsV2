@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Download, FileUp, Plus, Trash2 } from "lucide-react";
 import type { JadwalPelajaran } from "@/lib/store/types";
+import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { KepalaHalaman, Kosong, Memuat, PesanGalat, StatusPembaruan } from "../status";
@@ -10,6 +11,7 @@ import { GalatApi, panggil, useApi } from "../use-api";
 
 export type DataJadwal = {
   periode: { id: string; label: string } | null;
+  isDataUji?: boolean;
   bisaKelola: boolean;
   kelasSaya: string | null;
   kelasTersedia: string[];
@@ -153,7 +155,9 @@ export function HalamanJadwal() {
               ) : null}
             </>
           }
-        />
+        >
+          {data.isDataUji ? <Badge nada="peringatan">Data Uji</Badge> : null}
+        </KepalaHalaman>
         <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
 
         {pesan ? (

@@ -3,13 +3,15 @@
  * - Tidak pernah dimuat pada produksi (`NODE_ENV === "production"`).
  * - Seluruh nama memakai identitas sintetis ("Siswa Uji ...", "Guru Uji ...") agar tidak tertukar dengan data asli.
  */
+import type { BalasanFeedback, FeedbackUtas, RiwayatFeedback } from "@/domain/feedback";
 import type { Agenda } from "@/domain/kalender";
 import type { Ambang, Nilai } from "@/domain/nilai";
 import type { Notifikasi } from "@/domain/notifikasi";
 import type { RaporKelas } from "@/domain/rapor";
+import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
 import type { DataAwal } from "./memory";
-import type { Guru, Kelas, Mapel, Pengampu, Periode, Siswa, Wali } from "./types";
+import type { Guru, JadwalPelajaran, Kelas, Mapel, Pengampu, Periode, Siswa, Wali } from "./types";
 
 export const PREFIX_UJI = "uji-";
 export const PERIODE_UJI_LALU = "uji-p-2025-genap";
@@ -87,6 +89,32 @@ export function buatDataUjiLokal(): DataAwal {
       });
     }
   }
+  siswa.push(
+    {
+      id: "uji-s-25",
+      nis: "UJI202625",
+      nisn: null,
+      nama: "Siswa Uji Nonaktif 25",
+      kelasId: "uji-k-xb",
+      status: "NONAKTIF",
+    },
+    {
+      id: "uji-s-26",
+      nis: "UJI202626",
+      nisn: null,
+      nama: "Siswa Uji Pindah 26",
+      kelasId: "uji-k-xia",
+      status: "PINDAH",
+    },
+    {
+      id: "uji-s-demo-01",
+      nis: "demo-student-001",
+      nisn: "9000000001",
+      nama: "Demo Siswa Satu (Uji)",
+      kelasId: "uji-k-xia",
+      status: "AKTIF",
+    },
+  );
 
   const ambangNilai: Record<string, [number, "KKM" | "KKTP"]> = {
     "uji-m-pai": [75, "KKTP"],
@@ -201,6 +229,126 @@ export function buatDataUjiLokal(): DataAwal {
     },
   ];
 
+  const tindakLanjut: TindakLanjut[] = [
+    {
+      id: "uji-tl-1",
+      periodeId: PERIODE_UJI_AKTIF,
+      siswaId: "uji-s-04",
+      mapelId: "uji-m-mtk",
+      ujianId: "uji-u-mtk",
+      sumber: "BAWAH_AMBANG",
+      kategori: "REMEDIAL",
+      penanggungJawabGuruId: "uji-g3",
+      catatan: "Pembinaan remedial aljabar & persamaan kuadrat (Data Uji).",
+      rencanaTanggal: "2026-12-22",
+      selesaiTanggal: null,
+      status: "DIJADWALKAN",
+      hasil: null,
+      dibuatOleh: "uji-g3",
+      dibuatPada: "2026-12-19T08:00:00.000Z",
+      diperbaruiPada: "2026-12-19T08:00:00.000Z",
+    },
+    {
+      id: "uji-tl-2",
+      periodeId: PERIODE_UJI_AKTIF,
+      siswaId: "uji-s-10",
+      mapelId: "uji-m-mtk",
+      ujianId: null,
+      sumber: "BAWAH_AMBANG",
+      kategori: "KONSULTASI_AKADEMIK",
+      penanggungJawabGuruId: "uji-g2",
+      catatan: "Pendampingan belajar terarah bersama wali kelas (Data Uji).",
+      rencanaTanggal: "2026-12-20",
+      selesaiTanggal: "2026-12-21",
+      status: "SELESAI",
+      hasil: "Tugas remedial diselesaikan dengan nilai membaik (Data Uji).",
+      dibuatOleh: "uji-g3",
+      dibuatPada: "2026-12-18T08:00:00.000Z",
+      diperbaruiPada: "2026-12-21T09:00:00.000Z",
+    },
+  ];
+
+  const riwayatTindakLanjut: RiwayatTindakLanjut[] = [
+    {
+      id: "uji-rtl-1",
+      tindakLanjutId: "uji-tl-1",
+      statusLama: null,
+      statusBaru: "DIJADWALKAN",
+      catatan: "Dijadwalkan guru matematika (Data Uji).",
+      oleh: "uji-g3",
+      olehNama: "Guru Uji Tiga",
+      pada: "2026-12-19T08:00:00.000Z",
+    },
+    {
+      id: "uji-rtl-2",
+      tindakLanjutId: "uji-tl-2",
+      statusLama: "DIJADWALKAN",
+      statusBaru: "SELESAI",
+      catatan: "Pendampingan tuntas (Data Uji).",
+      oleh: "uji-g2",
+      olehNama: "Guru Uji Dua",
+      pada: "2026-12-21T09:00:00.000Z",
+    },
+  ];
+
+  const feedbackUtas: FeedbackUtas[] = [
+    {
+      id: "uji-fb-1",
+      periodeId: PERIODE_UJI_AKTIF,
+      kelasId: "uji-k-xa",
+      mapelId: "uji-m-mtk",
+      kategori: "PROSES_RAPOR",
+      subjek: "Konfirmasi jadwal remedial kelas X Uji A (Data Uji)",
+      pengirimSub: "demo-user-guru",
+      pengirimNama: "Guru Uji Satu",
+      pengirimPeran: "GURU",
+      pengirimGuruId: "uji-g1",
+      penerimaPeran: "KEPALA_SEKOLAH",
+      penerimaGuruId: null,
+      status: "BARU",
+      dibuatPada: "2026-12-20T07:00:00.000Z",
+      diperbaruiPada: "2026-12-20T07:00:00.000Z",
+    },
+  ];
+
+  const balasanFeedback: BalasanFeedback[] = [
+    {
+      id: "uji-bfb-1",
+      feedbackId: "uji-fb-1",
+      isi: "Mohon izin konfirmasi bahwa susulan PAS Matematika kelas X Uji A dijadwalkan pekan ini sebelum penetapan rapor (Data Uji).",
+      olehSub: "demo-user-guru",
+      olehNama: "Guru Uji Satu",
+      olehPeran: "GURU",
+      pada: "2026-12-20T07:00:00.000Z",
+    },
+  ];
+
+  const riwayatFeedback: RiwayatFeedback[] = [
+    {
+      id: "uji-rfb-1",
+      feedbackId: "uji-fb-1",
+      statusLama: null,
+      statusBaru: "BARU",
+      catatan: "Utas dibuka oleh Guru Uji Satu (Data Uji).",
+      olehSub: "demo-user-guru",
+      olehNama: "Guru Uji Satu",
+      olehPeran: "GURU",
+      pada: "2026-12-20T07:00:00.000Z",
+    },
+  ];
+
+  const jadwal: JadwalPelajaran[] = [
+    { id: "uji-jdw-01", periodeId: PERIODE_UJI_AKTIF, kelasNama: "X Uji A", hari: "Senin", jamMulai: "07:00", jamSelesai: "08:30", mapelNama: "Matematika (Uji)", guruNama: "Guru Uji Tiga", ruang: "R.101", diunggahOleh: "Guru Uji Satu", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-02", periodeId: PERIODE_UJI_AKTIF, kelasNama: "X Uji A", hari: "Senin", jamMulai: "08:45", jamSelesai: "10:15", mapelNama: "Bahasa Indonesia (Uji)", guruNama: "Guru Uji Dua", ruang: "R.101", diunggahOleh: "Guru Uji Satu", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-03", periodeId: PERIODE_UJI_AKTIF, kelasNama: "X Uji A", hari: "Selasa", jamMulai: "07:00", jamSelesai: "09:15", mapelNama: "Kompetensi Kejuruan (Uji)", guruNama: "Guru Uji Satu", ruang: "Lab TJKT 1", diunggahOleh: "Guru Uji Satu", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-04", periodeId: PERIODE_UJI_AKTIF, kelasNama: "X Uji A", hari: "Rabu", jamMulai: "07:00", jamSelesai: "08:30", mapelNama: "Pendidikan Agama (Uji)", guruNama: "Guru Uji Satu", ruang: "R.101", diunggahOleh: "Guru Uji Satu", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-05", periodeId: PERIODE_UJI_AKTIF, kelasNama: "X Uji B", hari: "Senin", jamMulai: "07:00", jamSelesai: "08:30", mapelNama: "Bahasa Indonesia (Uji)", guruNama: "Guru Uji Dua", ruang: "R.102", diunggahOleh: "Guru Uji Dua", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-06", periodeId: PERIODE_UJI_AKTIF, kelasNama: "X Uji B", hari: "Kamis", jamMulai: "08:45", jamSelesai: "10:15", mapelNama: "Mapel Pilihan (Uji)", guruNama: "Guru Uji Dua", ruang: "R.102", diunggahOleh: "Guru Uji Dua", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-07", periodeId: PERIODE_UJI_AKTIF, kelasNama: "XI Uji A", hari: "Senin", jamMulai: "07:00", jamSelesai: "08:30", mapelNama: "Kompetensi Kejuruan (Uji)", guruNama: "Guru Uji Satu", ruang: "Lab TJKT 2", diunggahOleh: "Guru Uji Tiga", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-08", periodeId: PERIODE_UJI_AKTIF, kelasNama: "XI Uji A", hari: "Selasa", jamMulai: "08:45", jamSelesai: "10:15", mapelNama: "Matematika (Uji)", guruNama: "Guru Uji Tiga", ruang: "R.201", diunggahOleh: "Guru Uji Tiga", dibuatPada: "2026-12-18T08:00:00.000Z" },
+    { id: "uji-jdw-09", periodeId: PERIODE_UJI_AKTIF, kelasNama: "XI Uji A", hari: "Jumat", jamMulai: "07:30", jamSelesai: "09:00", mapelNama: "Pendidikan Agama (Uji)", guruNama: "Guru Uji Satu", ruang: "R.201", diunggahOleh: "Guru Uji Tiga", dibuatPada: "2026-12-18T08:00:00.000Z" },
+  ];
+
   return {
     periode,
     kelas,
@@ -213,8 +361,14 @@ export function buatDataUjiLokal(): DataAwal {
     nilai,
     ujian,
     catatanUjian,
+    tindakLanjut,
+    riwayatTindakLanjut,
     raporKelas,
+    feedbackUtas,
+    balasanFeedback,
+    riwayatFeedback,
     agenda,
     notifikasi,
+    jadwal,
   };
 }
