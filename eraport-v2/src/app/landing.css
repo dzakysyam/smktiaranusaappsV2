@@ -171,6 +171,7 @@
 @media (max-width: 1023px) {
   .glaze-header-nav { display: none; }
   .glaze-brand-logo { padding-right: 8px; }
+  .glaze-hero { min-height: 600px; padding: 92px clamp(20px, 5vw, 48px) 36px; }
   .glaze-timeline-box { aspect-ratio: auto; height: 320px; min-height: 0; }
   .glaze-pause-btn { left: auto; right: 2.4%; top: auto; bottom: 4%; }
   .glaze-ruler { left: 6%; }
