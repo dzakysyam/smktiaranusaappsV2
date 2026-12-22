@@ -155,10 +155,11 @@ function AkunPojok({ sesi }: { sesi: Sesi }) {
 }
 
 /** Urutan prioritas tombol di nav bawah ponsel; sisanya tetap ada di menu "Lainnya". */
-const PRIORITAS_BAWAH = ["/dasbor", "/saya", "/nilai", "/rapor", "/bawah-ambang", "/klasemen", "/tindak-lanjut", "/kalender", "/ujian"];
+const PRIORITAS_BAWAH = ["/dasbor", "/saya", "/jadwal", "/nilai", "/rapor", "/bawah-ambang", "/klasemen", "/tindak-lanjut", "/kalender", "/ujian"];
 const LABEL_PENDEK: Record<string, string> = {
   "/dasbor": "Dasbor",
   "/saya": "Rapor",
+  "/jadwal": "Jadwal",
   "/nilai": "Nilai",
   "/rapor": "Rapor",
   "/bawah-ambang": "Kriteria",

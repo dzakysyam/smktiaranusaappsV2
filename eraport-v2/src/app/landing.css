@@ -67,12 +67,12 @@
 .glaze-try-chip:hover { background: #2a2e37; }
 
 /* hero */
-.glaze-hero { position: relative; min-height: max(640px, 100svh); display: flex; align-items: flex-end; padding: 120px clamp(16px, 5vw, 76px) clamp(56px, 9vh, 96px); }
+.glaze-hero { position: relative; min-height: max(640px, 100svh); display: flex; align-items: flex-end; padding: 100px clamp(16px, 5vw, 76px) clamp(28px, 4.5vh, 44px); }
 .glaze-hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .glaze-root.is-static .glaze-hero-canvas { display: none; }
 .glaze-hero-fallback { position: absolute; left: 50%; top: 88px; width: min(440px, 88vw); height: auto; transform: translateX(-50%); }
-.glaze-hero-content { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
-.glaze-hero-title { margin: 0; font-size: clamp(54px, 10.5vw, 150px); line-height: 0.95; font-weight: 600; letter-spacing: -0.055em; }
+.glaze-hero-content { position: relative; z-index: 2; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.glaze-hero-title { margin: 0; font-size: clamp(46px, 8.2vw, 118px); line-height: 0.95; font-weight: 600; letter-spacing: -0.055em; }
 .glaze-hero-line-mask { display: block; overflow: hidden; padding-bottom: 0.06em; }
 .glaze-hero-line-inner { display: block; }
 .glaze-hero-subtitle { margin: 0; max-width: 520px; font-size: clamp(16px, 1.4vw, 19px); line-height: 1.5; color: var(--g-tinta); text-align: left; }
@@ -182,8 +182,8 @@
 @media (max-width: 767px) {
   .glaze-header-nav { display: none; }
   .glaze-brand-logo { padding-right: 6px; }
-  .glaze-hero { min-height: 540px; padding: 84px 16px 24px; }
-  .glaze-hero-content { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .glaze-hero { min-height: 465px; padding: 80px 16px 24px; }
+  .glaze-hero-content { flex-direction: column; align-items: flex-start; gap: 12px; }
   .glaze-hero-right { max-width: none; }
   .glaze-timeline-box { aspect-ratio: auto; height: 300px; }
   .glaze-clip-slot { width: 17%; }

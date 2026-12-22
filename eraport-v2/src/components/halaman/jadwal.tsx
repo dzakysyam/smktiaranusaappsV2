@@ -8,9 +8,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 import { KepalaHalaman, Kosong, Memuat, PesanGalat, StatusPembaruan } from "../status";
 import { GalatApi, panggil, useApi } from "../use-api";
 
-type DataJadwal = {
+export type DataJadwal = {
   periode: { id: string; label: string } | null;
   bisaKelola: boolean;
+  kelasSaya: string | null;
   kelasTersedia: string[];
   item: JadwalPelajaran[];
 };
@@ -189,9 +190,11 @@ export function HalamanJadwal() {
             </CardHeader>
             <CardContent>
               <form onSubmit={tambahSatu} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="jdw-kelas" className="text-xs text-muted-foreground">
                   Kelas
                   <input
+                    id="jdw-kelas"
+                    name="kelasNama"
                     required
                     value={kelasNama}
                     onChange={(e) => setKelasNama(e.target.value)}
@@ -199,9 +202,11 @@ export function HalamanJadwal() {
                     className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
                   />
                 </label>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="jdw-hari" className="text-xs text-muted-foreground">
                   Hari
                   <select
+                    id="jdw-hari"
+                    name="hari"
                     value={hari}
                     onChange={(e) => setHari(e.target.value)}
                     className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
@@ -211,9 +216,11 @@ export function HalamanJadwal() {
                     ))}
                   </select>
                 </label>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="jdw-mulai" className="text-xs text-muted-foreground">
                   Jam mulai
                   <input
+                    id="jdw-mulai"
+                    name="jamMulai"
                     required
                     type="time"
                     value={jamMulai}
@@ -221,9 +228,11 @@ export function HalamanJadwal() {
                     className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
                   />
                 </label>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="jdw-selesai" className="text-xs text-muted-foreground">
                   Jam selesai
                   <input
+                    id="jdw-selesai"
+                    name="jamSelesai"
                     required
                     type="time"
                     value={jamSelesai}
@@ -231,9 +240,11 @@ export function HalamanJadwal() {
                     className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
                   />
                 </label>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="jdw-mapel" className="text-xs text-muted-foreground">
                   Mata pelajaran
                   <input
+                    id="jdw-mapel"
+                    name="mapelNama"
                     required
                     value={mapelNama}
                     onChange={(e) => setMapelNama(e.target.value)}
@@ -241,18 +252,22 @@ export function HalamanJadwal() {
                     className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
                   />
                 </label>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="jdw-guru" className="text-xs text-muted-foreground">
                   Guru pengampu
                   <input
+                    id="jdw-guru"
+                    name="guruNama"
                     value={guruNama}
                     onChange={(e) => setGuruNama(e.target.value)}
                     placeholder="Kosongkan untuk nama Anda"
                     className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
                   />
                 </label>
-                <label className="text-xs text-muted-foreground">
+                <label htmlFor="jdw-ruang" className="text-xs text-muted-foreground">
                   Ruangan (opsional)
                   <input
+                    id="jdw-ruang"
+                    name="ruang"
                     value={ruang}
                     onChange={(e) => setRuang(e.target.value)}
                     placeholder="Contoh: Lab 1 / R.102"
@@ -270,9 +285,11 @@ export function HalamanJadwal() {
         ) : null}
 
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <label className="text-xs text-muted-foreground">
+          <label htmlFor="jdw-filter-kelas" className="text-xs text-muted-foreground">
             Filter kelas
             <select
+              id="jdw-filter-kelas"
+              name="filterKelas"
               value={kelasFilter}
               onChange={(e) => setKelasFilter(e.target.value)}
               className="mt-1 block min-h-10 rounded-lg border bg-card px-3 text-sm text-foreground"

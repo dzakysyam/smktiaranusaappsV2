@@ -25,12 +25,15 @@ export async function GET(req: NextRequest) {
   const h = await aktorDariRequest(req);
   if (!h.ok) return h.res;
   try {
-    const [periodeList, kelasList, semuaJadwal] = await Promise.all([
+    const [periodeList, kelasList, semuaJadwal, siswaList] = await Promise.all([
       h.store.daftarPeriode(),
       h.store.daftarKelas(),
       h.store.daftarJadwal(),
+      h.aktor.siswaId ? h.store.daftarSiswa() : Promise.resolve([]),
     ]);
     const aktif = periodeList.find((p) => p.aktif) ?? periodeList[0] ?? null;
+    const siswaSaya = h.aktor.siswaId ? siswaList.find((s) => s.id === h.aktor.siswaId) ?? null : null;
+    const kelasSaya = siswaSaya ? (kelasList.find((k) => k.id === siswaSaya.kelasId)?.nama ?? null) : null;
     const kelasParam = req.nextUrl.searchParams.get("kelas")?.trim() || "";
     const daftarKelasNama = Array.from(
       new Set([
@@ -49,6 +52,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       periode: aktif ? { id: aktif.id, label: `${aktif.tahunAjaran} · Semester ${aktif.semester === "GANJIL" ? "Ganjil" : "Genap"}` } : null,
       bisaKelola,
+      kelasSaya,
       kelasTersedia: daftarKelasNama,
       item: filtered.sort((a, b) => {
         const hi = HARI_SAH.indexOf(a.hari as (typeof HARI_SAH)[number]) - HARI_SAH.indexOf(b.hari as (typeof HARI_SAH)[number]);
