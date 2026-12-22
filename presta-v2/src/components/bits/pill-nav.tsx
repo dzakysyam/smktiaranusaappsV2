@@ -756,6 +756,13 @@ export function PillNav({
         </button>
       );
     }
+    if (item.href.startsWith("/api/") || /^(https?:\/\/|#)/i.test(item.href)) {
+      return (
+        <a href={item.href} {...props}>
+          {children}
+        </a>
+      );
+    }
     return (
       <LinkComponent href={item.href} {...props}>
         {children}

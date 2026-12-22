@@ -61,7 +61,7 @@ function FooterItem({ item }: { item: FooterLink }) {
       </li>
     );
   }
-  if (item.href.startsWith("/") || item.href.startsWith("#")) {
+  if ((item.href.startsWith("/") && !item.href.startsWith("/api/")) || item.href.startsWith("#")) {
     return (
       <li className="school-footer-item">
         <Link href={item.href}>{content}</Link>

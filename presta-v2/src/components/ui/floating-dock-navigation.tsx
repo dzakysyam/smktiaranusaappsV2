@@ -50,7 +50,7 @@ export function FloatingDockNav({
             );
 
             if (item.href) {
-              if (/^(https?:\/\/|#)/i.test(item.href) || item.href.startsWith("/#")) {
+              if (/^(https?:\/\/|#)/i.test(item.href) || item.href.startsWith("/#") || item.href.startsWith("/api/")) {
                 return (
                   <a
                     key={item.label}
