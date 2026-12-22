@@ -31,7 +31,7 @@ export default async function PelanggaranPage({
     <EpointShell
       session={session}
       title="Input Pelanggaran"
-      breadcrumb="E-Point V2 / Layanan Kesiswaan / Input Pelanggaran"
+      breadcrumb="E-Point / Layanan Kesiswaan / Input Pelanggaran"
     >
       <div className="split-form">
         <ViolationForm

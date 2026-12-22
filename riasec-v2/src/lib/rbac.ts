@@ -1,4 +1,4 @@
-export type RiasecRole = "KEPALA_SEKOLAH" | "ADMIN" | "BK" | "SISWA";
+export type RiasecRole = "KEPALA_SEKOLAH" | "ADMIN_IT" | "BK" | "SISWA";
 
 export type RiasecPermission =
   | "assessment:submit"
@@ -11,8 +11,8 @@ export type RiasecPermission =
 const ROLE_PERMISSIONS: Record<RiasecRole, readonly RiasecPermission[]> = {
   SISWA: ["assessment:submit", "assessment:read_own"],
   BK: ["assessment:submit", "assessment:read_own", "bk:dashboard", "bk:detail", "bk:master", "bk:export"],
-  KEPALA_SEKOLAH: ["bk:dashboard"],
-  ADMIN: ["assessment:submit", "assessment:read_own", "bk:dashboard", "bk:detail", "bk:master", "bk:export"],
+  KEPALA_SEKOLAH: ["bk:dashboard", "bk:detail", "bk:master", "bk:export"],
+  ADMIN_IT: ["assessment:submit", "assessment:read_own", "bk:dashboard", "bk:detail", "bk:master", "bk:export"],
 };
 
 export function hasPermission(role: RiasecRole, permission: RiasecPermission): boolean {
@@ -20,15 +20,15 @@ export function hasPermission(role: RiasecRole, permission: RiasecPermission): b
 }
 
 export function isBkStaff(role: RiasecRole): boolean {
-  return role === "BK" || role === "KEPALA_SEKOLAH" || role === "ADMIN";
+  return role === "BK" || role === "KEPALA_SEKOLAH" || role === "ADMIN_IT";
 }
 
 export function roleLabel(role: RiasecRole): string {
   switch (role) {
     case "KEPALA_SEKOLAH":
       return "Kepala Sekolah";
-    case "ADMIN":
-      return "Admin Sistem";
+    case "ADMIN_IT":
+      return "Admin IT";
     case "BK":
       return "Guru BK";
     case "SISWA":
@@ -43,8 +43,8 @@ export function mapOidcRolesToRiasecRole(roles: unknown): RiasecRole | null {
       .filter((r): r is string => typeof r === "string")
       .map((r) => r.trim().toUpperCase()),
   );
+  if (normalized.has("ADMIN_IT")) return "ADMIN_IT";
   if (normalized.has("KEPALA_SEKOLAH") || normalized.has("PRINCIPAL")) return "KEPALA_SEKOLAH";
-  if (normalized.has("ADMIN")) return "ADMIN";
   if (normalized.has("BK")) return "BK";
   if (normalized.has("SISWA")) return "SISWA";
   return null;

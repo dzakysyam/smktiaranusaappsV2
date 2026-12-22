@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 export type Role = "tu_staff" | "tu_head" | "tu_verifier" | "principal" | "admin";
 export function isTuHeadRole(role: Role): boolean {
-  return role === "tu_head" || role === "tu_verifier";
+  return role === "tu_head" || role === "tu_verifier" || role === "admin";
 }
 export type Actor = { subject: string; role: Role; displayName?: string };
 export type Letter = { id: string; subject: string; recipient: string; authorId: string; status: "DRAFT" | "SUBMITTED" | "VERIFIED" };

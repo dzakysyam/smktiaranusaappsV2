@@ -31,7 +31,7 @@ export default async function PrestasiPage({
     <EpointShell
       session={session}
       title="Input Prestasi"
-      breadcrumb="E-Point V2 / Layanan Kesiswaan / Input Prestasi"
+      breadcrumb="E-Point / Layanan Kesiswaan / Input Prestasi"
     >
       <div className="split-form">
         <AchievementForm

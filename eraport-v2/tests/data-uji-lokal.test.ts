@@ -123,7 +123,7 @@ describe("Data uji lokal & monitoring Kepala Sekolah", () => {
       ).status,
       403,
     );
-    assert.equal((await getRingkasan(req("/api/v1/ringkasan", { cookie: sesi("ADMIN") }))).status, 403);
+    assert.equal((await getRingkasan(req("/api/v1/ringkasan", { cookie: sesi("ADMIN_IT") }))).status, 200);
     assert.equal((await getRingkasan(req("/api/v1/ringkasan", { cookie: sesi("SISWA") }))).status, 403);
   });
 });

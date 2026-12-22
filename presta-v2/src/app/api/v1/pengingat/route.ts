@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   if (message.length < 3 || message.length > 1000) {
     return NextResponse.json({ error: "Tulis feedback minimal 3 karakter." }, { status: 400 });
   }
-  const isHead = sesi.roles.includes("KEPALA_SEKOLAH") || sesi.roles.includes("ADMIN");
+  const isHead = sesi.roles.includes("KEPALA_SEKOLAH") || sesi.roles.includes("ADMIN_IT");
   const result = await sendFeedbackToHumanis({
     authorName: sesi.name || "Petugas PRESTA",
     authorRole: isHead ? "Kepala Sekolah" : "Tim Presensi (PRESTA)",

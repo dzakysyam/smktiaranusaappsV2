@@ -1179,7 +1179,9 @@ export function StickerPeel({
 }
 
 /**
- * Logo stiker interaktif SMK Tiara Nusa (React Bits StickerPeel WebGL2) untuk seluruh website.
+ * Logo stiker interaktif SMK Tiara Nusa (React Bits StickerPeel WebGL2).
+ * Dioptimalkan: render gambar statis ringan lebih dulu; WebGL2 hanya aktif saat hover
+ * pada perangkat non-sentuh dan bila pengguna tidak mengaktifkan prefers-reduced-motion.
  */
 export function NavbarLogoSticker({
   size = 40,
@@ -1192,31 +1194,53 @@ export function NavbarLogoSticker({
   draggable?: boolean;
   className?: string;
 }) {
+  const [engaged, setEngaged] = useState(false);
+
+  const enableIfAllowed = () => {
+    if (engaged || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
+    setEngaged(true);
+  };
+
   return (
     <span
       className={`navbar-logo-sticker${className ? ` ${className}` : ''}`}
       style={{ width: size, height: size, minWidth: size, minHeight: size }}
       aria-hidden="true"
+      onPointerEnter={enableIfAllowed}
     >
-      <StickerPeel
-        imageSrc={imageSrc}
-        width={Math.max(28, size)}
-        finish="gloss"
-        peelBackHoverPct={25}
-        peelBackActivePct={40}
-        rotate={0}
-        peelDirection={0}
-        curlRadius={Math.max(4, Math.min(12, Math.round(size * 0.14)))}
-        backColor="#d4d4d8"
-        lightingIntensity={0.5}
-        shadowIntensity={0.6}
-        followPointer={draggable}
-        swing={1}
-        friction={0.5}
-        bounce={0.35}
-        draggable={draggable}
-        intro={draggable}
-      />
+      {engaged ? (
+        <StickerPeel
+          imageSrc={imageSrc}
+          width={Math.max(28, size)}
+          finish="gloss"
+          peelBackHoverPct={25}
+          peelBackActivePct={40}
+          rotate={0}
+          peelDirection={0}
+          curlRadius={Math.max(4, Math.min(12, Math.round(size * 0.14)))}
+          backColor="#d4d4d8"
+          lightingIntensity={0.5}
+          shadowIntensity={0.6}
+          followPointer={draggable}
+          swing={1}
+          friction={0.5}
+          bounce={0.35}
+          draggable={draggable}
+          intro={draggable}
+        />
+      ) : (
+        /* eslint-disable-next-line @next/next/no-img-element */
+        <img
+          src={imageSrc}
+          alt="Logo SMK Tiara Nusa"
+          className="navbar-logo-sticker-fallback"
+          width={size}
+          height={size}
+          decoding="async"
+        />
+      )}
     </span>
   );
 }

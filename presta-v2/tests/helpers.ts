@@ -23,7 +23,7 @@ export async function siapkan() {
   for (let i = 1; i <= 3; i += 1) {
     siswa.push(await store.simpanSiswa({ nis: `UJI-B-${i}`, nama: `Siswa Sintetis B${i}`, jenisKelamin: "P", status: "AKTIF", kelasId: kelasB.id }));
   }
-  const admin = aktor("admin.uji", ["ADMIN"]);
+  const admin = aktor("admin.uji", ["ADMIN_IT"]);
   const piket = aktor("piket.uji", ["GURU"], { piket: true });
   const waliA = aktor("wali.a", ["GURU"], { waliKelasIds: [kelasA.id] });
   const waliB = aktor("wali.b", ["GURU"], { waliKelasIds: [kelasB.id] });

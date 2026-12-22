@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
       : semuaJadwal;
 
     const bisaKelola =
-      h.aktor.peran === "GURU" || h.aktor.peran === "KEPALA_SEKOLAH" || h.aktor.peran === "ADMIN";
+      h.aktor.peran === "GURU" || h.aktor.peran === "KEPALA_SEKOLAH" || h.aktor.peran === "ADMIN_IT";
 
     const isDataUji = Boolean(aktif?.id.startsWith("uji-")) && process.env.NODE_ENV !== "production";
 
@@ -71,7 +71,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const h = await aktorDariRequest(req, { ubah: true });
   if (!h.ok) return h.res;
-  if (h.aktor.peran !== "GURU" && h.aktor.peran !== "KEPALA_SEKOLAH" && h.aktor.peran !== "ADMIN") {
+  if (h.aktor.peran !== "GURU" && h.aktor.peran !== "KEPALA_SEKOLAH" && h.aktor.peran !== "ADMIN_IT") {
     return galat(403, "Hanya guru, kepala sekolah, atau admin yang dapat mengunggah jadwal pelajaran.");
   }
   const b = await bacaJson(req);
@@ -130,7 +130,7 @@ export async function POST(req: NextRequest) {
 export async function DELETE(req: NextRequest) {
   const h = await aktorDariRequest(req, { ubah: true });
   if (!h.ok) return h.res;
-  if (h.aktor.peran !== "GURU" && h.aktor.peran !== "KEPALA_SEKOLAH" && h.aktor.peran !== "ADMIN") {
+  if (h.aktor.peran !== "GURU" && h.aktor.peran !== "KEPALA_SEKOLAH" && h.aktor.peran !== "ADMIN_IT") {
     return galat(403, "Hanya guru, kepala sekolah, atau admin yang dapat menghapus jadwal pelajaran.");
   }
   const id = req.nextUrl.searchParams.get("id")?.trim();

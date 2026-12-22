@@ -268,7 +268,7 @@ export function EpointLandingPage({
               fit={0.8}
               minRadius={600}
               maxVerticalRotationDeg={0}
-              segments={34}
+              segments={18}
               dragDampening={2}
               overlayBlurColor="#141c27"
               grayscale

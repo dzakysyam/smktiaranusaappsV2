@@ -35,7 +35,7 @@ export default async function LaporanPage({
     <EpointShell
       session={session}
       title="Laporan Rekap Poin"
-      breadcrumb="E-Point V2 / Rekapitulasi / Laporan Rekap"
+      breadcrumb="E-Point / Rekapitulasi / Laporan Rekap"
     >
       <section className="card">
         <form className="filter-bar" method="get" action="/laporan">

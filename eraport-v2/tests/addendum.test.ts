@@ -42,13 +42,13 @@ const sesi = (peran: string, extra: Record<string, string> = {}) =>
   `${SESSION_COOKIE_NAME}=${createSessionCookieValue({ sub: `sub-${peran}-${extra.nip ?? extra.nis ?? "x"}`, nama: `Uji ${peran}`, peran: peran as never, ...extra })}`;
 
 describe("Feedback dua arah Guru/Wali <-> Kepala Sekolah", () => {
-  it("Kepala Sekolah diizinkan monitoring feedback tanpa CR-003 penuh; Admin tetap ditolak ringkasan sebelum CR-003", async () => {
+  it("Kepala Sekolah dan Admin IT diizinkan monitoring feedback dan ringkasan sesuai CR-003 diperbarui", async () => {
     const { GET } = await import("../src/app/api/v1/feedback/route");
     const { GET: getRingkasan } = await import("../src/app/api/v1/ringkasan/route");
     const r = await GET(req("/api/v1/feedback", { cookie: sesi("KEPALA_SEKOLAH") }));
     assert.equal(r.status, 200);
-    const adminRes = await getRingkasan(req("/api/v1/ringkasan", { cookie: sesi("ADMIN") }));
-    assert.equal(adminRes.status, 403);
+    const adminRes = await getRingkasan(req("/api/v1/ringkasan", { cookie: sesi("ADMIN_IT") }));
+    assert.equal(adminRes.status, 200);
   });
 
   it("Guru dapat mengirim feedback; BK dan Siswa ditolak; Guru lain tidak melihat utas luar cakupan", async () => {

@@ -14,11 +14,11 @@ export type CentralRoleTarget = "tu_staff" | "principal" | "admin";
 export const CENTRAL_ROLE_MAP: Readonly<Record<string, CentralRoleTarget>> = {
   TATA_USAHA: "tu_staff",
   KEPALA_SEKOLAH: "principal",
-  ADMIN: "admin",
+  ADMIN_IT: "admin",
 };
 
 /** Urutan prioritas bila satu akun memiliki beberapa role pusat. */
-const PRIORITY: readonly CentralRoleTarget[] = ["tu_staff", "principal", "admin"];
+const PRIORITY: readonly CentralRoleTarget[] = ["admin", "principal", "tu_staff"];
 
 /** Nama tugas penugasan yang mengubah tu_staff menjadi tu_head (tetap kompatibel dengan tu_verifier lama). */
 export const HEAD_DUTY = "tu_head";
@@ -56,5 +56,5 @@ export const ROLE_LABEL: Readonly<Record<Role, string>> = {
   tu_head: "Kepala TU",
   tu_verifier: "Kepala TU",
   principal: "Kepala Sekolah",
-  admin: "Admin (data master)",
+  admin: "Admin IT",
 };

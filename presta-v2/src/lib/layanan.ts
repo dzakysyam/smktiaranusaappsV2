@@ -1157,7 +1157,7 @@ export async function simpanPetugas(
   const nama = input.nama.trim();
   if (nama.length < 2) throw new GalatLayanan(400, "NAMA_TIDAK_VALID", "Nama petugas wajib diisi.");
   if (input.sekretarisKelasId && !(await store.ambilKelas(input.sekretarisKelasId))) throw new GalatLayanan(400, "KELAS_TIDAK_ADA", "Kelas tidak ditemukan.");
-  if (username === aktor.username && aktor.admin && !input.admin && !aktor.peranHumanis.includes("ADMIN")) {
+  if (username === aktor.username && aktor.admin && !input.admin && !aktor.peranHumanis.includes("ADMIN_IT")) {
     throw new GalatLayanan(409, "TIDAK_BOLEH", "Anda tidak bisa melepas akses admin Anda sendiri.");
   }
   await store.simpanPetugas({ username, nama, admin: input.admin, piket: input.piket, sekretarisKelasId: input.sekretarisKelasId, aktif: input.aktif });

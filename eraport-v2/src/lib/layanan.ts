@@ -306,7 +306,7 @@ export async function daftarCatatanUjian(store: ErapStore, a: Aktor) {
       dicatatOleh: c.dicatatOleh,
       diperbaruiPada: c.diperbaruiPada,
       tindakLanjut: t ? { id: t.id, status: t.status, penanggungJawab: k.guru.get(t.penanggungJawabGuruId)?.nama ?? null } : null,
-      bolehUbah: a.peran === "ADMIN" || a.mengajar.some((m) => m.mapelId === u.mapelId && m.kelasId === s.kelasId),
+      bolehUbah: a.peran === "ADMIN_IT" || a.mengajar.some((m) => m.mapelId === u.mapelId && m.kelasId === s.kelasId),
     });
   }
   baris.sort((x, y) => y.tanggal.localeCompare(x.tanggal) || x.nama.localeCompare(y.nama, "id"));
@@ -320,7 +320,7 @@ export async function daftarCatatanUjian(store: ErapStore, a: Aktor) {
         ujianId: u.id,
         siswa: [...k.siswa.values()]
           .filter((s) => s.status === "AKTIF" && !sudah.has(`${u.id}::${s.id}`))
-          .filter((s) => (a.peran === "ADMIN" ? k.pengampu.some((p) => p.mapelId === u.mapelId && p.kelasId === s.kelasId) : a.mengajar.some((m) => m.mapelId === u.mapelId && m.kelasId === s.kelasId)))
+          .filter((s) => (a.peran === "ADMIN_IT" ? k.pengampu.some((p) => p.mapelId === u.mapelId && p.kelasId === s.kelasId) : a.mengajar.some((m) => m.mapelId === u.mapelId && m.kelasId === s.kelasId)))
           .sort((x, y) => (k.kelas.get(x.kelasId)?.nama ?? "").localeCompare(k.kelas.get(y.kelasId)?.nama ?? "", "id") || x.nama.localeCompare(y.nama, "id"))
           .map((s) => ({ id: s.id, nama: s.nama, kelas: k.kelas.get(s.kelasId)?.nama ?? "-" })),
       })).filter((x) => x.siswa.length > 0)
@@ -335,7 +335,7 @@ export async function catatUjian(store: ErapStore, a: Aktor, input: { ujianId: s
   const u = (await store.daftarUjian(k.periode.id)).find((x) => x.id === input.ujianId);
   const s = k.siswa.get(input.siswaId);
   if (!u || !s) throw new GalatLayanan(404, "Ujian atau siswa tidak ditemukan.");
-  if (a.peran !== "ADMIN" && !a.mengajar.some((m) => m.mapelId === u.mapelId && m.kelasId === s.kelasId)) {
+  if (a.peran !== "ADMIN_IT" && !a.mengajar.some((m) => m.mapelId === u.mapelId && m.kelasId === s.kelasId)) {
     throw new GalatLayanan(403, "Hanya guru pengampu mapel ini yang boleh mencatat.");
   }
   const lama = (await store.daftarCatatanUjian(k.periode.id)).find((c) => c.ujianId === u.id && c.siswaId === s.id);
@@ -360,7 +360,7 @@ export async function catatUjian(store: ErapStore, a: Aktor, input: { ujianId: s
 /* ------------------------------------------------------------------ tindak lanjut */
 
 function bolehUbahTl(a: Aktor, t: TindakLanjut, k: Konteks): boolean {
-  if (a.peran === "ADMIN") return true;
+  if (a.peran === "ADMIN_IT") return true;
   if (a.guruId && t.penanggungJawabGuruId === a.guruId) return true;
   if (t.dibuatOleh === a.sub) return true;
   const s = k.siswa.get(t.siswaId);
@@ -696,7 +696,7 @@ function kesiapanKelas(k: Konteks, kelasId: string) {
 }
 
 export async function daftarRaporKelas(store: ErapStore, a: Aktor) {
-  if (!(punyaIzin(a, "rapor:ajukan") || punyaIzin(a, "rapor:tinjau") || a.peran === "ADMIN")) throw new GalatLayanan(403, "Akses ditolak untuk peran Anda.");
+  if (!(punyaIzin(a, "rapor:ajukan") || punyaIzin(a, "rapor:tinjau") || a.peran === "ADMIN_IT")) throw new GalatLayanan(403, "Akses ditolak untuk peran Anda.");
   const [k, versi] = await Promise.all([muatKonteks(store), store.versiData()]);
   if (!k) return { versi, periode: null, kelas: [] };
   const feedback = await store.daftarFeedbackRapor(k.periode.id);
@@ -929,7 +929,7 @@ export async function ringkasanDasbor(
   const mapelDiajar = new Set(k.pengampu.map((p) => p.mapelId));
   const tanpaAmbang = [...mapelDiajar].filter((m) => !k.ambang.has(m)).map((m) => k.mapel.get(m)?.nama ?? m);
   const cakupanLabel =
-    a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || a.peran === "BK"
+    a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH" || a.peran === "BK"
       ? filterKelasId
         ? `Kelas ${k.kelas.get(filterKelasId)?.nama ?? filterKelasId}`
         : "Seluruh sekolah"
@@ -964,7 +964,7 @@ export async function ringkasanDasbor(
   };
 
   const kelasList = filterKelasId ? semuaKelasSorted.filter((kl) => kl.id === filterKelasId) : semuaKelasSorted;
-  if (a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH") {
+  if (a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH") {
     const semuaSiswaTercakup = [...k.siswa.values()].filter((s) => !filterKelasId || s.kelasId === filterKelasId);
     const siswaAktif = semuaSiswaTercakup.filter((s) => s.status === "AKTIF");
     const siswaNonaktif = semuaSiswaTercakup.length - siswaAktif.length;

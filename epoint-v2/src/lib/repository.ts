@@ -7,7 +7,7 @@ import {
 } from "@/domain/points";
 import type { EpointSession } from "./session";
 import { prisma } from "./prisma";
-import type { CreateAchievementInput, CreateViolationInput } from "./validation";
+import type { CreateAchievementInput, CreateStudentInput, CreateViolationInput, UpdateStudentInput } from "./validation";
 
 export type StudentDetailHistoryItem = {
   readonly id: number;
@@ -40,9 +40,11 @@ export async function listStudents(filters?: {
   readonly q?: string;
   readonly jurusan?: "" | "MPLB" | "TJKT";
   readonly kelasId?: number;
+  readonly status?: "AKTIF" | "NONAKTIF" | "LULUS" | "PINDAH" | "KELUAR" | "ALL";
   readonly urut?: "terendah" | "tertinggi";
 }): Promise<StudentComputedSummary[]> {
-  const where: Prisma.SiswaWhereInput = { status: "AKTIF" };
+  const where: Prisma.SiswaWhereInput =
+    filters?.status === "ALL" ? {} : { status: filters?.status ?? "AKTIF" };
   if (filters?.kelasId && filters.kelasId > 0) {
     where.kelasId = filters.kelasId;
   }
@@ -81,6 +83,9 @@ export async function listStudents(filters?: {
       kelasId: s.kelasId,
       namaKelas: s.kelas.namaKelas,
       jurusan: s.kelas.jurusan,
+      jenisKelamin: s.jenisKelamin,
+      status: s.status,
+      tahunLulus: s.tahunLulus,
       totalPelanggaran,
       jumlahPelanggaran: s.riwayatPelanggaran.length,
       totalPrestasi,

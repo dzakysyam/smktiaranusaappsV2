@@ -66,7 +66,7 @@ export function parseSessionCookieValue(raw: string | undefined): EpointSession 
   ) {
     return null;
   }
-  if (!["KEPALA_SEKOLAH", "ADMIN", "BK", "GURU"].includes(parsed.role)) {
+  if (!["KEPALA_SEKOLAH", "ADMIN_IT", "BK", "GURU"].includes(parsed.role)) {
     return null;
   }
   const now = Math.floor(Date.now() / 1000);

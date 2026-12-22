@@ -120,9 +120,9 @@ test("AppShell menyembunyikan ruang kerja TU untuk role admin dan menampilkan Da
     ),
   );
   assert.match(adminHtml, /href="\/master"/);
-  assert.doesNotMatch(adminHtml, /href="\/dashboard"/);
-  assert.doesNotMatch(adminHtml, /href="\/keuangan"/);
-  assert.doesNotMatch(adminHtml, /href="\/surat"/);
+  assert.match(adminHtml, /href="\/dashboard"/);
+  assert.match(adminHtml, /href="\/keuangan"/);
+  assert.match(adminHtml, /href="\/surat"/);
 
   const staffHtml = renderToStaticMarkup(
     createElement(

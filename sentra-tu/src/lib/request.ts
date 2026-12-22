@@ -2,8 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { parseSession } from "./auth";
 import { DomainError, isTuHeadRole, type Actor, type Role } from "./workflow";
 
-/** Role yang boleh membuka ruang kerja TU (surat, laporan, keuangan). Admin hanya master data. */
-export const WORKSPACE_ROLES: readonly Role[] = ["tu_staff", "tu_head", "tu_verifier", "principal"];
+/** Role yang boleh membuka ruang kerja TU (surat, laporan, keuangan). Admin IT (super admin) dan Kepala Sekolah memiliki akses penuh lintas modul. */
+export const WORKSPACE_ROLES: readonly Role[] = ["tu_staff", "tu_head", "tu_verifier", "principal", "admin"];
 
 function session(req:NextRequest):Actor{const a=parseSession(req.cookies.get("tu_session")?.value);if(!a)throw new DomainError(401,"Sesi diperlukan");return a;}
 /** Aktor ruang kerja TU. Admin ditolak 403 karena hanya berwenang atas data master. */

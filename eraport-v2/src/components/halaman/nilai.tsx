@@ -125,7 +125,7 @@ function Lembar({ mapel, kelas }: { mapel: string; kelas: string }) {
       <Card className="mt-5">
         <CardHeader><CardTitle>Riwayat perubahan nilai</CardTitle></CardHeader>
         <CardContent>
-          {data.riwayat.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada perubahan di eRapor v2.</p> : (
+          {data.riwayat.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada perubahan di eRapor.</p> : (
             <ul className="divide-y text-sm">
               {data.riwayat.map((r) => (
                 <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">

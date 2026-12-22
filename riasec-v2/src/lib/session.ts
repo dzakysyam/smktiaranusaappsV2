@@ -67,7 +67,7 @@ export function parseSessionCookieValue(raw: string | undefined): RiasecSession 
   ) {
     return null;
   }
-  if (!["KEPALA_SEKOLAH", "ADMIN", "BK", "SISWA"].includes(parsed.role)) {
+  if (!["KEPALA_SEKOLAH", "ADMIN_IT", "BK", "SISWA"].includes(parsed.role)) {
     return null;
   }
   const now = Math.floor(Date.now() / 1000);

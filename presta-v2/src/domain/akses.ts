@@ -5,7 +5,7 @@
  * Tugas operasional PRESTA (guru piket, wali kelas, sekretaris kelas, admin Presta) diatur di
  * PRESTA sendiri oleh Admin, karena Humanis tidak punya peran tersebut.
  */
-export type PeranHumanis = "KEPALA_SEKOLAH" | "ADMIN" | "BK" | "GURU" | "TATA_USAHA" | "SISWA";
+export type PeranHumanis = "KEPALA_SEKOLAH" | "ADMIN_IT" | "BK" | "GURU" | "TATA_USAHA" | "SISWA";
 
 export type Aktor = {
   readonly sub: string;
@@ -48,7 +48,7 @@ export function bentukAktor(
     username: identitas.username,
     nama: identitas.nama,
     peranHumanis: [...peran],
-    admin: !siswa && (peran.has("ADMIN") || tugas.admin),
+    admin: !siswa && (peran.has("ADMIN_IT") || tugas.admin),
     kepalaSekolah: peran.has("KEPALA_SEKOLAH") || peran.has("PRINCIPAL"),
     bk: peran.has("BK"),
     guru: peran.has("GURU") || peran.has("BK") || peran.has("WALI_KELAS"),

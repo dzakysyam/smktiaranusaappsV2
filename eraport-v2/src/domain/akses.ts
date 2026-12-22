@@ -11,17 +11,17 @@
  * (tabel penugasan wali di database eRapor). Tidak ada role baru.
  */
 
-export const PERAN = ["KEPALA_SEKOLAH", "ADMIN", "BK", "GURU", "SISWA"] as const;
+export const PERAN = ["KEPALA_SEKOLAH", "ADMIN_IT", "BK", "GURU", "SISWA"] as const;
 export type Peran = (typeof PERAN)[number];
 
-/** Sama dengan MODULE_ACCESS_MATRIX[*] yang memuat 'ERAPORT' di Humanis. */
-export const PERAN_MATRIKS_HUMANIS: readonly Peran[] = ["GURU", "BK", "KEPALA_SEKOLAH"];
-/** Menunggu CR-003. */
-export const PERAN_MENUNGGU_CR003: readonly Peran[] = ["ADMIN", "SISWA"];
+/** Sama dengan MODULE_ACCESS_MATRIX[*] yang memuat 'ERAPORT' di Humanis (CR-003 diperbarui 22 Des 2026). */
+export const PERAN_MATRIKS_HUMANIS: readonly Peran[] = ["GURU", "BK", "KEPALA_SEKOLAH", "ADMIN_IT"];
+/** Menunggu persetujuan penuh CR-003 untuk akses siswa. */
+export const PERAN_MENUNGGU_CR003: readonly Peran[] = ["SISWA"];
 
 export const LABEL_PERAN: Readonly<Record<Peran, string>> = {
   KEPALA_SEKOLAH: "Kepala Sekolah",
-  ADMIN: "Admin",
+  ADMIN_IT: "Admin IT",
   BK: "Bimbingan dan Konseling",
   GURU: "Guru",
   SISWA: "Siswa",
@@ -40,7 +40,7 @@ export function petakanPeranOidc(roles: unknown): Peran | null {
   if (!Array.isArray(roles)) return null;
   const set = new Set(roles.filter((r): r is string => typeof r === "string").map((r) => r.trim().toUpperCase()));
   if (set.has("KEPALA_SEKOLAH") || set.has("PRINCIPAL")) return "KEPALA_SEKOLAH";
-  if (set.has("ADMIN")) return "ADMIN";
+  if (set.has("ADMIN_IT")) return "ADMIN_IT";
   if (set.has("GURU")) return "GURU";
   if (set.has("BK")) return "BK";
   if (set.has("SISWA")) return "SISWA";
@@ -93,38 +93,38 @@ export function punyaIzin(a: Aktor, izin: Izin): boolean {
     case "kalender:lihat":
       return true;
     case "kelengkapan:lihat":
-      return a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || a.peran === "GURU";
+      return a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH" || a.peran === "GURU";
     case "bawah_ambang:lihat":
     case "ujian:lihat":
     case "tindak_lanjut:lihat":
       return a.peran !== "SISWA";
     case "ujian:catat":
-      return a.peran === "ADMIN" || (a.peran === "GURU" && a.mengajar.length > 0);
+      return a.peran === "ADMIN_IT" || (a.peran === "GURU" && a.mengajar.length > 0);
     case "tindak_lanjut:buat":
-      return a.peran === "ADMIN" || (a.peran === "GURU" && (a.mengajar.length > 0 || a.kelasWali.length > 0));
+      return a.peran === "ADMIN_IT" || (a.peran === "GURU" && (a.mengajar.length > 0 || a.kelasWali.length > 0));
     case "nilai:input":
       return a.peran === "GURU" && a.mengajar.length > 0;
     case "rapor:ajukan":
       return adalahWali(a);
     case "rapor:tinjau":
-      return a.peran === "KEPALA_SEKOLAH";
+      return a.peran === "KEPALA_SEKOLAH" || a.peran === "ADMIN_IT";
     case "klasemen:lihat":
-      return a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a) || (a.peran === "SISWA" && a.siswaId !== null);
+      return a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a) || (a.peran === "SISWA" && a.siswaId !== null);
     case "ambang:atur":
-      return a.peran === "ADMIN";
+      return a.peran === "ADMIN_IT";
     case "nilai_saya:lihat":
       return a.peran === "SISWA" && a.siswaId !== null;
     case "feedback:lihat":
     case "feedback:kirim":
-      return a.peran === "KEPALA_SEKOLAH" || a.peran === "GURU";
+      return a.peran === "KEPALA_SEKOLAH" || a.peran === "ADMIN_IT" || a.peran === "GURU";
     case "feedback:kelola":
-      return a.peran === "KEPALA_SEKOLAH";
+      return a.peran === "KEPALA_SEKOLAH" || a.peran === "ADMIN_IT";
     case "notifikasi:lihat":
       return true;
     case "leger:lihat":
-      return a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a);
+      return a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a);
     case "rapor:cetak":
-      return a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a) || (a.peran === "SISWA" && a.siswaId !== null);
+      return a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH" || adalahWali(a) || (a.peran === "SISWA" && a.siswaId !== null);
   }
 }
 
@@ -141,7 +141,7 @@ export function kunciPasangan(mapelId: string, kelasId: string): string {
  * - SISWA: tidak memakai cakupan ini (hanya data milik sendiri).
  */
 export function cakupanAktor(a: Aktor): Cakupan {
-  if (a.peran === "ADMIN" || a.peran === "KEPALA_SEKOLAH" || a.peran === "BK") return { semua: true };
+  if (a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH" || a.peran === "BK") return { semua: true };
   const kelasIds = new Set<string>(a.kelasWali);
   const pasangan = new Set<string>();
   for (const m of a.mengajar) pasangan.add(kunciPasangan(m.mapelId, m.kelasId));

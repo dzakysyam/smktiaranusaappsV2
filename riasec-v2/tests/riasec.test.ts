@@ -128,8 +128,11 @@ test("RBAC, perlindungan CSV injection, dan validasi redirect aman", () => {
   assert.equal(hasPermission("BK", "bk:detail"), true);
   assert.equal(hasPermission("BK", "bk:export"), true);
   assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:dashboard"), true);
-  assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:detail"), false);
-  assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:export"), false);
+  assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:detail"), true);
+  assert.equal(hasPermission("KEPALA_SEKOLAH", "bk:export"), true);
+  assert.equal(hasPermission("ADMIN_IT", "bk:master"), true);
+  assert.equal(mapOidcRolesToRiasecRole(["ADMIN_IT"]), "ADMIN_IT");
+  assert.equal(mapOidcRolesToRiasecRole(["ADMIN"]), null);
 
   assert.equal(escapeCsvCell("=CMD()"), `"'=CMD()"`);
   assert.equal(escapeCsvCell("+1+1"), `"'+1+1"`);

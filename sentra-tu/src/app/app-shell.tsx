@@ -117,20 +117,16 @@ export function AppShell({
   const canSeeMaster = !preview && (actor.role === "admin" || isTuHead(actor.role));
   const items = preview
     ? previewPages
-    : isAdmin
-      ? adminPages
-      : workspacePages.filter(item => item.key !== "master" || canSeeMaster);
+    : workspacePages.filter(item => item.key !== "master" || canSeeMaster);
   const mobileItems = preview
     ? previewPages.filter(item => item.key !== "surat-masuk")
-    : isAdmin
-      ? adminPages
-      : workspacePages.filter(
-          item =>
-            item.key === "dashboard" ||
-            item.key === "keuangan" ||
-            item.key === "tunggakan" ||
-            item.key === "laporan",
-        );
+    : workspacePages.filter(
+        item =>
+          item.key === "dashboard" ||
+          item.key === "keuangan" ||
+          item.key === "tunggakan" ||
+          item.key === "laporan",
+      );
 
   const displayName = formatActorName(actor);
   const displayRole = roleName[actor.role];
@@ -159,9 +155,9 @@ export function AppShell({
       >
         <div className={`app-sidebar-head${collapsed ? " is-collapsed-head" : ""}`}>
           <Link
-            href={preview ? "/preview/dashboard" : isAdmin ? "/master" : "/dashboard"}
+            href={preview ? "/preview/dashboard" : "/dashboard"}
             className="app-sidebar-brand"
-            aria-label={isAdmin ? "SENTRA, beranda data master" : "SENTRA, kembali ke beranda"}
+            aria-label="SENTRA, kembali ke beranda"
             onClick={() => setDrawerOpen(false)}
           >
             {collapsed ? (

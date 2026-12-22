@@ -32,7 +32,7 @@ export default async function SiswaDetailPage({
     <EpointShell
       session={session}
       title={detail.student.nama}
-      breadcrumb={`E-Point V2 / Data Siswa / ${detail.student.nis}`}
+      breadcrumb={`E-Point / Data Siswa / ${detail.student.nis}`}
     >
       <section className="card">
         <div className="card-head">

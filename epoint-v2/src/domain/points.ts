@@ -52,6 +52,9 @@ export type StudentSummaryInput = {
   readonly kelasId: number;
   readonly namaKelas: string;
   readonly jurusan: "MPLB" | "TJKT";
+  readonly jenisKelamin?: "L" | "P";
+  readonly status?: "AKTIF" | "NONAKTIF" | "LULUS" | "PINDAH" | "KELUAR";
+  readonly tahunLulus?: string | null;
   readonly totalPelanggaran: number;
   readonly jumlahPelanggaran: number;
   readonly totalPrestasi: number;

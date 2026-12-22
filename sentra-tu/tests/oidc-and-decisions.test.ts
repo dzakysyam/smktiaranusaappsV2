@@ -9,12 +9,12 @@ import { randomBytes } from "node:crypto";
 test("RBAC OIDC SENTRA: role pusat dipetakan di server, klaim turunan diabaikan", () => {
   assert.equal(roleFromClaims({ roles: ["KEPALA_SEKOLAH"] }), "principal");
   assert.equal(roleFromClaims({ roles: ["TATA_USAHA"] }), "tu_staff");
-  assert.equal(roleFromClaims({ roles: ["ADMIN"] }), "admin");
+  assert.equal(roleFromClaims({ roles: ["ADMIN_IT"] }), "admin");
   // tu_verifier hanya lewat penugasan SENTRA, tidak dari klaim IdP
   assert.equal(roleFromClaims({ roles: ["TATA_USAHA", "tu_verifier"] }), "tu_staff");
   assert.equal(roleFromClaims({ roles: ["TATA_USAHA"] }, true), "tu_head");
   assert.equal(roleFromClaims({ roles: ["KEPALA_SEKOLAH"] }, true), "principal");
-  assert.equal(roleFromClaims({ roles: ["ADMIN"] }, true), "admin");
+  assert.equal(roleFromClaims({ roles: ["ADMIN_IT"] }, true), "admin");
   // klaim turunan tanpa role pusat ditolak
   assert.equal(roleFromClaims({ roles: ["principal"] }), null);
   assert.equal(roleFromClaims({ roles: ["tu_staff"] }), null);
@@ -118,7 +118,7 @@ test("RBAC route: admin ditolak dari ruang kerja TU, sesi tanpa role dikenal dit
       r.cookies.set("tu_session", seal({ actor: { subject: "uji", role }, expires: Date.now() + 60_000 }));
       return r;
     };
-    assert.throws(() => actor(req("admin")), (e: { status?: number }) => e.status === 403);
+    assert.equal(actor(req("admin")).role, "admin");
     assert.equal(actor(req("tu_staff")).role, "tu_staff");
     assert.equal(actor(req("tu_head")).role, "tu_head");
     assert.equal(actor(req("tu_verifier")).role, "tu_verifier");

@@ -90,7 +90,12 @@ describe("SSO Humanis (client eraport-app)", () => {
     assert.equal(ks.headers.get("location"), `${ORIGIN}/dasbor`);
     assert.match(ks.headers.get("set-cookie") ?? "", /eraport_session=.+HttpOnly/);
 
-    for (const role of [["ADMIN"], ["SISWA"]]) {
+    const adminIt = await alurSso(["ADMIN_IT"]);
+    assert.equal(adminIt.status, 307);
+    assert.equal(adminIt.headers.get("location"), `${ORIGIN}/dasbor`);
+    assert.match(adminIt.headers.get("set-cookie") ?? "", /eraport_session=.+HttpOnly/);
+
+    for (const role of [["SISWA"]]) {
       const r = await alurSso(role);
       assert.equal(r.status, 403);
       const html = await r.text();
@@ -141,14 +146,12 @@ describe("API memeriksa akses di backend", () => {
     const dipalsukan = tokenGuru.slice(0, -1) + (tokenGuru.endsWith("A") ? "B" : "A");
     assert.equal((await GET(req("/api/v1/ringkasan", { cookie: dipalsukan }))).status, 401);
   });
-  it("sesi Kepala Sekolah langsung diizinkan API; Admin ditolak sampai CR-003, lalu diizinkan", async () => {
+  it("sesi Kepala Sekolah dan Admin IT diizinkan API sesuai CR-003 diperbarui", async () => {
     const { GET } = await import("../src/app/api/v1/ringkasan/route");
     const ks = await GET(req("/api/v1/ringkasan", { cookie: sesi("KEPALA_SEKOLAH") }));
     assert.equal(ks.status, 200);
     assert.ok("capaian" in (await ks.json()));
-    assert.equal((await GET(req("/api/v1/ringkasan", { cookie: sesi("ADMIN") }))).status, 403);
-    process.env.ERAPORT_CR003_DISETUJUI = "1";
-    const r = await GET(req("/api/v1/ringkasan", { cookie: sesi("ADMIN") }));
+    const r = await GET(req("/api/v1/ringkasan", { cookie: sesi("ADMIN_IT") }));
     assert.equal(r.status, 200);
     assert.ok("capaian" in (await r.json()));
   });

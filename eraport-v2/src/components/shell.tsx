@@ -55,7 +55,7 @@ const GRUP: { judul: string; item: Item[] }[] = [
     judul: "Nilai & rapor",
     item: [
       { href: "/nilai", label: "Input nilai", ikon: PencilLine, bisa: (s) => has(s, "nilai:input") },
-      { href: "/rapor", label: "Kesiapan rapor", ikon: ClipboardCheck, bisa: (s) => has(s, "rapor:ajukan") || has(s, "rapor:tinjau") || s.peran === "ADMIN" },
+      { href: "/rapor", label: "Kesiapan rapor", ikon: ClipboardCheck, bisa: (s) => has(s, "rapor:ajukan") || has(s, "rapor:tinjau") || s.peran === "ADMIN_IT" },
       { href: "/leger", label: "Leger nilai", ikon: FileSpreadsheet, bisa: (s) => has(s, "leger:lihat") },
       { href: "/bawah-ambang", label: "Di bawah kriteria", ikon: TriangleAlert, bisa: (s) => has(s, "bawah_ambang:lihat") },
       { href: "/ujian", label: "Catatan ujian", ikon: FileWarning, bisa: (s) => has(s, "ujian:lihat") },
@@ -298,7 +298,7 @@ export function ShellEraport({ path, children, izin }: { path: string; children:
       : izin === "non_siswa"
         ? sesi.peran !== "SISWA"
         : izin === "rapor_siap"
-          ? sesi.izin.includes("rapor:ajukan") || sesi.izin.includes("rapor:tinjau") || sesi.peran === "ADMIN"
+          ? sesi.izin.includes("rapor:ajukan") || sesi.izin.includes("rapor:tinjau") || sesi.peran === "ADMIN_IT"
           : sesi.izin.includes(izin);
 
   return (

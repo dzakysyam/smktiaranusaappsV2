@@ -9,11 +9,12 @@
  * - Jika pembagi nol, nilai persentase adalah null (tampil "Belum tersedia").
  */
 
-export const TRACER_ROLES = ['KEPALA_SEKOLAH', 'BK', 'SISWA'] as const;
+export const TRACER_ROLES = ['KEPALA_SEKOLAH', 'ADMIN_IT', 'BK', 'SISWA'] as const;
 export type TracerRole = (typeof TRACER_ROLES)[number];
 
 export const TRACER_ROLE_LABELS: Readonly<Record<TracerRole, string>> = {
   KEPALA_SEKOLAH: 'Kepala Sekolah',
+  ADMIN_IT: 'Admin IT',
   BK: 'Bimbingan dan Konseling',
   SISWA: 'Siswa / Alumni',
 };

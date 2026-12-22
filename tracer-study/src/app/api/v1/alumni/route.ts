@@ -32,7 +32,7 @@ export async function GET(request: Request) {
       { status: 401 },
     );
   }
-  if (actor.role !== 'BK' && actor.role !== 'KEPALA_SEKOLAH') {
+  if (actor.role !== 'BK' && actor.role !== 'KEPALA_SEKOLAH' && actor.role !== 'ADMIN_IT') {
     return NextResponse.json(
       { error: { code: 'ACCESS_DENIED', message: 'Role Anda tidak memiliki akses ke daftar alumni.' } },
       { status: 403 },
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
-  if (actor.role !== 'BK') {
+  if (actor.role !== 'BK' && actor.role !== 'ADMIN_IT') {
     return NextResponse.json(
       {
         error: {

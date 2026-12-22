@@ -70,11 +70,12 @@ describe("Domain perhitungan poin dan predikat E-Point", () => {
   });
 });
 
-describe("RBAC dan Validasi E-Point V2", () => {
-  it("memetakan role OIDC resmi dan menolak TATA_USAHA serta SISWA", () => {
+describe("RBAC dan Validasi E-Point", () => {
+  it("memetakan role OIDC resmi dan menolak role ADMIN lama, TATA_USAHA, serta SISWA", () => {
     assert.equal(mapOidcRolesToEpointRole(["KEPALA_SEKOLAH"]), "KEPALA_SEKOLAH");
     assert.equal(mapOidcRolesToEpointRole(["principal"]), "KEPALA_SEKOLAH");
-    assert.equal(mapOidcRolesToEpointRole(["ADMIN"]), "ADMIN");
+    assert.equal(mapOidcRolesToEpointRole(["ADMIN_IT"]), "ADMIN_IT");
+    assert.equal(mapOidcRolesToEpointRole(["ADMIN"]), null);
     assert.equal(mapOidcRolesToEpointRole(["BK"]), "BK");
     assert.equal(mapOidcRolesToEpointRole(["GURU"]), "GURU");
     assert.equal(mapOidcRolesToEpointRole(["TATA_USAHA"]), null);
@@ -82,11 +83,13 @@ describe("RBAC dan Validasi E-Point V2", () => {
     assert.equal(mapOidcRolesToEpointRole([]), null);
   });
 
-  it("menegakkan pemisahan permission per role", () => {
+  it("menegakkan pemisahan permission per role dengan super admin KEPALA_SEKOLAH & ADMIN_IT", () => {
     assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.read"), true);
     assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.reports.export"), true);
-    assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.points.create"), false);
-    assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.points.delete"), false);
+    assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.points.create"), true);
+    assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.points.delete"), true);
+    assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.student.manage"), true);
+    assert.equal(hasPermission("KEPALA_SEKOLAH", "epoint.student.import"), true);
 
     assert.equal(hasPermission("GURU", "epoint.points.create"), true);
     assert.equal(hasPermission("GURU", "epoint.points.delete"), false);
@@ -96,7 +99,8 @@ describe("RBAC dan Validasi E-Point V2", () => {
     assert.equal(hasPermission("BK", "epoint.points.delete"), true);
     assert.equal(hasPermission("BK", "epoint.settings.manage"), false);
 
-    assert.equal(hasPermission("ADMIN", "epoint.settings.manage"), true);
+    assert.equal(hasPermission("ADMIN_IT", "epoint.settings.manage"), true);
+    assert.equal(formatEpointRoleLabel("ADMIN_IT"), "Admin IT");
     assert.equal(formatEpointRoleLabel("KEPALA_SEKOLAH"), "Kepala Sekolah");
   });
 

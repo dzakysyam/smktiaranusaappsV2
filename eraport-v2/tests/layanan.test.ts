@@ -28,7 +28,7 @@ beforeEach(() => {
 
 const guru = (nip: string) => bangunAktor(store, { sub: `sub-${nip}`, nama: nip, peran: "GURU", nip });
 const siswa = (nis: string) => bangunAktor(store, { sub: `sub-${nis}`, nama: nis, peran: "SISWA", nis });
-const staf = (peran: "ADMIN" | "KEPALA_SEKOLAH" | "BK"): Promise<Aktor> => bangunAktor(store, { sub: `sub-${peran}`, nama: peran, peran });
+const staf = (peran: "ADMIN_IT" | "KEPALA_SEKOLAH" | "BK"): Promise<Aktor> => bangunAktor(store, { sub: `sub-${peran}`, nama: peran, peran });
 
 async function ditolak(p: Promise<unknown>, status: number) {
   await assert.rejects(p, (e: unknown) => e instanceof GalatLayanan && e.status === status);
@@ -121,7 +121,7 @@ describe("klasemen", () => {
     assert.ok(r.tidakAktif >= 1);
   });
   it("nilai sama mendapat peringkat sama", async () => {
-    const r = (await klasemen(store, await staf("ADMIN"), { cakupan: "kelas", nilai: "k-xa" }))!;
+    const r = (await klasemen(store, await staf("ADMIN_IT"), { cakupan: "kelas", nilai: "k-xa" }))!;
     const a = r.daftar!.find((x) => x.siswaId === "s-k-xa-04")!;
     const b = r.daftar!.find((x) => x.siswaId === "s-k-xa-05")!;
     assert.equal(a.peringkat, b.peringkat);
@@ -141,7 +141,7 @@ describe("klasemen", () => {
     await ditolak(klasemen(store, await guru("demo.guru2"), {}), 403);
   });
   it("hasil berubah setelah nilai final disimpan (real-time)", async () => {
-    const admin = await staf("ADMIN");
+    const admin = await staf("ADMIN_IT");
     const awal = (await klasemen(store, admin, { cakupan: "kelas", nilai: "k-xa" }))!;
     const terakhir = awal.daftar![awal.daftar!.length - 1]!;
     const versiData = await store.versiData();
@@ -191,7 +191,7 @@ describe("nilai, rapor, dan publikasi ke siswa", () => {
 
 describe("ambang dan kalender", () => {
   it("hanya admin menetapkan ambang dengan dasar penetapan", async () => {
-    const admin = await staf("ADMIN");
+    const admin = await staf("ADMIN_IT");
     await ditolak(aturAmbang(store, admin, { mapelId: "m-pil", nilai: 70, istilah: "KKTP", sumber: "" }), 400);
     await ditolak(aturAmbang(store, admin, { mapelId: "m-pil", nilai: 70, istilah: "Nilai", sumber: "SK" }), 400);
     await ditolak(aturAmbang(store, await guru("demo.guru2"), { mapelId: "m-pil", nilai: 70, istilah: "KKTP", sumber: "SK" }), 403);

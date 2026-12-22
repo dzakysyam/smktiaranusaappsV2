@@ -137,7 +137,7 @@ export function bangunPdfRaporDraf(data: DataPdfRapor): Uint8Array {
 
     // Footer halaman
     ops.push(garis(marginX, 46, pageW - marginX, 46, 0.4));
-    ops.push(teks("F1", 7.5, marginX, 34, `Pratinjau dibuat sistem: ${data.dicetakPada} | eRapor v2 SMK Tiara Nusa One (DRAF)`));
+    ops.push(teks("F1", 7.5, marginX, 34, `Pratinjau dibuat sistem: ${data.dicetakPada} | eRapor SMK Tiara Nusa One (DRAF)`));
     ops.push(teks("F1", 7.5, pageW - marginX - 66, 34, `Halaman ${pageIdx + 1}/${chunks.length}`));
 
     return buatHalamanCommands(ops);
