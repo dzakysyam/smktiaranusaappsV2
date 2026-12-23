@@ -18,9 +18,11 @@ import {
   Menu,
   MessageSquareText,
   PencilLine,
+  School,
   SlidersHorizontal,
   TriangleAlert,
   Trophy,
+  UserCheck,
   UserRound,
   X,
 } from "lucide-react";
@@ -71,6 +73,7 @@ const GRUP: { judul: string; item: Item[] }[] = [
   {
     judul: "Akademik",
     item: [
+      { href: "/kelas", label: "Ruang kelas", ikon: School, bisa: (s) => has(s, "kelas:lihat") },
       { href: "/jadwal", label: "Jadwal pelajaran", ikon: CalendarClock, bisa: () => true },
       { href: "/klasemen", label: "Klasemen", ikon: Trophy, bisa: (s) => has(s, "klasemen:lihat") },
       { href: "/kalender", label: "Kalender akademik", ikon: CalendarDays, bisa: (s) => has(s, "kalender:lihat") },
@@ -78,7 +81,10 @@ const GRUP: { judul: string; item: Item[] }[] = [
   },
   {
     judul: "Pengaturan",
-    item: [{ href: "/pengaturan/ambang", label: "Ambang ketuntasan", ikon: SlidersHorizontal, bisa: (s) => has(s, "ambang:atur") }],
+    item: [
+      { href: "/penugasan", label: "Guru & wali kelas", ikon: UserCheck, bisa: (s) => has(s, "penugasan:kelola") },
+      { href: "/pengaturan/ambang", label: "Ambang ketuntasan", ikon: SlidersHorizontal, bisa: (s) => has(s, "ambang:atur") },
+    ],
   },
 ];
 

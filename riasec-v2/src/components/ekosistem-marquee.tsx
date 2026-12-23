@@ -11,7 +11,7 @@ type Modul = { readonly key: string; readonly name: string; readonly role: strin
 export const MODUL_EKOSISTEM: readonly Modul[] = [
   { key: "humanis", name: "Humanis Insight", role: "SSO & kinerja sekolah", icon: "/images/ecosystem/humanis.webp" },
   { key: "tata-usaha", name: "SENTRA Tata Usaha", role: "Murid, loket & laporan", icon: "/images/ecosystem/tata-usaha.webp" },
-  { key: "eraport", name: "E-Raport", role: "Penilaian & rapor siswa", icon: "/images/ecosystem/eraport.webp" },
+  { key: "eraport", name: "eRapor", role: "Penilaian & rapor siswa", icon: "/images/ecosystem/eraport.webp" },
   { key: "riasec", name: "RIASEC", role: "Asesmen minat & bakat", icon: "/images/ecosystem/riasec.webp" },
   { key: "epoint", name: "E-Point", role: "Pelanggaran & prestasi", icon: "/images/ecosystem/epoint.webp" },
   { key: "alumni", name: "Tracer Study", role: "Data alumni sekolah", icon: "/images/ecosystem/alumni.webp" },

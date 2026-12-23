@@ -9,7 +9,7 @@ import {
   validateImportFileMeta,
   validateImportMatrix,
 } from "../src/lib/student-import";
-import { parseClassParts } from "../src/lib/student-sync";
+import { parseClassParts, syncStudentsToPortals } from "../src/lib/student-sync";
 import { createStudentSchema, neutralizeSpreadsheetCell } from "../src/lib/validation";
 
 describe("E-Point RBAC ADMIN_IT & KEPALA_SEKOLAH super admin", () => {
@@ -101,5 +101,24 @@ describe("Validasi CRUD, impor CSV/XLSX, anti-formula injection, dan parser kela
     assert.equal(parseClassParts("XI TJKT 2", "MPLB").jurusan, "TJKT");
     assert.equal(parseClassParts("XII MPLB 2", "MPLB").tingkat, 12);
     assert.equal(parseClassParts("XII MPLB 2", "MPLB").rombel, "2");
+  });
+
+  it("sinkronisasi ke eRapor mengembalikan SKIPPED bila env belum diatur", async () => {
+    const prevUrl = process.env.ERAPORT_SYNC_URL;
+    const prevSecret = process.env.ERAPORT_SYNC_SECRET;
+    delete process.env.ERAPORT_SYNC_URL;
+    delete process.env.ERAPORT_SYNC_SECRET;
+    try {
+      const report = await syncStudentsToPortals(
+        [{ nis: "2026999", nisn: null, nama: "Siswa Uji", namaKelas: "X MPLB 1", jurusan: "MPLB", jenisKelamin: "L", status: "AKTIF", tahunLulus: null }],
+        { sub: "test", name: "Test", role: "ADMIN_IT" },
+      );
+      const er = report.portals.find((p) => p.portal === "eraport");
+      assert.ok(er);
+      assert.equal(er.status, "SKIPPED");
+    } finally {
+      if (prevUrl !== undefined) process.env.ERAPORT_SYNC_URL = prevUrl;
+      if (prevSecret !== undefined) process.env.ERAPORT_SYNC_SECRET = prevSecret;
+    }
   });
 });

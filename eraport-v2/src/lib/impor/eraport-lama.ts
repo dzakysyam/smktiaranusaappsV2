@@ -156,3 +156,122 @@ export function rencanakanImporEraport(sql: string): RencanaImpor {
     peringatan,
   };
 }
+
+export type KonteksMigrasi = {
+  readonly ssoGuruUsernames: readonly string[];
+  readonly existingGuru: readonly { readonly legacyId?: number | null; readonly nip: string | null; readonly username: string | null }[];
+  readonly existingKelasNama: readonly string[];
+  readonly existingPeriodeIds: readonly string[];
+  readonly existingWaliKeys: readonly string[]; // `${periodeId}::${kelasNama.toLowerCase()}`
+};
+
+export type LaporanDryRunMigrasi = {
+  readonly periode: RencanaImpor["periode"];
+  readonly guru: { readonly baru: number; readonly cocokSso: number; readonly diperbarui: number; readonly duplikat: number; readonly ditolak: number };
+  readonly kelas: { readonly total: number; readonly baru: number; readonly sudahAda: number };
+  readonly wali: { readonly terpetakan: number; readonly ditolak: number; readonly konflik: number };
+  readonly siswa: { readonly valid: number; readonly peringatan: readonly string[] };
+  readonly nilai: { readonly valid: number };
+  readonly konflik: { readonly identitas: readonly string[]; readonly kelas: readonly string[]; readonly periode: readonly string[] };
+  readonly aturanResolusi: readonly string[];
+};
+
+export function rencanakanDryRunMigrasi(sql: string, konteks: KonteksMigrasi): LaporanDryRunMigrasi {
+  const r = rencanakanImporEraport(sql);
+  const ssoSet = new Set(konteks.ssoGuruUsernames.map((u) => u.trim().toLowerCase()).filter(Boolean));
+  const existingKelasSet = new Set(konteks.existingKelasNama.map((k) => k.trim().toLowerCase()));
+  const existingPeriodeSet = new Set(konteks.existingPeriodeIds);
+  const existingWaliSet = new Set(konteks.existingWaliKeys.map((k) => k.toLowerCase()));
+
+  const guruByLegacy = new Set(konteks.existingGuru.map((g) => g.legacyId).filter((x): x is number => typeof x === "number"));
+  const guruByNip = new Set(konteks.existingGuru.map((g) => g.nip?.trim().toLowerCase()).filter((x): x is string => Boolean(x)));
+  const guruByUser = new Set(konteks.existingGuru.map((g) => g.username?.trim().toLowerCase()).filter((x): x is string => Boolean(x)));
+
+  const seenLegacy = new Set<number>();
+  const seenUser = new Set<string>();
+  const konflikIdentitas: string[] = [];
+  let guruBaru = 0;
+  let guruCocokSso = 0;
+  let guruDiperbarui = 0;
+  let guruDuplikat = 0;
+  let guruDitolak = 0;
+  const guruValidLegacy = new Set<number>();
+
+  for (const g of r.guru) {
+    if (g.legacyId <= 0 || !g.nama.trim()) {
+      guruDitolak++;
+      continue;
+    }
+    const u = g.username?.trim().toLowerCase() ?? "";
+    const nip = g.nip?.trim().toLowerCase() ?? "";
+    if (seenLegacy.has(g.legacyId) || (u && seenUser.has(u))) {
+      guruDuplikat++;
+      konflikIdentitas.push(`Duplikat identitas guru legacy_id=${g.legacyId} (${u || "tanpa-username"}).`);
+      continue;
+    }
+    seenLegacy.add(g.legacyId);
+    if (u) seenUser.add(u);
+    guruValidLegacy.add(g.legacyId);
+
+    const cocokSso = Boolean(u && ssoSet.has(u));
+    if (cocokSso) guruCocokSso++;
+    const sudahAda = guruByLegacy.has(g.legacyId) || Boolean(nip && guruByNip.has(nip)) || Boolean(u && guruByUser.has(u));
+    if (sudahAda) guruDiperbarui++;
+    else guruBaru++;
+    if (u && !cocokSso) {
+      konflikIdentitas.push(`Guru legacy_id=${g.legacyId} belum cocok ke akun SSO Humanis.`);
+    }
+  }
+
+  let kelasBaru = 0;
+  let kelasSudahAda = 0;
+  const konflikKelas: string[] = [];
+  for (const k of r.kelas) {
+    if (existingKelasSet.has(k.nama.toLowerCase())) {
+      kelasSudahAda++;
+      konflikKelas.push(`Kelas "${k.nama}" sudah ada di eRapor (akan dipertahankan/di-merge tanpa duplikat).`);
+    } else {
+      kelasBaru++;
+    }
+  }
+
+  const konflikPeriode: string[] = [];
+  if (!r.periode) {
+    konflikPeriode.push("Periode tidak terbaca dari tabel sekolah pada dump lama.");
+  } else if (existingPeriodeSet.has(r.periode.id)) {
+    konflikPeriode.push(`Periode ${r.periode.id} sudah ada; penugasan wali kelas periode lama tidak akan ditimpa.`);
+  }
+
+  let waliTerpetakan = 0;
+  let waliDitolak = 0;
+  let waliKonflik = 0;
+  const kelasSet = new Set(r.kelas.map((k) => k.nama.toLowerCase()));
+  for (const w of r.wali) {
+    if (!guruValidLegacy.has(w.guruLegacyId) || !kelasSet.has(w.kelasNama.toLowerCase())) {
+      waliDitolak++;
+      continue;
+    }
+    const key = `${r.periode?.id ?? ""}::${w.kelasNama.toLowerCase()}`;
+    if (existingWaliSet.has(key)) {
+      waliKonflik++;
+      continue;
+    }
+    waliTerpetakan++;
+  }
+
+  return {
+    periode: r.periode,
+    guru: { baru: guruBaru, cocokSso: guruCocokSso, diperbarui: guruDiperbarui, duplikat: guruDuplikat, ditolak: guruDitolak },
+    kelas: { total: r.kelas.length, baru: kelasBaru, sudahAda: kelasSudahAda },
+    wali: { terpetakan: waliTerpetakan, ditolak: waliDitolak, konflik: waliKonflik },
+    siswa: { valid: r.siswa.length, peringatan: r.peringatan },
+    nilai: { valid: r.nilai.length },
+    konflik: { identitas: konflikIdentitas, kelas: konflikKelas, periode: konflikPeriode },
+    aturanResolusi: [
+      "Pencocokan guru: legacy_id -> NIP -> username SSO Humanis. Password lama TIDAK pernah disalin.",
+      "Pencocokan siswa: NIS (unik). Baris tanpa NIS atau NIS ganda dilewati.",
+      "Nilai berstatus FINAL di eRapor tidak ditimpa saat impor ulang; nilai 0.00 bawaan lama disimpan sebagai kosong.",
+      "Penugasan wali kelas pada periode yang sudah tercatat tidak ditimpa otomatis (dilaporkan sebagai konflik).",
+    ],
+  };
+}

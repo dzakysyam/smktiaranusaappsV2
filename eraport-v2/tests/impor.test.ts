@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { pecahNamaKelas, rencanakanImporEraport } from "../src/lib/impor/eraport-lama";
+import { pecahNamaKelas, rencanakanDryRunMigrasi, rencanakanImporEraport } from "../src/lib/impor/eraport-lama";
 
 // Dump SINTETIS meniru struktur tabel eRapor PHP lama (bukan data sekolah).
 const DUMP = `
@@ -51,5 +51,21 @@ describe("impor eRapor lama", () => {
   it("nama kelas dipecah menjadi tingkat dan program", () => {
     assert.deepEqual(pecahNamaKelas("XI TJKT 2"), { tingkat: "XI", program: "TJKT" });
     assert.deepEqual(pecahNamaKelas("Kelas Khusus"), { tingkat: "Tanpa tingkat", program: "Kelas Khusus" });
+  });
+  it("dry run migrasi menghitung kecocokan SSO, kelas, wali, konflik, dan aturan resolusi", () => {
+    const d = rencanakanDryRunMigrasi(DUMP, {
+      ssoGuruUsernames: ["gurua"],
+      existingGuru: [{ legacyId: 1, nip: "111", username: "gurua" }],
+      existingKelasNama: ["X UJI 1"],
+      existingPeriodeIds: ["p-2026-2027-ganjil"],
+      existingWaliKeys: ["p-2026-2027-ganjil::x uji 1"],
+    });
+    assert.deepEqual(d.guru, { baru: 1, cocokSso: 1, diperbarui: 1, duplikat: 0, ditolak: 0 });
+    assert.deepEqual(d.kelas, { total: 2, baru: 1, sudahAda: 1 });
+    assert.deepEqual(d.wali, { terpetakan: 1, ditolak: 0, konflik: 1 });
+    assert.ok(d.konflik.identitas.length >= 1);
+    assert.ok(d.konflik.kelas.length >= 1);
+    assert.ok(d.konflik.periode.length >= 1);
+    assert.ok(d.aturanResolusi.length >= 3);
   });
 });

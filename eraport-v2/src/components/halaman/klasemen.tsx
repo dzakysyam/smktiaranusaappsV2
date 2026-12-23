@@ -17,10 +17,16 @@ type Data = NonNullable<Awaited<ReturnType<typeof klasemen>>>;
 const SELANG = 15_000;
 
 export function HalamanKlasemen() {
-  const [cakupan, setCakupan] = React.useState("kelas");
+  const [cakupan, setCakupan] = React.useState<"program" | "kelas">("program");
   const [nilai, setNilai] = React.useState("");
+  const [tingkat, setTingkat] = React.useState("");
   const [periode, setPeriode] = React.useState("");
-  const q = new URLSearchParams({ cakupan, ...(nilai ? { nilai } : {}), ...(periode ? { periode } : {}) });
+  const q = new URLSearchParams({
+    cakupan,
+    ...(nilai ? { nilai } : {}),
+    ...(cakupan === "program" && tingkat ? { tingkat } : {}),
+    ...(periode ? { periode } : {}),
+  });
   const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<Data & { kosong?: true }>(`/api/v1/klasemen?${q}`, { intervalMs: SELANG });
   const [umumkan, setUmumkan] = React.useState("");
   const posisiLama = React.useRef<number | null>(null);
@@ -36,40 +42,71 @@ export function HalamanKlasemen() {
   if (!data || data.kosong) return <Kosong judul="Periode aktif belum ditetapkan" />;
 
   const siswa = data.pilihan === null;
-  const opsiNilai = data.pilihan ? (cakupan === "kelas" ? data.pilihan.kelas : cakupan === "tingkat" ? data.pilihan.tingkat : cakupan === "program" ? data.pilihan.program : []) : [];
-  const bisaPilihCakupan = Boolean(data.pilihan && (data.pilihan.tingkat.length || data.pilihan.program.length));
+  const opsiNilai = data.pilihan ? (cakupan === "kelas" ? data.pilihan.kelas : data.pilihan.program) : [];
+  const bisaPilihJurusan = Boolean(data.pilihan && data.pilihan.program.length > 0);
+  const opsiTingkat = data.pilihan?.tingkat ?? [];
 
   return (
     <>
       <KepalaHalaman
         judul="Klasemen akademik"
-        deskripsi={siswa ? "Posisimu dibandingkan teman sekelas. Hanya podium tiga besar dan posisimu sendiri yang ditampilkan." : "Peringkat dihitung di server dari nilai akhir final. Tidak untuk diumumkan sebelum kebijakan disetujui sekolah."}
+        deskripsi={
+          siswa
+            ? "Posisimu dihitung per jurusan dan periode aktif. Nilai pribadi siswa lain tidak ditampilkan."
+            : "Peringkat dipisahkan per jurusan dan periode aktif. Dihitung dari nilai akhir final."
+        }
       />
       <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
       <p className="sr-only" aria-live="polite">{umumkan}</p>
 
-      {!siswa ? (
+      {siswa ? (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setCakupan("program")}
+            className={`min-h-10 rounded-lg border px-3.5 text-sm font-medium ${cakupan === "program" ? "bg-zinc-900 text-white" : "bg-card text-foreground hover:bg-muted"}`}
+          >
+            Jurusan saya
+          </button>
+          <button
+            type="button"
+            onClick={() => setCakupan("kelas")}
+            className={`min-h-10 rounded-lg border px-3.5 text-sm font-medium ${cakupan === "kelas" ? "bg-zinc-900 text-white" : "bg-card text-foreground hover:bg-muted"}`}
+          >
+            Kelas saya
+          </button>
+          {data.waliKelas ? (
+            <span className="ml-auto text-xs text-muted-foreground">Wali kelas: <strong className="text-foreground">{data.waliKelas}</strong></span>
+          ) : null}
+        </div>
+      ) : (
         <fieldset className="mb-4 flex flex-wrap items-end gap-3">
           <legend className="sr-only">Cakupan pembanding</legend>
-          {bisaPilihCakupan ? (
+          {bisaPilihJurusan ? (
             <label className="text-xs text-muted-foreground">Bandingkan per
-              <select value={cakupan} onChange={(e) => { setCakupan(e.target.value); setNilai(""); }} className="mt-1 block min-h-11 rounded-lg border bg-card px-3 text-sm text-foreground">
+              <select value={cakupan} onChange={(e) => { setCakupan(e.target.value as "program" | "kelas"); setNilai(""); setTingkat(""); }} className="mt-1 block min-h-11 rounded-lg border bg-card px-3 text-sm text-foreground">
+                <option value="program">Jurusan (terpisah)</option>
                 <option value="kelas">Kelas</option>
-                <option value="tingkat">Tingkat</option>
-                <option value="program">Program keahlian</option>
-                <option value="semua">Seluruh sekolah</option>
               </select>
             </label>
           ) : null}
-          {cakupan !== "semua" && opsiNilai.length ? (
-            <label className="text-xs text-muted-foreground">{cakupan === "kelas" ? "Kelas" : cakupan === "tingkat" ? "Tingkat" : "Program"}
-              <select value={nilai || data.nilaiCakupan} onChange={(e) => setNilai(e.target.value)} className="mt-1 block min-h-11 rounded-lg border bg-card px-3 text-sm text-foreground">
+          {opsiNilai.length ? (
+            <label className="text-xs text-muted-foreground">{cakupan === "kelas" ? "Kelas" : "Jurusan"}
+              <select value={nilai || data.nilaiCakupan} onChange={(e) => { setNilai(e.target.value); setTingkat(""); }} className="mt-1 block min-h-11 rounded-lg border bg-card px-3 text-sm text-foreground">
                 {opsiNilai.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             </label>
           ) : null}
+          {cakupan === "program" && opsiTingkat.length > 0 ? (
+            <label className="text-xs text-muted-foreground">Tingkat (opsional)
+              <select value={tingkat} onChange={(e) => setTingkat(e.target.value)} className="mt-1 block min-h-11 rounded-lg border bg-card px-3 text-sm text-foreground">
+                <option value="">Semua tingkat di jurusan ini</option>
+                {opsiTingkat.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+            </label>
+          ) : null}
         </fieldset>
-      ) : null}
+      )}
 
       <div className="grid gap-5 grid-cols-1 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <LeaderboardCard

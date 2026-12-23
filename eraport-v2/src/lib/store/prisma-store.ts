@@ -12,7 +12,23 @@ import type { Notifikasi } from "@/domain/notifikasi";
 import type { FeedbackRapor, RaporKelas } from "@/domain/rapor";
 import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
-import type { ErapStore, Guru, Kelas, Mapel, Pengampu, Periode, PerubahanNilai, RiwayatNilai, Siswa, Wali } from "./types";
+import { pecahNamaKelas } from "@/lib/impor/eraport-lama";
+import type {
+  ErapStore,
+  Guru,
+  HasilSinkronSiswa,
+  Kelas,
+  Mapel,
+  Pengampu,
+  Periode,
+  PerubahanNilai,
+  RiwayatNilai,
+  RiwayatPenugasan,
+  RiwayatPerpindahanSiswa,
+  SinkronSiswaItem,
+  Siswa,
+  Wali,
+} from "./types";
 
 type Dec = { toNumber(): number } | number | null;
 const angka = (d: Dec): number | null => (d === null ? null : typeof d === "number" ? d : d.toNumber());
@@ -60,10 +76,23 @@ export class PrismaStore implements ErapStore {
     return g ? { id: g.id, nip: g.nip, username: g.username, nama: g.nama } : null;
   }
   async daftarPengampu(periodeId: string): Promise<Pengampu[]> {
-    return this.db.pengampu.findMany({ where: { periodeId } });
+    return (await this.db.pengampu.findMany({ where: { periodeId } })).map((p) => ({
+      periodeId: p.periodeId,
+      mapelId: p.mapelId,
+      kelasId: p.kelasId,
+      guruId: p.guruId,
+      ditetapkanOleh: p.ditetapkanOleh,
+      ditetapkanPada: p.ditetapkanPada ? iso(p.ditetapkanPada) : null,
+    }));
   }
   async daftarWali(periodeId: string): Promise<Wali[]> {
-    return this.db.wali.findMany({ where: { periodeId } });
+    return (await this.db.wali.findMany({ where: { periodeId } })).map((w) => ({
+      periodeId: w.periodeId,
+      kelasId: w.kelasId,
+      guruId: w.guruId,
+      ditetapkanOleh: w.ditetapkanOleh,
+      ditetapkanPada: w.ditetapkanPada ? iso(w.ditetapkanPada) : null,
+    }));
   }
 
   async daftarAmbang(periodeId: string): Promise<Ambang[]> {
@@ -323,5 +352,345 @@ export class PrismaStore implements ErapStore {
     const res = await this.db.jadwalPelajaran.deleteMany({ where: { id } });
     if (res.count > 0) await this.naikkanVersi();
     return res.count > 0;
+  }
+
+  async simpanPeriode(p: Periode): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      if (p.aktif) {
+        await tx.periode.updateMany({ where: { id: { not: p.id } }, data: { aktif: false } });
+      }
+      await tx.periode.upsert({
+        where: { id: p.id },
+        create: { ...p },
+        update: { tahunAjaran: p.tahunAjaran, semester: p.semester, aktif: p.aktif, mulai: p.mulai, selesai: p.selesai },
+      });
+      await this.naikkanVersi(tx);
+    });
+  }
+
+  async simpanKelas(k: Omit<Kelas, "id"> & { id?: string }): Promise<Kelas> {
+    return this.db.$transaction(async (tx) => {
+      const row = k.id
+        ? await tx.kelas.update({ where: { id: k.id }, data: { nama: k.nama, tingkat: k.tingkat, program: k.program } })
+        : await tx.kelas.create({ data: { nama: k.nama, tingkat: k.tingkat, program: k.program } });
+      await this.naikkanVersi(tx);
+      return { id: row.id, nama: row.nama, tingkat: row.tingkat, program: row.program };
+    });
+  }
+
+  async pindahSiswaKelas(input: {
+    periodeId: string;
+    siswaId: string;
+    keKelasId: string;
+    alasan: string;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPerpindahanSiswa> {
+    return this.db.$transaction(async (tx) => {
+      const lama = await tx.siswa.findUnique({ where: { id: input.siswaId } });
+      if (!lama) throw new Error("Siswa tidak ditemukan.");
+      await tx.siswa.update({ where: { id: input.siswaId }, data: { kelasId: input.keKelasId } });
+      const id = randomUUID();
+      await tx.riwayatPerpindahanSiswa.create({
+        data: {
+          id,
+          periodeId: input.periodeId,
+          siswaId: input.siswaId,
+          dariKelasId: lama.kelasId,
+          keKelasId: input.keKelasId,
+          alasan: input.alasan,
+          olehSub: input.olehSub,
+          olehNama: input.olehNama,
+          pada: new Date(input.pada),
+        },
+      });
+      await this.naikkanVersi(tx);
+      return {
+        id,
+        periodeId: input.periodeId,
+        siswaId: input.siswaId,
+        dariKelasId: lama.kelasId,
+        keKelasId: input.keKelasId,
+        alasan: input.alasan,
+        olehSub: input.olehSub,
+        olehNama: input.olehNama,
+        pada: input.pada,
+      };
+    });
+  }
+
+  async daftarRiwayatPerpindahan(kelasId?: string): Promise<RiwayatPerpindahanSiswa[]> {
+    const rows = await this.db.riwayatPerpindahanSiswa.findMany({
+      where: kelasId ? { OR: [{ dariKelasId: kelasId }, { keKelasId: kelasId }] } : undefined,
+      orderBy: { pada: "desc" },
+      take: 300,
+    });
+    return rows.map((r) => ({ ...r, pada: iso(r.pada) }));
+  }
+
+  async simpanGuru(g: { id?: string; nip: string | null; username: string | null; nama: string }): Promise<Guru> {
+    return this.db.$transaction(async (tx) => {
+      const row = g.id
+        ? await tx.guru.update({ where: { id: g.id }, data: { nip: g.nip, username: g.username, nama: g.nama } })
+        : await tx.guru.create({ data: { nip: g.nip, username: g.username, nama: g.nama } });
+      await this.naikkanVersi(tx);
+      return { id: row.id, nip: row.nip, username: row.username, nama: row.nama };
+    });
+  }
+
+  async simpanWali(input: {
+    periodeId: string;
+    kelasId: string;
+    guruId: string | null;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan | null> {
+    return this.db.$transaction(async (tx) => {
+      const lama = await tx.wali.findUnique({ where: { periodeId_kelasId: { periodeId: input.periodeId, kelasId: input.kelasId } } });
+      if (input.guruId === null) {
+        if (!lama) return null;
+        await tx.wali.delete({ where: { periodeId_kelasId: { periodeId: input.periodeId, kelasId: input.kelasId } } });
+        const id = randomUUID();
+        const r: RiwayatPenugasan = {
+          id,
+          periodeId: input.periodeId,
+          jenis: "WALI_KELAS",
+          aksi: "HAPUS",
+          kelasId: input.kelasId,
+          mapelId: null,
+          guruLamaId: lama.guruId,
+          guruBaruId: null,
+          catatan: input.catatan ?? null,
+          olehSub: input.olehSub,
+          olehNama: input.olehNama,
+          pada: input.pada,
+        };
+        await tx.riwayatPenugasan.create({ data: { ...r, pada: new Date(input.pada) } });
+        await this.naikkanVersi(tx);
+        return r;
+      }
+      await tx.wali.upsert({
+        where: { periodeId_kelasId: { periodeId: input.periodeId, kelasId: input.kelasId } },
+        create: {
+          periodeId: input.periodeId,
+          kelasId: input.kelasId,
+          guruId: input.guruId,
+          ditetapkanOleh: input.olehNama,
+          ditetapkanPada: new Date(input.pada),
+        },
+        update: {
+          guruId: input.guruId,
+          ditetapkanOleh: input.olehNama,
+          ditetapkanPada: new Date(input.pada),
+        },
+      });
+      const id = randomUUID();
+      const r: RiwayatPenugasan = {
+        id,
+        periodeId: input.periodeId,
+        jenis: "WALI_KELAS",
+        aksi: lama ? "GANTI" : "TETAPKAN",
+        kelasId: input.kelasId,
+        mapelId: null,
+        guruLamaId: lama?.guruId ?? null,
+        guruBaruId: input.guruId,
+        catatan: input.catatan ?? null,
+        olehSub: input.olehSub,
+        olehNama: input.olehNama,
+        pada: input.pada,
+      };
+      await tx.riwayatPenugasan.create({ data: { ...r, pada: new Date(input.pada) } });
+      await this.naikkanVersi(tx);
+      return r;
+    });
+  }
+
+  async simpanPengampu(input: {
+    periodeId: string;
+    mapelId: string;
+    kelasId: string;
+    guruId: string;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan> {
+    return this.db.$transaction(async (tx) => {
+      const lama = await tx.pengampu.findUnique({
+        where: { periodeId_mapelId_kelasId: { periodeId: input.periodeId, mapelId: input.mapelId, kelasId: input.kelasId } },
+      });
+      await tx.pengampu.upsert({
+        where: { periodeId_mapelId_kelasId: { periodeId: input.periodeId, mapelId: input.mapelId, kelasId: input.kelasId } },
+        create: {
+          periodeId: input.periodeId,
+          mapelId: input.mapelId,
+          kelasId: input.kelasId,
+          guruId: input.guruId,
+          ditetapkanOleh: input.olehNama,
+          ditetapkanPada: new Date(input.pada),
+        },
+        update: {
+          guruId: input.guruId,
+          ditetapkanOleh: input.olehNama,
+          ditetapkanPada: new Date(input.pada),
+        },
+      });
+      const id = randomUUID();
+      const r: RiwayatPenugasan = {
+        id,
+        periodeId: input.periodeId,
+        jenis: "PENGAMPU",
+        aksi: lama ? "GANTI" : "TETAPKAN",
+        kelasId: input.kelasId,
+        mapelId: input.mapelId,
+        guruLamaId: lama?.guruId ?? null,
+        guruBaruId: input.guruId,
+        catatan: input.catatan ?? null,
+        olehSub: input.olehSub,
+        olehNama: input.olehNama,
+        pada: input.pada,
+      };
+      await tx.riwayatPenugasan.create({ data: { ...r, pada: new Date(input.pada) } });
+      await this.naikkanVersi(tx);
+      return r;
+    });
+  }
+
+  async hapusPengampu(input: {
+    periodeId: string;
+    mapelId: string;
+    kelasId: string;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan | null> {
+    return this.db.$transaction(async (tx) => {
+      const lama = await tx.pengampu.findUnique({
+        where: { periodeId_mapelId_kelasId: { periodeId: input.periodeId, mapelId: input.mapelId, kelasId: input.kelasId } },
+      });
+      if (!lama) return null;
+      await tx.pengampu.delete({
+        where: { periodeId_mapelId_kelasId: { periodeId: input.periodeId, mapelId: input.mapelId, kelasId: input.kelasId } },
+      });
+      const id = randomUUID();
+      const r: RiwayatPenugasan = {
+        id,
+        periodeId: input.periodeId,
+        jenis: "PENGAMPU",
+        aksi: "HAPUS",
+        kelasId: input.kelasId,
+        mapelId: input.mapelId,
+        guruLamaId: lama.guruId,
+        guruBaruId: null,
+        catatan: input.catatan ?? null,
+        olehSub: input.olehSub,
+        olehNama: input.olehNama,
+        pada: input.pada,
+      };
+      await tx.riwayatPenugasan.create({ data: { ...r, pada: new Date(input.pada) } });
+      await this.naikkanVersi(tx);
+      return r;
+    });
+  }
+
+  async daftarRiwayatPenugasan(periodeId?: string, kelasId?: string): Promise<RiwayatPenugasan[]> {
+    const rows = await this.db.riwayatPenugasan.findMany({
+      where: { ...(periodeId ? { periodeId } : {}), ...(kelasId ? { kelasId } : {}) },
+      orderBy: { pada: "desc" },
+      take: 300,
+    });
+    return rows.map((r) => ({
+      id: r.id,
+      periodeId: r.periodeId,
+      jenis: r.jenis === "WALI_KELAS" ? "WALI_KELAS" : "PENGAMPU",
+      aksi: r.aksi === "GANTI" ? "GANTI" : r.aksi === "HAPUS" ? "HAPUS" : "TETAPKAN",
+      kelasId: r.kelasId,
+      mapelId: r.mapelId,
+      guruLamaId: r.guruLamaId,
+      guruBaruId: r.guruBaruId,
+      catatan: r.catatan,
+      olehSub: r.olehSub,
+      olehNama: r.olehNama,
+      pada: iso(r.pada),
+    }));
+  }
+
+  async sinkronSiswaMassal(items: readonly SinkronSiswaItem[]): Promise<HasilSinkronSiswa> {
+    const seen = new Set<string>();
+    const alasanDitolak: { nis: string; alasan: string }[] = [];
+    let dipetakan = 0;
+    let ditambah = 0;
+    let diperbarui = 0;
+    let duplikat = 0;
+    let kelasBaru = 0;
+
+    await this.db.$transaction(async (tx) => {
+      const existingKelas = await tx.kelas.findMany();
+      const kelasMap = new Map(existingKelas.map((k) => [k.nama.toLowerCase(), k]));
+      const existingSiswa = await tx.siswa.findMany();
+      const siswaMap = new Map(existingSiswa.map((s) => [s.nis.toLowerCase(), s]));
+
+      for (const item of items) {
+        const nis = (item.nis ?? "").trim();
+        const nama = (item.nama ?? "").trim();
+        const namaKelas = (item.namaKelas ?? "").trim().replace(/\s+/g, " ");
+        if (!nis) {
+          alasanDitolak.push({ nis: "-", alasan: "NIS wajib diisi." });
+          continue;
+        }
+        if (!nama) {
+          alasanDitolak.push({ nis, alasan: "Nama siswa wajib diisi." });
+          continue;
+        }
+        if (!namaKelas) {
+          alasanDitolak.push({ nis, alasan: "Nama kelas wajib diisi." });
+          continue;
+        }
+        const key = nis.toLowerCase();
+        if (seen.has(key)) {
+          duplikat++;
+          continue;
+        }
+        seen.add(key);
+
+        let kelas = kelasMap.get(namaKelas.toLowerCase());
+        if (!kelas) {
+          const pecah = pecahNamaKelas(namaKelas);
+          kelas = await tx.kelas.create({ data: { nama: namaKelas, tingkat: pecah.tingkat, program: pecah.program } });
+          kelasMap.set(namaKelas.toLowerCase(), kelas);
+          kelasBaru++;
+        }
+
+        const rawStatus = item.status ?? "AKTIF";
+        const status: "AKTIF" | "PINDAH" | "NONAKTIF" =
+          rawStatus === "AKTIF" ? "AKTIF" : rawStatus === "PINDAH" ? "PINDAH" : "NONAKTIF";
+        const nisn = item.nisn?.trim() || null;
+
+        const lama = siswaMap.get(key);
+        dipetakan++;
+        if (!lama) {
+          const created = await tx.siswa.create({ data: { nis, nisn, nama, kelasId: kelas.id, status } });
+          siswaMap.set(key, created);
+          ditambah++;
+        } else {
+          const nextNisn = nisn ?? lama.nisn;
+          if (lama.nama !== nama || lama.nisn !== nextNisn || lama.kelasId !== kelas.id || lama.status !== status) {
+            const updated = await tx.siswa.update({
+              where: { id: lama.id },
+              data: { nama, nisn: nextNisn, kelasId: kelas.id, status },
+            });
+            siswaMap.set(key, updated);
+            diperbarui++;
+          }
+        }
+      }
+      if (ditambah > 0 || diperbarui > 0 || kelasBaru > 0) await this.naikkanVersi(tx);
+    }, { timeout: 60_000 });
+
+    return { dipetakan, ditambah, diperbarui, duplikat, ditolak: alasanDitolak.length, alasanDitolak, kelasBaru };
   }
 }

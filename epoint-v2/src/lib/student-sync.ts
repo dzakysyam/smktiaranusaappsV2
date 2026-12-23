@@ -13,7 +13,7 @@ export type SyncStudentPayload = {
 };
 
 export type PortalSyncResult = {
-  readonly portal: "presta" | "riasec" | "sentra";
+  readonly portal: "presta" | "riasec" | "sentra" | "eraport";
   readonly status: "SYNCED" | "SKIPPED" | "FAILED";
   readonly count: number;
   readonly error?: string;
@@ -216,8 +216,58 @@ async function syncToSentra(
   return { portal: "sentra", status: "SYNCED", count };
 }
 
+async function syncToEraport(students: readonly SyncStudentPayload[]): Promise<PortalSyncResult> {
+  const baseUrl = process.env.ERAPORT_SYNC_URL?.trim().replace(/\/$/, "");
+  const secret = process.env.ERAPORT_SYNC_SECRET?.trim();
+  if (!baseUrl || !secret) {
+    return {
+      portal: "eraport",
+      status: "SKIPPED",
+      count: 0,
+      error: "Konfigurasi ERAPORT_SYNC_URL belum diatur.",
+    };
+  }
+
+  let count = 0;
+  await withRetry(async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10_000);
+    try {
+      const res = await fetch(`${baseUrl}/api/v1/integrasi/sinkron-siswa`, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          authorization: `Bearer ${secret}`,
+        },
+        body: JSON.stringify({
+          students: students.map((s) => ({
+            nis: s.nis,
+            nisn: s.nisn,
+            nama: s.nama,
+            namaKelas: s.namaKelas,
+            status: s.status,
+          })),
+        }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        const msg = `HTTP ${res.status}`;
+        if (res.status >= 400 && res.status < 500) {
+          throw new Error(`permission denied: ${msg}`);
+        }
+        throw new Error(`eRapor sync gagal (${msg})`);
+      }
+      const data = (await res.json().catch(() => null)) as { dipetakan?: number } | null;
+      count = typeof data?.dipetakan === "number" ? data.dipetakan : students.length;
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+  return { portal: "eraport", status: "SYNCED", count };
+}
+
 /**
- * Sinkronisasi otomatis idempoten data siswa dari E-Point ke PRESTA, RIASEC, dan SENTRA.
+ * Sinkronisasi otomatis idempoten data siswa dari E-Point ke PRESTA, RIASEC, SENTRA, dan eRapor.
  * Kegagalan satu portal tidak membatalkan penyimpanan di E-Point maupun portal lain.
  */
 export async function syncStudentsToPortals(
@@ -230,18 +280,18 @@ export async function syncStudentsToPortals(
   }
 
   const portals: PortalSyncResult[] = [];
-  for (const runner of [
-    () => syncToPresta(students),
-    () => syncToRiasec(students),
-    () => syncToSentra(students, actor.sub),
-  ] as const) {
-    const portalName: PortalSyncResult["portal"] =
-      portals.length === 0 ? "presta" : portals.length === 1 ? "riasec" : "sentra";
+  const tasks: ReadonlyArray<{ portal: PortalSyncResult["portal"]; run: () => Promise<PortalSyncResult> }> = [
+    { portal: "presta", run: () => syncToPresta(students) },
+    { portal: "riasec", run: () => syncToRiasec(students) },
+    { portal: "sentra", run: () => syncToSentra(students, actor.sub) },
+    { portal: "eraport", run: () => syncToEraport(students) },
+  ];
+  for (const task of tasks) {
     try {
-      portals.push(await runner());
+      portals.push(await task.run());
     } catch (err) {
       portals.push({
-        portal: portalName,
+        portal: task.portal,
         status: "FAILED",
         count: 0,
         error: err instanceof Error ? err.message.slice(0, 180) : "Kegagalan sinkronisasi tidak diketahui.",

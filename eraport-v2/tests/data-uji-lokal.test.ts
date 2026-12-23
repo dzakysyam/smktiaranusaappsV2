@@ -48,7 +48,7 @@ describe("Data uji lokal & monitoring Kepala Sekolah", () => {
     assert.equal(ring.hitungan.siswaNonaktif, 2);
     assert.ok(ring.bawahAmbang.jumlahSiswa >= 2);
 
-    const rKlas = await getKlasemen(req("/api/v1/klasemen?kelas=uji-k-xa", { cookie: ks }));
+    const rKlas = await getKlasemen(req("/api/v1/klasemen?cakupan=kelas&nilai=uji-k-xa", { cookie: ks }));
     assert.equal(rKlas.status, 200);
     const klas = (await rKlas.json()) as { daftar: { nama: string; peringkat: number; rataRata: number }[] };
     assert.equal(klas.daftar[0]?.nama, "Siswa Uji 01");

@@ -5,7 +5,24 @@ import type { Notifikasi } from "@/domain/notifikasi";
 import type { FeedbackRapor, RaporKelas } from "@/domain/rapor";
 import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
-import type { ErapStore, Guru, JadwalPelajaran, Kelas, Mapel, Pengampu, Periode, PerubahanNilai, RiwayatNilai, Siswa, Wali } from "./types";
+import { pecahNamaKelas } from "@/lib/impor/eraport-lama";
+import type {
+  ErapStore,
+  Guru,
+  HasilSinkronSiswa,
+  JadwalPelajaran,
+  Kelas,
+  Mapel,
+  Pengampu,
+  Periode,
+  PerubahanNilai,
+  RiwayatNilai,
+  RiwayatPenugasan,
+  RiwayatPerpindahanSiswa,
+  SinkronSiswaItem,
+  Siswa,
+  Wali,
+} from "./types";
 
 export type DataAwal = {
   periode?: Periode[];
@@ -28,6 +45,8 @@ export type DataAwal = {
   riwayatFeedback?: RiwayatFeedback[];
   notifikasi?: Notifikasi[];
   jadwal?: JadwalPelajaran[];
+  riwayatPerpindahan?: RiwayatPerpindahanSiswa[];
+  riwayatPenugasan?: RiwayatPenugasan[];
 };
 
 let urut = 0;
@@ -60,6 +79,8 @@ export class MemoryStore implements ErapStore {
   private notifikasi = new Map<string, Notifikasi>();
   private eventKeys = new Set<string>();
   private jadwal = new Map<string, JadwalPelajaran>();
+  private riwayatPerpindahan: RiwayatPerpindahanSiswa[] = [];
+  private riwayatPenugasan: RiwayatPenugasan[] = [];
 
   constructor(awal: DataAwal = {}) {
     this.periode = [...(awal.periode ?? [])];
@@ -85,6 +106,8 @@ export class MemoryStore implements ErapStore {
       this.eventKeys.add(nf.eventKey);
     }
     for (const j of awal.jadwal ?? []) this.jadwal.set(j.id, j);
+    for (const rp of awal.riwayatPerpindahan ?? []) this.riwayatPerpindahan.push(rp);
+    for (const rpg of awal.riwayatPenugasan ?? []) this.riwayatPenugasan.push(rpg);
   }
 
   async versiData() {
@@ -275,5 +298,288 @@ export class MemoryStore implements ErapStore {
     const ok = this.jadwal.delete(id);
     if (ok) this.tulis();
     return ok;
+  }
+
+  async simpanPeriode(p: Periode) {
+    const idx = this.periode.findIndex((x) => x.id === p.id);
+    if (p.aktif) {
+      this.periode = this.periode.map((x) => ({ ...x, aktif: x.id === p.id }));
+    }
+    if (idx >= 0) this.periode[idx] = { ...p };
+    else this.periode.push({ ...p });
+    this.tulis();
+  }
+
+  async simpanKelas(k: Omit<Kelas, "id"> & { id?: string }): Promise<Kelas> {
+    if (k.id) {
+      const idx = this.kelas.findIndex((x) => x.id === k.id);
+      if (idx < 0) throw new Error("Kelas tidak ditemukan.");
+      const updated: Kelas = { id: k.id, nama: k.nama, tingkat: k.tingkat, program: k.program };
+      this.kelas[idx] = updated;
+      this.tulis();
+      return updated;
+    }
+    const baru: Kelas = { id: idBaru("kls"), nama: k.nama, tingkat: k.tingkat, program: k.program };
+    this.kelas.push(baru);
+    this.tulis();
+    return baru;
+  }
+
+  async pindahSiswaKelas(input: {
+    periodeId: string;
+    siswaId: string;
+    keKelasId: string;
+    alasan: string;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPerpindahanSiswa> {
+    const idx = this.siswa.findIndex((s) => s.id === input.siswaId);
+    if (idx < 0) throw new Error("Siswa tidak ditemukan.");
+    const lama = this.siswa[idx]!;
+    this.siswa[idx] = { ...lama, kelasId: input.keKelasId };
+    const r: RiwayatPerpindahanSiswa = {
+      id: idBaru("pnd"),
+      periodeId: input.periodeId,
+      siswaId: input.siswaId,
+      dariKelasId: lama.kelasId,
+      keKelasId: input.keKelasId,
+      alasan: input.alasan,
+      olehSub: input.olehSub,
+      olehNama: input.olehNama,
+      pada: input.pada,
+    };
+    this.riwayatPerpindahan.push(r);
+    this.tulis();
+    return r;
+  }
+
+  async daftarRiwayatPerpindahan(kelasId?: string): Promise<RiwayatPerpindahanSiswa[]> {
+    const list = kelasId
+      ? this.riwayatPerpindahan.filter((r) => r.dariKelasId === kelasId || r.keKelasId === kelasId)
+      : this.riwayatPerpindahan;
+    return [...list].sort((a, b) => b.pada.localeCompare(a.pada));
+  }
+
+  async simpanGuru(g: { id?: string; nip: string | null; username: string | null; nama: string }): Promise<Guru> {
+    if (g.id) {
+      const idx = this.guru.findIndex((x) => x.id === g.id);
+      if (idx < 0) throw new Error("Guru tidak ditemukan.");
+      const updated: Guru = { id: g.id, nip: g.nip, username: g.username, nama: g.nama };
+      this.guru[idx] = updated;
+      this.tulis();
+      return updated;
+    }
+    const baru: Guru = { id: idBaru("gr"), nip: g.nip, username: g.username, nama: g.nama };
+    this.guru.push(baru);
+    this.tulis();
+    return baru;
+  }
+
+  async simpanWali(input: {
+    periodeId: string;
+    kelasId: string;
+    guruId: string | null;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan | null> {
+    const idx = this.wali.findIndex((w) => w.periodeId === input.periodeId && w.kelasId === input.kelasId);
+    const lama = idx >= 0 ? this.wali[idx]! : null;
+    if (input.guruId === null) {
+      if (!lama) return null;
+      this.wali.splice(idx, 1);
+      const r: RiwayatPenugasan = {
+        id: idBaru("rpg"),
+        periodeId: input.periodeId,
+        jenis: "WALI_KELAS",
+        aksi: "HAPUS",
+        kelasId: input.kelasId,
+        mapelId: null,
+        guruLamaId: lama.guruId,
+        guruBaruId: null,
+        catatan: input.catatan ?? null,
+        olehSub: input.olehSub,
+        olehNama: input.olehNama,
+        pada: input.pada,
+      };
+      this.riwayatPenugasan.push(r);
+      this.tulis();
+      return r;
+    }
+    const baru: Wali = {
+      periodeId: input.periodeId,
+      kelasId: input.kelasId,
+      guruId: input.guruId,
+      ditetapkanOleh: input.olehNama,
+      ditetapkanPada: input.pada,
+    };
+    if (idx >= 0) this.wali[idx] = baru;
+    else this.wali.push(baru);
+    const r: RiwayatPenugasan = {
+      id: idBaru("rpg"),
+      periodeId: input.periodeId,
+      jenis: "WALI_KELAS",
+      aksi: lama ? "GANTI" : "TETAPKAN",
+      kelasId: input.kelasId,
+      mapelId: null,
+      guruLamaId: lama?.guruId ?? null,
+      guruBaruId: input.guruId,
+      catatan: input.catatan ?? null,
+      olehSub: input.olehSub,
+      olehNama: input.olehNama,
+      pada: input.pada,
+    };
+    this.riwayatPenugasan.push(r);
+    this.tulis();
+    return r;
+  }
+
+  async simpanPengampu(input: {
+    periodeId: string;
+    mapelId: string;
+    kelasId: string;
+    guruId: string;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan> {
+    const idx = this.pengampu.findIndex(
+      (p) => p.periodeId === input.periodeId && p.mapelId === input.mapelId && p.kelasId === input.kelasId,
+    );
+    const lama = idx >= 0 ? this.pengampu[idx]! : null;
+    const baru: Pengampu = {
+      periodeId: input.periodeId,
+      mapelId: input.mapelId,
+      kelasId: input.kelasId,
+      guruId: input.guruId,
+      ditetapkanOleh: input.olehNama,
+      ditetapkanPada: input.pada,
+    };
+    if (idx >= 0) this.pengampu[idx] = baru;
+    else this.pengampu.push(baru);
+    const r: RiwayatPenugasan = {
+      id: idBaru("rpg"),
+      periodeId: input.periodeId,
+      jenis: "PENGAMPU",
+      aksi: lama ? "GANTI" : "TETAPKAN",
+      kelasId: input.kelasId,
+      mapelId: input.mapelId,
+      guruLamaId: lama?.guruId ?? null,
+      guruBaruId: input.guruId,
+      catatan: input.catatan ?? null,
+      olehSub: input.olehSub,
+      olehNama: input.olehNama,
+      pada: input.pada,
+    };
+    this.riwayatPenugasan.push(r);
+    this.tulis();
+    return r;
+  }
+
+  async hapusPengampu(input: {
+    periodeId: string;
+    mapelId: string;
+    kelasId: string;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan | null> {
+    const idx = this.pengampu.findIndex(
+      (p) => p.periodeId === input.periodeId && p.mapelId === input.mapelId && p.kelasId === input.kelasId,
+    );
+    if (idx < 0) return null;
+    const lama = this.pengampu[idx]!;
+    this.pengampu.splice(idx, 1);
+    const r: RiwayatPenugasan = {
+      id: idBaru("rpg"),
+      periodeId: input.periodeId,
+      jenis: "PENGAMPU",
+      aksi: "HAPUS",
+      kelasId: input.kelasId,
+      mapelId: input.mapelId,
+      guruLamaId: lama.guruId,
+      guruBaruId: null,
+      catatan: input.catatan ?? null,
+      olehSub: input.olehSub,
+      olehNama: input.olehNama,
+      pada: input.pada,
+    };
+    this.riwayatPenugasan.push(r);
+    this.tulis();
+    return r;
+  }
+
+  async daftarRiwayatPenugasan(periodeId?: string, kelasId?: string): Promise<RiwayatPenugasan[]> {
+    return this.riwayatPenugasan
+      .filter((r) => (!periodeId || r.periodeId === periodeId) && (!kelasId || r.kelasId === kelasId))
+      .sort((a, b) => b.pada.localeCompare(a.pada));
+  }
+
+  async sinkronSiswaMassal(items: readonly SinkronSiswaItem[]): Promise<HasilSinkronSiswa> {
+    const seen = new Set<string>();
+    const alasanDitolak: { nis: string; alasan: string }[] = [];
+    let dipetakan = 0;
+    let ditambah = 0;
+    let diperbarui = 0;
+    let duplikat = 0;
+    let kelasBaru = 0;
+
+    for (const item of items) {
+      const nis = (item.nis ?? "").trim();
+      const nama = (item.nama ?? "").trim();
+      const namaKelas = (item.namaKelas ?? "").trim().replace(/\s+/g, " ");
+      if (!nis) {
+        alasanDitolak.push({ nis: "-", alasan: "NIS wajib diisi." });
+        continue;
+      }
+      if (!nama) {
+        alasanDitolak.push({ nis, alasan: "Nama siswa wajib diisi." });
+        continue;
+      }
+      if (!namaKelas) {
+        alasanDitolak.push({ nis, alasan: "Nama kelas wajib diisi." });
+        continue;
+      }
+      const key = nis.toLowerCase();
+      if (seen.has(key)) {
+        duplikat++;
+        continue;
+      }
+      seen.add(key);
+
+      let kelas = this.kelas.find((k) => k.nama.toLowerCase() === namaKelas.toLowerCase());
+      if (!kelas) {
+        const pecah = pecahNamaKelas(namaKelas);
+        kelas = { id: idBaru("kls"), nama: namaKelas, tingkat: pecah.tingkat, program: pecah.program };
+        this.kelas.push(kelas);
+        kelasBaru++;
+      }
+
+      const rawStatus = item.status ?? "AKTIF";
+      const status: Siswa["status"] =
+        rawStatus === "AKTIF" ? "AKTIF" : rawStatus === "PINDAH" ? "PINDAH" : "NONAKTIF";
+      const nisn = item.nisn?.trim() || null;
+
+      const idx = this.siswa.findIndex((s) => s.nis.toLowerCase() === key);
+      dipetakan++;
+      if (idx < 0) {
+        this.siswa.push({ id: idBaru("sw"), nis, nisn, nama, kelasId: kelas.id, status });
+        ditambah++;
+      } else {
+        const lama = this.siswa[idx]!;
+        const nextNisn = nisn ?? lama.nisn;
+        if (lama.nama !== nama || lama.nisn !== nextNisn || lama.kelasId !== kelas.id || lama.status !== status) {
+          this.siswa[idx] = { ...lama, nama, nisn: nextNisn, kelasId: kelas.id, status };
+          diperbarui++;
+        }
+      }
+    }
+
+    if (ditambah > 0 || diperbarui > 0 || kelasBaru > 0) this.tulis();
+    return { dipetakan, ditambah, diperbarui, duplikat, ditolak: alasanDitolak.length, alasanDitolak, kelasBaru };
   }
 }

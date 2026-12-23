@@ -125,8 +125,8 @@
 
 /* kalimat */
 .glaze-statement-block { padding: clamp(80px, 14vw, 180px) 0 clamp(40px, 8vw, 100px); }
-.glaze-statement-heading { max-width: 1120px; margin: 0 auto; text-align: center; font-size: clamp(30px, 5.2vw, 72px); line-height: 1.12; font-weight: 500; letter-spacing: -0.035em; }
-.glaze-slot { display: inline-block; width: 1.05em; height: 1.05em; margin: 0 0.12em; vertical-align: -0.16em; }
+.glaze-statement-heading { max-width: 1120px; margin: 0 auto; text-align: center; font-size: clamp(30px, 5.2vw, 72px); line-height: 1.12; font-weight: 500; letter-spacing: -0.03em; word-spacing: -0.02em; }
+.glaze-slot { display: inline-block; width: 0.72em; height: 0.72em; margin: 0 0.08em; vertical-align: -0.1em; }
 .glaze-timeline-spacer { height: 6vh; }
 
 /* versi statis: tile langsung tampil di celah kalimat bila tidak ada animasi */
@@ -183,7 +183,7 @@
 @media (max-width: 767px) {
   .glaze-header-nav { display: none; }
   .glaze-brand-logo { padding-right: 6px; }
-  .glaze-hero { min-height: 465px; padding: 80px 16px 24px; }
+  .glaze-hero { min-height: 495px; padding: 98px 16px 24px; }
   .glaze-hero-content { flex-direction: column; align-items: flex-start; gap: 12px; }
   .glaze-hero-right { max-width: none; }
   .glaze-timeline-box { aspect-ratio: auto; height: 300px; }

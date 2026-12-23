@@ -163,16 +163,20 @@ describe("API memeriksa akses di backend", () => {
     assert.equal((await bawah(req("/api/v1/bawah-ambang", { cookie: c }))).status, 403);
     assert.equal((await tl(req("/api/v1/tindak-lanjut", { cookie: c }))).status, 403);
   });
-  it("klasemen siswa tanpa daftar lengkap; ETag menghasilkan 304 bila tidak berubah", async () => {
+  it("klasemen siswa tanpa daftar lengkap dan menolak gabung lintas jurusan; ETag menghasilkan 304 bila tidak berubah", async () => {
     process.env.ERAPORT_CR003_DISETUJUI = "1";
     const { GET } = await import("../src/app/api/v1/klasemen/route");
     const c = sesi("SISWA", { nis: "demo.xa01" });
-    const r = await GET(req("/api/v1/klasemen?cakupan=semua", { cookie: c }));
+    const ditolak = await GET(req("/api/v1/klasemen?cakupan=semua", { cookie: c }));
+    assert.equal(ditolak.status, 400);
+    const r = await GET(req("/api/v1/klasemen?cakupan=program", { cookie: c }));
+    assert.equal(r.status, 200);
     const body = await r.json();
     assert.equal(body.daftar, null);
+    assert.equal(body.podium.length, 0);
     assert.equal(body.rumus.resmi, false);
     const etag = r.headers.get("etag")!;
-    const r2 = await GET(req("/api/v1/klasemen?cakupan=semua", { cookie: c, headers: { "if-none-match": etag } }));
+    const r2 = await GET(req("/api/v1/klasemen?cakupan=program", { cookie: c, headers: { "if-none-match": etag } }));
     assert.equal(r2.status, 304);
   });
   it("perubahan data dari asal asing ditolak (CSRF)", async () => {

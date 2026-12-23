@@ -27,8 +27,62 @@ export type Mapel = {
   readonly wajibTerkonfirmasi: boolean;
   readonly urutan: number;
 };
-export type Pengampu = { readonly periodeId: string; readonly mapelId: string; readonly kelasId: string; readonly guruId: string };
-export type Wali = { readonly periodeId: string; readonly kelasId: string; readonly guruId: string };
+export type Pengampu = {
+  readonly periodeId: string;
+  readonly mapelId: string;
+  readonly kelasId: string;
+  readonly guruId: string;
+  readonly ditetapkanOleh?: string | null;
+  readonly ditetapkanPada?: string | null;
+};
+export type Wali = {
+  readonly periodeId: string;
+  readonly kelasId: string;
+  readonly guruId: string;
+  readonly ditetapkanOleh?: string | null;
+  readonly ditetapkanPada?: string | null;
+};
+export type RiwayatPerpindahanSiswa = {
+  readonly id: string;
+  readonly periodeId: string;
+  readonly siswaId: string;
+  readonly dariKelasId: string;
+  readonly keKelasId: string;
+  readonly alasan: string;
+  readonly olehSub: string;
+  readonly olehNama: string;
+  readonly pada: string;
+};
+export type RiwayatPenugasan = {
+  readonly id: string;
+  readonly periodeId: string;
+  readonly jenis: "WALI_KELAS" | "PENGAMPU";
+  readonly aksi: "TETAPKAN" | "GANTI" | "HAPUS";
+  readonly kelasId: string;
+  readonly mapelId: string | null;
+  readonly guruLamaId: string | null;
+  readonly guruBaruId: string | null;
+  readonly catatan: string | null;
+  readonly olehSub: string;
+  readonly olehNama: string;
+  readonly pada: string;
+};
+export type SinkronSiswaItem = {
+  readonly nis: string;
+  readonly nisn?: string | null;
+  readonly nama: string;
+  readonly namaKelas: string;
+  readonly status?: "AKTIF" | "PINDAH" | "NONAKTIF" | "LULUS" | "KELUAR";
+};
+export type HasilSinkronSiswa = {
+  readonly dipetakan: number;
+  readonly ditambah: number;
+  readonly diperbarui: number;
+  readonly duplikat: number;
+  readonly ditolak: number;
+  readonly alasanDitolak: readonly { nis: string; alasan: string }[];
+  readonly kelasBaru: number;
+};
 export type Siswa = {
   readonly id: string;
   readonly nis: string;
@@ -119,4 +173,48 @@ export interface ErapStore {
   daftarJadwal(periodeId?: string): Promise<JadwalPelajaran[]>;
   simpanJadwal(items: readonly JadwalPelajaran[]): Promise<number>;
   hapusJadwal(id: string): Promise<boolean>;
+
+  simpanPeriode(p: Periode): Promise<void>;
+  simpanKelas(k: Omit<Kelas, "id"> & { id?: string }): Promise<Kelas>;
+  pindahSiswaKelas(input: {
+    periodeId: string;
+    siswaId: string;
+    keKelasId: string;
+    alasan: string;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPerpindahanSiswa>;
+  daftarRiwayatPerpindahan(kelasId?: string): Promise<RiwayatPerpindahanSiswa[]>;
+  simpanGuru(g: { id?: string; nip: string | null; username: string | null; nama: string }): Promise<Guru>;
+  simpanWali(input: {
+    periodeId: string;
+    kelasId: string;
+    guruId: string | null;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan | null>;
+  simpanPengampu(input: {
+    periodeId: string;
+    mapelId: string;
+    kelasId: string;
+    guruId: string;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan>;
+  hapusPengampu(input: {
+    periodeId: string;
+    mapelId: string;
+    kelasId: string;
+    catatan?: string | null;
+    olehSub: string;
+    olehNama: string;
+    pada: string;
+  }): Promise<RiwayatPenugasan | null>;
+  daftarRiwayatPenugasan(periodeId?: string, kelasId?: string): Promise<RiwayatPenugasan[]>;
+  sinkronSiswaMassal(items: readonly SinkronSiswaItem[]): Promise<HasilSinkronSiswa>;
 }

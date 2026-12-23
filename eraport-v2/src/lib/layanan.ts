@@ -52,7 +52,17 @@ import {
   type TindakLanjut,
 } from "@/domain/tindak-lanjut";
 import { bolehUbahCatatan, rapikanAlasan, type StatusCatatanUjian } from "@/domain/ujian";
-import type { ErapStore, Guru, Kelas, Mapel, Pengampu, Periode, Siswa } from "./store/types";
+import type {
+  ErapStore,
+  Guru,
+  HasilSinkronSiswa,
+  Kelas,
+  Mapel,
+  Pengampu,
+  Periode,
+  SinkronSiswaItem,
+  Siswa,
+} from "./store/types";
 
 export class GalatLayanan extends Error {
   constructor(readonly status: 400 | 403 | 404 | 409, pesan: string) {
@@ -531,33 +541,60 @@ export async function ubahTindakLanjut(store: ErapStore, a: Aktor, id: string, p
 
 /* ------------------------------------------------------------------ klasemen */
 
-export type CakupanKlasemen = "kelas" | "tingkat" | "program" | "semua";
+export type CakupanKlasemen = "program" | "kelas";
 
-export async function klasemen(store: ErapStore, a: Aktor, opsi: { cakupan?: CakupanKlasemen; nilai?: string; periodeId?: string }, sekarang = new Date()) {
+export async function klasemen(
+  store: ErapStore,
+  a: Aktor,
+  opsi: { cakupan?: CakupanKlasemen | string; nilai?: string; tingkat?: string; periodeId?: string },
+  sekarang = new Date(),
+) {
   wajibIzin(a, "klasemen:lihat");
   const k = await muatKonteks(store, opsi.periodeId);
   if (!k) return null;
 
-  let cakupan: CakupanKlasemen = opsi.cakupan ?? "kelas";
-  let nilaiCakupan = opsi.nilai ?? "";
   const kelasList = [...k.kelas.values()].sort((x, y) => x.nama.localeCompare(y.nama, "id"));
+  const daftarProgram = [...new Set(kelasList.map((x) => x.program))].sort((x, y) => x.localeCompare(y, "id"));
+
+  let cakupan: CakupanKlasemen = opsi.cakupan === "kelas" ? "kelas" : "program";
+  let nilaiCakupan = (opsi.nilai ?? "").trim();
+  let filterTingkat = (opsi.tingkat ?? "").trim();
+  let waliKelasSiswa: string | null = null;
 
   if (a.peran === "SISWA") {
     const s = a.siswaId ? k.siswa.get(a.siswaId) : undefined;
     if (!s) throw new GalatLayanan(403, "Akun siswa belum tertaut ke data eRapor.");
-    cakupan = "kelas";
-    nilaiCakupan = s.kelasId;
+    const klSiswa = k.kelas.get(s.kelasId);
+    if (!klSiswa) throw new GalatLayanan(403, "Kelas siswa belum terdaftar.");
+    waliKelasSiswa = k.guru.get(k.waliPerKelas.get(s.kelasId) ?? "")?.nama ?? null;
+    if (opsi.cakupan === "kelas") {
+      cakupan = "kelas";
+      nilaiCakupan = s.kelasId;
+    } else {
+      cakupan = "program";
+      nilaiCakupan = klSiswa.program;
+    }
+    filterTingkat = "";
   } else if (a.peran === "GURU") {
-    // Wali kelas: hanya kelas binaannya.
+    // Wali kelas: hanya kelas binaannya (otomatis terpisah per jurusan kelas binaannya).
     cakupan = "kelas";
     if (!a.kelasWali.includes(nilaiCakupan)) nilaiCakupan = a.kelasWali[0] ?? "";
-  } else if (cakupan !== "semua" && !nilaiCakupan) {
-    nilaiCakupan = cakupan === "kelas" ? (kelasList[0]?.id ?? "") : cakupan === "tingkat" ? (kelasList[0]?.tingkat ?? "") : (kelasList[0]?.program ?? "");
+    filterTingkat = "";
+  } else {
+    if (cakupan === "kelas") {
+      if (!k.kelas.has(nilaiCakupan)) nilaiCakupan = kelasList[0]?.id ?? "";
+      filterTingkat = "";
+    } else {
+      if (!daftarProgram.includes(nilaiCakupan)) nilaiCakupan = daftarProgram[0] ?? "";
+    }
   }
 
-  const cocok = (kl: Kelas) =>
-    cakupan === "semua" ? true : cakupan === "kelas" ? kl.id === nilaiCakupan : cakupan === "tingkat" ? kl.tingkat === nilaiCakupan : kl.program === nilaiCakupan;
-  const kelasTerpilih = kelasList.filter(cocok);
+  const kelasTerpilih = kelasList.filter((kl) => {
+    if (cakupan === "kelas") return kl.id === nilaiCakupan;
+    if (kl.program !== nilaiCakupan) return false;
+    if (filterTingkat && kl.tingkat !== filterTingkat) return false;
+    return true;
+  });
   const idsKelas = new Set(kelasTerpilih.map((x) => x.id));
 
   const siswa: SiswaKlasemen[] = [...k.siswa.values()]
@@ -577,7 +614,11 @@ export async function klasemen(store: ErapStore, a: Aktor, opsi: { cakupan?: Cak
   const wajibBelumTerkonfirmasi = [...mapelWajibPerKelas.values()].flat().some((m) => !k.mapel.get(m)?.wajibTerkonfirmasi);
 
   const labelCakupan =
-    cakupan === "semua" ? "Seluruh sekolah" : cakupan === "kelas" ? `Kelas ${k.kelas.get(nilaiCakupan)?.nama ?? "-"}` : cakupan === "tingkat" ? `Tingkat ${nilaiCakupan}` : `Program ${nilaiCakupan}`;
+    cakupan === "kelas"
+      ? `Kelas ${k.kelas.get(nilaiCakupan)?.nama ?? "-"}`
+      : filterTingkat
+        ? `Jurusan ${nilaiCakupan} · Tingkat ${filterTingkat}`
+        : `Jurusan ${nilaiCakupan || "-"}`;
 
   const podium = hasil.peringkat.filter((p) => p.peringkat <= 3).slice(0, 3);
   const dasar = {
@@ -586,6 +627,7 @@ export async function klasemen(store: ErapStore, a: Aktor, opsi: { cakupan?: Cak
     rumus: RUMUS_KLASEMEN,
     cakupan,
     nilaiCakupan,
+    filterTingkat,
     labelCakupan,
     jumlahDiperingkat: hasil.peringkat.length,
     belumLengkap: hasil.belumLengkap.length,
@@ -596,21 +638,34 @@ export async function klasemen(store: ErapStore, a: Aktor, opsi: { cakupan?: Cak
   };
 
   if (a.peran === "SISWA") {
-    // Keputusan 19 Des 2026: siswa melihat podium 3 besar kelasnya + posisi sendiri. Tidak ada daftar lengkap.
+    // Privasi siswa: jangan tampilkan nilai pribadi siswa lain. Hanya tampilkan posisi sendiri & wali kelas.
     const saya = hasil.peringkat.find((p) => p.siswaId === a.siswaId) ?? null;
     const kurang = hasil.belumLengkap.find((b) => b.siswaId === a.siswaId) ?? null;
-    return { ...dasar, pilihan: null, podium, daftar: null, saya, sayaBelumLengkap: kurang ? kurang.kurang : null };
+    return {
+      ...dasar,
+      pilihan: null,
+      podium: [] as readonly BarisKlasemen[],
+      daftar: null,
+      saya,
+      sayaBelumLengkap: kurang ? kurang.kurang : null,
+      waliKelas: waliKelasSiswa,
+    };
   }
+
+  const tingkatDalamProgram =
+    cakupan === "program" && nilaiCakupan
+      ? [...new Set(kelasList.filter((x) => x.program === nilaiCakupan).map((x) => x.tingkat))].sort().map((t) => ({ id: t, label: `Tingkat ${t}` }))
+      : [];
 
   const pilihan =
     a.peran === "GURU"
       ? { kelas: kelasList.filter((x) => a.kelasWali.includes(x.id)).map((x) => ({ id: x.id, label: x.nama })), tingkat: [], program: [] }
       : {
-          kelas: kelasList.map((x) => ({ id: x.id, label: x.nama })),
-          tingkat: [...new Set(kelasList.map((x) => x.tingkat))].map((t) => ({ id: t, label: `Tingkat ${t}` })),
-          program: [...new Set(kelasList.map((x) => x.program))].map((p) => ({ id: p, label: p })),
+          program: daftarProgram.map((p) => ({ id: p, label: p })),
+          kelas: kelasList.map((x) => ({ id: x.id, label: `${x.nama} (${x.program})` })),
+          tingkat: tingkatDalamProgram,
         };
-  return { ...dasar, pilihan, podium, daftar: hasil.peringkat as readonly BarisKlasemen[], saya: null, sayaBelumLengkap: null };
+  return { ...dasar, pilihan, podium, daftar: hasil.peringkat as readonly BarisKlasemen[], saya: null, sayaBelumLengkap: null, waliKelas: null };
 }
 
 /* ------------------------------------------------------------------ kalender */
@@ -698,7 +753,7 @@ function kesiapanKelas(k: Konteks, kelasId: string) {
 export async function daftarRaporKelas(store: ErapStore, a: Aktor) {
   if (!(punyaIzin(a, "rapor:ajukan") || punyaIzin(a, "rapor:tinjau") || a.peran === "ADMIN_IT")) throw new GalatLayanan(403, "Akses ditolak untuk peran Anda.");
   const [k, versi] = await Promise.all([muatKonteks(store), store.versiData()]);
-  if (!k) return { versi, periode: null, kelas: [] };
+  if (!k) return { versi, periode: null, alasanKosong: "PERIODE_BELUM_AKTIF" as const, kelas: [] };
   const feedback = await store.daftarFeedbackRapor(k.periode.id);
   const kelasIds = a.peran === "GURU" ? a.kelasWali : [...k.kelas.keys()];
   const kelas = kelasIds
@@ -711,13 +766,19 @@ export async function daftarRaporKelas(store: ErapStore, a: Aktor) {
         kelasId: kl.id,
         kelas: kl.nama,
         program: kl.program,
+        jumlahSiswaAktif: siswaAktifKelas(k, kl.id).length,
         wali: k.guru.get(k.waliPerKelas.get(kl.id) ?? "")?.nama ?? null,
         status: statusRapor(k, kl.id),
         kesiapan: siap,
         riwayat: feedback.filter((f) => f.kelasId === kl.id),
       };
     });
-  return { versi, periode: { id: k.periode.id, label: labelPeriode(k.periode) }, kelas };
+  return {
+    versi,
+    periode: { id: k.periode.id, label: labelPeriode(k.periode) },
+    alasanKosong: kelas.length === 0 ? ("DATA_KOSONG" as const) : null,
+    kelas,
+  };
 }
 
 export async function aksiRapor(store: ErapStore, a: Aktor, input: { kelasId: string; aksi: AksiRapor; catatan?: unknown }, sekarang = new Date()) {
@@ -821,12 +882,72 @@ export async function aturAmbang(store: ErapStore, a: Aktor, input: { mapelId: s
 
 export async function nilaiSaya(store: ErapStore, a: Aktor) {
   wajibIzin(a, "nilai_saya:lihat");
-  const [siswaList, versi] = await Promise.all([store.daftarSiswa(), store.versiData()]);
+  const [siswaList, versi, periodeAll, mapelAll, kelasAll, guruAll] = await Promise.all([
+    store.daftarSiswa(),
+    store.versiData(),
+    store.daftarPeriode(),
+    store.daftarMapel(),
+    store.daftarKelas(),
+    store.daftarGuru(),
+  ]);
   const siswa = siswaList.find((s) => s.id === a.siswaId);
   if (!siswa) throw new GalatLayanan(403, "Akun siswa belum tertaut ke data eRapor.");
-  const periodeList = (await store.daftarPeriode()).sort((x, y) => x.mulai.localeCompare(y.mulai));
-  const mapel = new Map((await store.daftarMapel()).map((m) => [m.id, m]));
-  const kelas = new Map((await store.daftarKelas()).map((kl) => [kl.id, kl]));
+  const periodeList = periodeAll.slice().sort((x, y) => x.mulai.localeCompare(y.mulai));
+  const mapel = new Map(mapelAll.map((m) => [m.id, m]));
+  const kelas = new Map(kelasAll.map((kl) => [kl.id, kl]));
+  const guru = new Map(guruAll.map((g) => [g.id, g]));
+  const klSiswa = kelas.get(siswa.kelasId) ?? null;
+
+  const pAktif = periodeList.find((p) => p.aktif) ?? periodeList[periodeList.length - 1] ?? null;
+  let waliKelas: string | null = null;
+  let peringkatJurusan: {
+    periodeLabel: string;
+    program: string;
+    peringkat: number | null;
+    jumlahDiperingkat: number;
+    rataRata: number | null;
+    belumLengkap: number | null;
+  } | null = null;
+
+  if (pAktif) {
+    const [waliList, pengampuAktif, nilaiAktif] = await Promise.all([
+      store.daftarWali(pAktif.id),
+      store.daftarPengampu(pAktif.id),
+      store.daftarNilai(pAktif.id),
+    ]);
+    const waliId = waliList.find((w) => w.kelasId === siswa.kelasId)?.guruId ?? null;
+    waliKelas = waliId ? (guru.get(waliId)?.nama ?? null) : null;
+
+    if (klSiswa) {
+      const kelasSejurusan = new Set(kelasAll.filter((kl) => kl.program === klSiswa.program).map((kl) => kl.id));
+      const siswaSejurusan: SiswaKlasemen[] = siswaList
+        .filter((s) => kelasSejurusan.has(s.kelasId))
+        .map((s) => {
+          const kl = kelas.get(s.kelasId)!;
+          return { id: s.id, nama: s.nama, kelasId: s.kelasId, kelasNama: kl.nama, program: kl.program, aktif: s.status === "AKTIF" };
+        });
+      const mapelWajibPerKelas = new Map<string, string[]>();
+      for (const p of pengampuAktif) {
+        if (!kelasSejurusan.has(p.kelasId) || !mapel.get(p.mapelId)?.wajib) continue;
+        const arr = mapelWajibPerKelas.get(p.kelasId) ?? [];
+        arr.push(p.mapelId);
+        mapelWajibPerKelas.set(p.kelasId, arr);
+      }
+      const nilaiMap = new Map(nilaiAktif.map((n) => [kunciNilai(n.siswaId, n.mapelId), n]));
+      const hKlasemen = hitungKlasemen({ siswa: siswaSejurusan, mapelWajibPerKelas, nilai: nilaiMap });
+      const sayaRank = hKlasemen.peringkat.find((p) => p.siswaId === siswa.id) ?? null;
+      const sayaKurang = hKlasemen.belumLengkap.find((b) => b.siswaId === siswa.id) ?? null;
+      peringkatJurusan = {
+        periodeLabel: labelPeriode(pAktif),
+        program: klSiswa.program,
+        peringkat: sayaRank?.peringkat ?? null,
+        jumlahDiperingkat: hKlasemen.peringkat.length,
+        rataRata: sayaRank?.rataRata ?? null,
+        belumLengkap: sayaKurang ? sayaKurang.kurang : null,
+      };
+    }
+  }
+
   const hasil = [];
   for (const p of periodeList) {
     const rapor = (await store.daftarRaporKelas(p.id)).find((r) => r.kelasId === siswa.kelasId);
@@ -854,7 +975,15 @@ export async function nilaiSaya(store: ErapStore, a: Aktor) {
   }
   return {
     versi,
-    siswa: { id: siswa.id, nama: siswa.nama, nis: siswa.nis, kelas: kelas.get(siswa.kelasId)?.nama ?? "-", program: kelas.get(siswa.kelasId)?.program ?? "-" },
+    siswa: {
+      id: siswa.id,
+      nama: siswa.nama,
+      nis: siswa.nis,
+      kelas: klSiswa?.nama ?? "-",
+      program: klSiswa?.program ?? "-",
+      waliKelas,
+    },
+    peringkatJurusan,
     periode: hasil,
   };
 }
@@ -1402,6 +1531,467 @@ export async function dataCetakRaporSiswa(
     baris,
     dicetakPada: sekarang.toISOString(),
   };
+}
+
+/* ------------------------------------------------------------------ ruang kelas */
+
+export async function daftarRuangKelas(
+  store: ErapStore,
+  a: Aktor,
+  filter: { periodeId?: string; q?: string; tingkat?: string; program?: string } = {},
+) {
+  wajibIzin(a, "kelas:lihat");
+  const [semuaPeriode, semuaKelas, semuaSiswa, semuaGuru, versi] = await Promise.all([
+    store.daftarPeriode(),
+    store.daftarKelas(),
+    store.daftarSiswa(),
+    store.daftarGuru(),
+    store.versiData(),
+  ]);
+  const periode = filter.periodeId
+    ? semuaPeriode.find((p) => p.id === filter.periodeId) ?? null
+    : semuaPeriode.find((p) => p.aktif) ?? null;
+
+  const opsiPeriode = semuaPeriode
+    .slice()
+    .sort((x, y) => y.mulai.localeCompare(x.mulai))
+    .map((p) => ({ id: p.id, label: labelPeriode(p), aktif: p.aktif }));
+
+  const opsiTingkat = [...new Set(semuaKelas.map((k) => k.tingkat))].sort();
+  const opsiProgram = [...new Set(semuaKelas.map((k) => k.program))].sort((x, y) => x.localeCompare(y, "id"));
+  const daftarGuru = semuaGuru
+    .slice()
+    .sort((x, y) => x.nama.localeCompare(y.nama, "id"))
+    .map((g) => ({ id: g.id, nama: g.nama, username: g.username, nip: g.nip }));
+
+  if (!periode) {
+    return {
+      versi,
+      periode: null,
+      alasanKosong: "PERIODE_BELUM_AKTIF" as const,
+      bisaKelola: punyaIzin(a, "kelas:kelola"),
+      opsiPeriode,
+      opsiTingkat,
+      opsiProgram,
+      daftarGuru,
+      ringkasan: { totalKelas: semuaKelas.length, totalSiswaAktif: semuaSiswa.filter((s) => s.status === "AKTIF").length, sudahAdaWali: 0, belumAdaWali: semuaKelas.length },
+      kelas: [],
+    };
+  }
+
+  const [waliList, raporList] = await Promise.all([store.daftarWali(periode.id), store.daftarRaporKelas(periode.id)]);
+  const guruMap = new Map(semuaGuru.map((g) => [g.id, g]));
+  const waliMap = new Map(waliList.map((w) => [w.kelasId, w]));
+  const raporMap = new Map(raporList.map((r) => [r.kelasId, r.status]));
+
+  const qLower = (filter.q ?? "").trim().toLowerCase();
+  const tingkatFilter = (filter.tingkat ?? "").trim();
+  const programFilter = (filter.program ?? "").trim();
+
+  const semuaItem = semuaKelas
+    .slice()
+    .sort((x, y) => x.nama.localeCompare(y.nama, "id"))
+    .map((kl) => {
+      const siswaKelas = semuaSiswa.filter((s) => s.kelasId === kl.id);
+      const jumlahSiswaAktif = siswaKelas.filter((s) => s.status === "AKTIF").length;
+      const w = waliMap.get(kl.id);
+      const g = w ? guruMap.get(w.guruId) : null;
+      return {
+        id: kl.id,
+        nama: kl.nama,
+        tingkat: kl.tingkat,
+        program: kl.program,
+        periodeId: periode.id,
+        periodeLabel: labelPeriode(periode),
+        jumlahSiswaAktif,
+        jumlahSiswaTotal: siswaKelas.length,
+        wali: g
+          ? {
+              guruId: g.id,
+              nama: g.nama,
+              username: g.username,
+              nip: g.nip,
+              ditetapkanOleh: w?.ditetapkanOleh ?? null,
+              ditetapkanPada: w?.ditetapkanPada ?? null,
+            }
+          : null,
+        statusRapor: raporMap.get(kl.id) ?? ("DRAF" as StatusRapor),
+      };
+    });
+
+  const terfilter = semuaItem.filter((kl) => {
+    if (tingkatFilter && kl.tingkat !== tingkatFilter) return false;
+    if (programFilter && kl.program !== programFilter) return false;
+    if (qLower) {
+      const cocokNama = kl.nama.toLowerCase().includes(qLower);
+      const cocokProg = kl.program.toLowerCase().includes(qLower);
+      const cocokWali = kl.wali?.nama.toLowerCase().includes(qLower) ?? false;
+      if (!cocokNama && !cocokProg && !cocokWali) return false;
+    }
+    return true;
+  });
+
+  const sudahAdaWali = semuaItem.filter((x) => x.wali !== null).length;
+
+  return {
+    versi,
+    periode: { id: periode.id, label: labelPeriode(periode), aktif: periode.aktif },
+    alasanKosong: semuaItem.length === 0 ? ("DATA_KOSONG" as const) : null,
+    bisaKelola: punyaIzin(a, "kelas:kelola"),
+    opsiPeriode,
+    opsiTingkat,
+    opsiProgram,
+    daftarGuru,
+    ringkasan: {
+      totalKelas: semuaItem.length,
+      totalSiswaAktif: semuaSiswa.filter((s) => s.status === "AKTIF").length,
+      sudahAdaWali,
+      belumAdaWali: semuaItem.length - sudahAdaWali,
+    },
+    kelas: terfilter,
+  };
+}
+
+export async function detailRuangKelas(store: ErapStore, a: Aktor, kelasId: string, periodeId?: string) {
+  wajibIzin(a, "kelas:lihat");
+  const [semuaPeriode, semuaKelas, semuaSiswa, semuaGuru, semuaMapel, riwayatPindah] = await Promise.all([
+    store.daftarPeriode(),
+    store.daftarKelas(),
+    store.daftarSiswa(),
+    store.daftarGuru(),
+    store.daftarMapel(),
+    store.daftarRiwayatPerpindahan(kelasId),
+  ]);
+  const kl = semuaKelas.find((k) => k.id === kelasId);
+  if (!kl) throw new GalatLayanan(404, "Kelas tidak ditemukan.");
+  const periode = periodeId
+    ? semuaPeriode.find((p) => p.id === periodeId) ?? null
+    : semuaPeriode.find((p) => p.aktif) ?? null;
+
+  const guruMap = new Map(semuaGuru.map((g) => [g.id, g]));
+  const kelasMap = new Map(semuaKelas.map((k) => [k.id, k]));
+  const mapelMap = new Map(semuaMapel.map((m) => [m.id, m]));
+  const siswaMap = new Map(semuaSiswa.map((s) => [s.id, s]));
+
+  const [waliList, pengampuList, riwayatPenugasan] = periode
+    ? await Promise.all([
+        store.daftarWali(periode.id),
+        store.daftarPengampu(periode.id),
+        store.daftarRiwayatPenugasan(periode.id, kelasId),
+      ])
+    : [[], [], []];
+
+  const waliRow = waliList.find((w) => w.kelasId === kelasId);
+  const waliGuru = waliRow ? guruMap.get(waliRow.guruId) : null;
+
+  const siswaKelas = semuaSiswa
+    .filter((s) => s.kelasId === kelasId)
+    .sort((x, y) => x.nama.localeCompare(y.nama, "id"));
+
+  return {
+    periode: periode ? { id: periode.id, label: labelPeriode(periode) } : null,
+    bisaKelola: punyaIzin(a, "kelas:kelola"),
+    kelas: {
+      ...kl,
+      wali: waliGuru
+        ? {
+            guruId: waliGuru.id,
+            nama: waliGuru.nama,
+            username: waliGuru.username,
+            nip: waliGuru.nip,
+            ditetapkanOleh: waliRow?.ditetapkanOleh ?? null,
+            ditetapkanPada: waliRow?.ditetapkanPada ?? null,
+          }
+        : null,
+    },
+    siswa: siswaKelas,
+    pengampu: pengampuList
+      .filter((p) => p.kelasId === kelasId)
+      .map((p) => ({
+        mapelId: p.mapelId,
+        mapelNama: mapelMap.get(p.mapelId)?.nama ?? "-",
+        guruId: p.guruId,
+        guruNama: guruMap.get(p.guruId)?.nama ?? "-",
+        ditetapkanOleh: p.ditetapkanOleh ?? null,
+        ditetapkanPada: p.ditetapkanPada ?? null,
+      })),
+    kelasLain: semuaKelas
+      .filter((x) => x.id !== kelasId)
+      .sort((x, y) => x.nama.localeCompare(y.nama, "id"))
+      .map((x) => ({ id: x.id, nama: x.nama, program: x.program })),
+    daftarGuru: semuaGuru
+      .slice()
+      .sort((x, y) => x.nama.localeCompare(y.nama, "id"))
+      .map((g) => ({ id: g.id, nama: g.nama, username: g.username, nip: g.nip })),
+    riwayatPerpindahan: riwayatPindah.slice(0, 50).map((r) => ({
+      ...r,
+      siswaNama: siswaMap.get(r.siswaId)?.nama ?? "-",
+      siswaNis: siswaMap.get(r.siswaId)?.nis ?? "-",
+      dariKelasNama: kelasMap.get(r.dariKelasId)?.nama ?? "-",
+      keKelasNama: kelasMap.get(r.keKelasId)?.nama ?? "-",
+    })),
+    riwayatPenugasan: riwayatPenugasan.slice(0, 50).map((r) => ({
+      ...r,
+      kelasNama: kelasMap.get(r.kelasId)?.nama ?? "-",
+      mapelNama: r.mapelId ? (mapelMap.get(r.mapelId)?.nama ?? "-") : null,
+      guruLamaNama: r.guruLamaId ? (guruMap.get(r.guruLamaId)?.nama ?? "-") : null,
+      guruBaruNama: r.guruBaruId ? (guruMap.get(r.guruBaruId)?.nama ?? "-") : null,
+    })),
+  };
+}
+
+export async function simpanRuangKelas(
+  store: ErapStore,
+  a: Aktor,
+  input: { id?: string; nama: unknown; tingkat: unknown; program: unknown },
+): Promise<Kelas> {
+  wajibIzin(a, "kelas:kelola");
+  const nama = rapikanTeks(input.nama, 60);
+  const tingkat = rapikanTeks(input.tingkat, 20).toUpperCase();
+  const program = rapikanTeks(input.program, 60);
+  if (!nama) throw new GalatLayanan(400, "Nama kelas wajib diisi.");
+  if (!tingkat) throw new GalatLayanan(400, "Tingkat kelas wajib diisi (mis. X, XI, XII).");
+  if (!program) throw new GalatLayanan(400, "Jurusan / program keahlian wajib diisi.");
+  const semua = await store.daftarKelas();
+  const duplikat = semua.find((k) => k.nama.toLowerCase() === nama.toLowerCase() && k.id !== input.id);
+  if (duplikat) throw new GalatLayanan(409, `Kelas "${nama}" sudah terdaftar.`);
+  if (input.id && !semua.some((k) => k.id === input.id)) throw new GalatLayanan(404, "Kelas tidak ditemukan.");
+  return store.simpanKelas({ id: input.id, nama, tingkat, program });
+}
+
+export async function pindahkanSiswa(
+  store: ErapStore,
+  a: Aktor,
+  input: { siswaId: unknown; keKelasId: unknown; alasan: unknown; periodeId?: string },
+  sekarang = new Date(),
+) {
+  wajibIzin(a, "kelas:kelola");
+  const siswaId = rapikanTeks(input.siswaId, 80);
+  const keKelasId = rapikanTeks(input.keKelasId, 80);
+  const alasan = rapikanTeks(input.alasan, 300);
+  if (!siswaId || !keKelasId) throw new GalatLayanan(400, "Siswa dan kelas tujuan wajib dipilih.");
+  if (!alasan) throw new GalatLayanan(400, "Alasan perpindahan kelas wajib diisi agar histori tercatat.");
+  const [semuaPeriode, semuaKelas, semuaSiswa] = await Promise.all([
+    store.daftarPeriode(),
+    store.daftarKelas(),
+    store.daftarSiswa(),
+  ]);
+  const periode = input.periodeId
+    ? semuaPeriode.find((p) => p.id === input.periodeId)
+    : semuaPeriode.find((p) => p.aktif);
+  if (!periode) throw new GalatLayanan(409, "Periode aktif belum ditetapkan.");
+  const siswa = semuaSiswa.find((s) => s.id === siswaId);
+  if (!siswa) throw new GalatLayanan(404, "Siswa tidak ditemukan.");
+  if (!semuaKelas.some((k) => k.id === keKelasId)) throw new GalatLayanan(404, "Kelas tujuan tidak ditemukan.");
+  if (siswa.kelasId === keKelasId) throw new GalatLayanan(400, "Siswa sudah berada di kelas tujuan tersebut.");
+
+  return store.pindahSiswaKelas({
+    periodeId: periode.id,
+    siswaId,
+    keKelasId,
+    alasan,
+    olehSub: a.sub,
+    olehNama: a.nama,
+    pada: sekarang.toISOString(),
+  });
+}
+
+/* ------------------------------------------------------------------ penugasan guru & wali kelas */
+
+export async function daftarPenugasan(store: ErapStore, a: Aktor, periodeId?: string) {
+  wajibIzin(a, "penugasan:kelola");
+  const [semuaPeriode, semuaGuru, semuaKelas, semuaMapel, versi] = await Promise.all([
+    store.daftarPeriode(),
+    store.daftarGuru(),
+    store.daftarKelas(),
+    store.daftarMapel(),
+    store.versiData(),
+  ]);
+  const periode = periodeId
+    ? semuaPeriode.find((p) => p.id === periodeId) ?? null
+    : semuaPeriode.find((p) => p.aktif) ?? null;
+
+  const opsiPeriode = semuaPeriode
+    .slice()
+    .sort((x, y) => y.mulai.localeCompare(x.mulai))
+    .map((p) => ({ id: p.id, label: labelPeriode(p), aktif: p.aktif }));
+
+  if (!periode) {
+    return {
+      versi,
+      periode: null,
+      alasanKosong: "PERIODE_BELUM_AKTIF" as const,
+      opsiPeriode,
+      guru: semuaGuru.map((g) => ({ ...g, jumlahKelasWali: 0, jumlahMapelDiampu: 0 })),
+      kelas: semuaKelas,
+      mapel: semuaMapel,
+      wali: [],
+      pengampu: [],
+      riwayat: [],
+    };
+  }
+
+  const [waliList, pengampuList, riwayatList] = await Promise.all([
+    store.daftarWali(periode.id),
+    store.daftarPengampu(periode.id),
+    store.daftarRiwayatPenugasan(periode.id),
+  ]);
+  const guruMap = new Map(semuaGuru.map((g) => [g.id, g]));
+  const kelasMap = new Map(semuaKelas.map((k) => [k.id, k]));
+  const mapelMap = new Map(semuaMapel.map((m) => [m.id, m]));
+
+  return {
+    versi,
+    periode: { id: periode.id, label: labelPeriode(periode), aktif: periode.aktif },
+    alasanKosong: null,
+    opsiPeriode,
+    guru: semuaGuru
+      .slice()
+      .sort((x, y) => x.nama.localeCompare(y.nama, "id"))
+      .map((g) => ({
+        ...g,
+        jumlahKelasWali: waliList.filter((w) => w.guruId === g.id).length,
+        jumlahMapelDiampu: pengampuList.filter((p) => p.guruId === g.id).length,
+      })),
+    kelas: semuaKelas.slice().sort((x, y) => x.nama.localeCompare(y.nama, "id")),
+    mapel: semuaMapel,
+    wali: waliList.map((w) => ({
+      ...w,
+      kelasNama: kelasMap.get(w.kelasId)?.nama ?? "-",
+      guruNama: guruMap.get(w.guruId)?.nama ?? "-",
+      guruUsername: guruMap.get(w.guruId)?.username ?? null,
+    })),
+    pengampu: pengampuList.map((p) => ({
+      ...p,
+      kelasNama: kelasMap.get(p.kelasId)?.nama ?? "-",
+      mapelNama: mapelMap.get(p.mapelId)?.nama ?? "-",
+      guruNama: guruMap.get(p.guruId)?.nama ?? "-",
+      guruUsername: guruMap.get(p.guruId)?.username ?? null,
+    })),
+    riwayat: riwayatList.slice(0, 60).map((r) => ({
+      ...r,
+      kelasNama: kelasMap.get(r.kelasId)?.nama ?? "-",
+      mapelNama: r.mapelId ? (mapelMap.get(r.mapelId)?.nama ?? "-") : null,
+      guruLamaNama: r.guruLamaId ? (guruMap.get(r.guruLamaId)?.nama ?? "-") : null,
+      guruBaruNama: r.guruBaruId ? (guruMap.get(r.guruBaruId)?.nama ?? "-") : null,
+    })),
+  };
+}
+
+export async function kelolaGuru(
+  store: ErapStore,
+  a: Aktor,
+  input: { id?: string; username?: unknown; nip?: unknown; nama: unknown },
+): Promise<Guru> {
+  wajibIzin(a, "penugasan:kelola");
+  const nama = rapikanTeks(input.nama, 120);
+  const username = rapikanTeks(input.username, 80).toLowerCase() || null;
+  const nip = rapikanTeks(input.nip, 40) || null;
+  if (!nama) throw new GalatLayanan(400, "Nama guru wajib diisi.");
+  if (!username && !nip) throw new GalatLayanan(400, "Username SSO Humanis atau NIP wajib diisi agar tertaut tanpa duplikat.");
+  const semua = await store.daftarGuru();
+  if (username && semua.some((g) => g.username?.toLowerCase() === username && g.id !== input.id)) {
+    throw new GalatLayanan(409, `Username SSO "${username}" sudah tertaut ke guru lain.`);
+  }
+  if (nip && semua.some((g) => g.nip?.toLowerCase() === nip.toLowerCase() && g.id !== input.id)) {
+    throw new GalatLayanan(409, `NIP "${nip}" sudah tertaut ke guru lain.`);
+  }
+  if (input.id && !semua.some((g) => g.id === input.id)) throw new GalatLayanan(404, "Data guru tidak ditemukan.");
+  return store.simpanGuru({ id: input.id, username, nip, nama });
+}
+
+export async function tetapkanWaliKelas(
+  store: ErapStore,
+  a: Aktor,
+  input: { periodeId?: string; kelasId: unknown; guruId?: unknown; catatan?: unknown },
+  sekarang = new Date(),
+) {
+  wajibIzin(a, "penugasan:kelola");
+  const kelasId = rapikanTeks(input.kelasId, 80);
+  const guruId = input.guruId ? rapikanTeks(input.guruId, 80) : null;
+  const catatan = rapikanTeks(input.catatan, 300) || null;
+  if (!kelasId) throw new GalatLayanan(400, "Kelas wajib dipilih.");
+  const [semuaPeriode, semuaKelas, semuaGuru] = await Promise.all([
+    store.daftarPeriode(),
+    store.daftarKelas(),
+    store.daftarGuru(),
+  ]);
+  const periode = input.periodeId
+    ? semuaPeriode.find((p) => p.id === input.periodeId)
+    : semuaPeriode.find((p) => p.aktif);
+  if (!periode) throw new GalatLayanan(409, "Periode belum ditetapkan.");
+  if (!semuaKelas.some((k) => k.id === kelasId)) throw new GalatLayanan(404, "Kelas tidak ditemukan.");
+  if (guruId && !semuaGuru.some((g) => g.id === guruId)) throw new GalatLayanan(404, "Guru tidak ditemukan.");
+
+  const riwayat = await store.simpanWali({
+    periodeId: periode.id,
+    kelasId,
+    guruId,
+    catatan,
+    olehSub: a.sub,
+    olehNama: a.nama,
+    pada: sekarang.toISOString(),
+  });
+  return { periodeId: periode.id, kelasId, guruId, riwayat };
+}
+
+export async function kelolaPengampu(
+  store: ErapStore,
+  a: Aktor,
+  input: { aksi: "tetapkan" | "hapus"; periodeId?: string; mapelId: unknown; kelasId: unknown; guruId?: unknown; catatan?: unknown },
+  sekarang = new Date(),
+) {
+  wajibIzin(a, "penugasan:kelola");
+  const mapelId = rapikanTeks(input.mapelId, 80);
+  const kelasId = rapikanTeks(input.kelasId, 80);
+  const guruId = rapikanTeks(input.guruId, 80);
+  const catatan = rapikanTeks(input.catatan, 300) || null;
+  if (!mapelId || !kelasId) throw new GalatLayanan(400, "Mapel dan kelas wajib dipilih.");
+  const [semuaPeriode, semuaKelas, semuaMapel, semuaGuru] = await Promise.all([
+    store.daftarPeriode(),
+    store.daftarKelas(),
+    store.daftarMapel(),
+    store.daftarGuru(),
+  ]);
+  const periode = input.periodeId
+    ? semuaPeriode.find((p) => p.id === input.periodeId)
+    : semuaPeriode.find((p) => p.aktif);
+  if (!periode) throw new GalatLayanan(409, "Periode belum ditetapkan.");
+  if (!semuaKelas.some((k) => k.id === kelasId)) throw new GalatLayanan(404, "Kelas tidak ditemukan.");
+  if (!semuaMapel.some((m) => m.id === mapelId)) throw new GalatLayanan(404, "Mata pelajaran tidak ditemukan.");
+
+  if (input.aksi === "hapus") {
+    const riwayat = await store.hapusPengampu({
+      periodeId: periode.id,
+      mapelId,
+      kelasId,
+      catatan,
+      olehSub: a.sub,
+      olehNama: a.nama,
+      pada: sekarang.toISOString(),
+    });
+    return { periodeId: periode.id, mapelId, kelasId, riwayat };
+  }
+
+  if (!guruId || !semuaGuru.some((g) => g.id === guruId)) throw new GalatLayanan(404, "Guru pengampu tidak ditemukan.");
+  const riwayat = await store.simpanPengampu({
+    periodeId: periode.id,
+    mapelId,
+    kelasId,
+    guruId,
+    catatan,
+    olehSub: a.sub,
+    olehNama: a.nama,
+    pada: sekarang.toISOString(),
+  });
+  return { periodeId: periode.id, mapelId, kelasId, guruId, riwayat };
+}
+
+export async function sinkronSiswaDariMaster(
+  store: ErapStore,
+  items: readonly SinkronSiswaItem[],
+): Promise<HasilSinkronSiswa> {
+  return store.sinkronSiswaMassal(items);
 }
 
 export { KATEGORI_FEEDBACK, STATUS_FEEDBACK };

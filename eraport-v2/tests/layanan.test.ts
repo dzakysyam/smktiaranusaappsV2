@@ -113,12 +113,17 @@ describe("tindak lanjut", () => {
 });
 
 describe("klasemen", () => {
-  it("staf melihat daftar lengkap dengan label belum resmi", async () => {
-    const r = (await klasemen(store, await staf("KEPALA_SEKOLAH"), { cakupan: "tingkat", nilai: "X" }))!;
-    assert.equal(r.rumus.resmi, false);
-    assert.ok(r.daftar && r.daftar.length > 0);
-    assert.ok(r.belumLengkap > 0, "siswa tanpa nilai lengkap tidak diperingkat");
-    assert.ok(r.tidakAktif >= 1);
+  it("staf melihat daftar lengkap terpisah per jurusan dengan label belum resmi", async () => {
+    const p1 = (await klasemen(store, await staf("KEPALA_SEKOLAH"), { cakupan: "program", nilai: "Program Demo 1", tingkat: "X" }))!;
+    assert.equal(p1.rumus.resmi, false);
+    assert.equal(p1.cakupan, "program");
+    assert.ok(p1.daftar && p1.daftar.length > 0);
+    assert.ok(p1.daftar.every((d) => d.program === "Program Demo 1"), "tidak boleh menggabungkan lintas jurusan");
+    assert.ok(p1.belumLengkap > 0, "siswa tanpa nilai lengkap tidak diperingkat");
+
+    const p2 = (await klasemen(store, await staf("KEPALA_SEKOLAH"), { cakupan: "program", nilai: "Program Demo 2", tingkat: "X" }))!;
+    assert.equal(p2.cakupan, "program");
+    assert.ok(p2.tidakAktif >= 1, "siswa pindah di Program Demo 2 dihitung terpisah");
   });
   it("nilai sama mendapat peringkat sama", async () => {
     const r = (await klasemen(store, await staf("ADMIN_IT"), { cakupan: "kelas", nilai: "k-xa" }))!;
@@ -126,14 +131,14 @@ describe("klasemen", () => {
     const b = r.daftar!.find((x) => x.siswaId === "s-k-xa-05")!;
     assert.equal(a.peringkat, b.peringkat);
   });
-  it("siswa hanya melihat podium kelasnya + posisi sendiri", async () => {
+  it("siswa hanya melihat posisi sendiri di jurusannya tanpa nilai siswa lain", async () => {
     const s = await siswa("demo.xa01");
-    const r = (await klasemen(store, s, { cakupan: "semua" }))!;
-    assert.equal(r.cakupan, "kelas");
-    assert.equal(r.nilaiCakupan, "k-xa");
+    const r = (await klasemen(store, s, { cakupan: "program" }))!;
+    assert.equal(r.cakupan, "program");
     assert.equal(r.daftar, null);
-    assert.ok(r.podium.length <= 3);
+    assert.equal(r.podium.length, 0, "nilai pribadi siswa lain tidak boleh ditampilkan");
     assert.ok(r.saya === null || r.saya.siswaId === "s-k-xa-01");
+    assert.equal(r.waliKelas, "Guru Demo Satu");
   });
   it("wali hanya kelas binaan, guru biasa ditolak", async () => {
     const w = (await klasemen(store, await guru("demo.guru3"), { cakupan: "kelas", nilai: "k-xa" }))!;

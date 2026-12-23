@@ -37,8 +37,8 @@ export function verifySignedPayload<T>(token: string | undefined): T | null {
   const [data, sig, lebih] = token.split(".");
   if (!data || !sig || lebih !== undefined) return null;
   try {
-    const expected = createHmac("sha256", rahasia()).update(data).digest();
-    const actual = Buffer.from(sig, "base64url");
+    const expected = Buffer.from(createHmac("sha256", rahasia()).update(data).digest("base64url"), "utf8");
+    const actual = Buffer.from(sig, "utf8");
     if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) return null;
     return JSON.parse(Buffer.from(data, "base64url").toString("utf8")) as T;
   } catch {

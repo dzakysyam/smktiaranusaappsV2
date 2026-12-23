@@ -12,16 +12,44 @@
  * Aman diulang: semua baris di-upsert lewat legacy_id / NIS / nama kelas. Nilai yang sudah FINAL di
  * eRapor v2 tidak ditimpa oleh impor ulang.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { PrismaClient } from "@prisma/client";
-import { rencanakanImporEraport } from "../src/lib/impor/eraport-lama";
+import { rencanakanDryRunMigrasi, rencanakanImporEraport } from "../src/lib/impor/eraport-lama";
+
+function nilaiArg(args: string[], flag: string): string | null {
+  const idx = args.indexOf(flag);
+  return idx >= 0 && args[idx + 1] ? args[idx + 1]! : null;
+}
 
 async function main() {
-  const berkas = process.argv.slice(2).find((a) => !a.startsWith("--"));
-  const uji = process.argv.includes("--uji");
-  const aktifkan = process.argv.includes("--aktifkan");
-  if (!berkas) throw new Error("Pakai: npm run impor:eraport-lama -- <berkas.sql> [--uji] [--aktifkan]");
-  const r = rencanakanImporEraport(readFileSync(berkas, "utf8"));
+  const args = process.argv.slice(2);
+  const backupPath = nilaiArg(args, "--backup");
+  const berkas = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--backup");
+  const uji = args.includes("--uji") || args.includes("--dry-run");
+  const aktifkan = args.includes("--aktifkan");
+  if (!berkas) throw new Error("Pakai: npm run impor:eraport-lama -- <berkas.sql> [--uji|--dry-run] [--backup <file.json>] [--aktifkan]");
+  const sql = readFileSync(berkas, "utf8");
+  const r = rencanakanImporEraport(sql);
+  if (uji) {
+    let laporan;
+    if (process.env.DATABASE_URL) {
+      const db = new PrismaClient();
+      const [gList, kList, pList, wList] = await Promise.all([db.guru.findMany(), db.kelas.findMany(), db.periode.findMany(), db.wali.findMany()]);
+      const kelasById = new Map(kList.map((k) => [k.id, k.nama]));
+      laporan = rencanakanDryRunMigrasi(sql, {
+        ssoGuruUsernames: gList.map((g) => g.username).filter((x): x is string => Boolean(x)),
+        existingGuru: gList,
+        existingKelasNama: kList.map((k) => k.nama),
+        existingPeriodeIds: pList.map((p) => p.id),
+        existingWaliKeys: wList.map((w) => `${w.periodeId}::${(kelasById.get(w.kelasId) ?? "").toLowerCase()}`),
+      });
+      await db.$disconnect();
+    } else {
+      laporan = rencanakanDryRunMigrasi(sql, { ssoGuruUsernames: [], existingGuru: [], existingKelasNama: [], existingPeriodeIds: [], existingWaliKeys: [] });
+    }
+    console.log(JSON.stringify({ mode: "dry-run (tidak menulis)", ...laporan }, null, 2));
+    return;
+  }
   const ringkas = {
     periode: r.periode ? `${r.periode.tahunAjaran} ${r.periode.semester}` : null,
     kelas: r.kelas.length,
@@ -33,10 +61,6 @@ async function main() {
     nilai: r.nilai.length,
     peringatan: r.peringatan,
   };
-  if (uji) {
-    console.log(JSON.stringify({ mode: "uji (tidak menulis)", ...ringkas }, null, 2));
-    return;
-  }
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL wajib diisi.");
   if (!r.periode) throw new Error("Periode tidak terbaca dari dump; impor dihentikan.");
 
@@ -47,6 +71,19 @@ async function main() {
   }
 
   const db = new PrismaClient();
+  if (backupPath) {
+    const snap = {
+      dibuatPada: new Date().toISOString(),
+      periode: await db.periode.findMany(),
+      kelas: await db.kelas.findMany(),
+      guru: await db.guru.findMany(),
+      wali: await db.wali.findMany(),
+      pengampu: await db.pengampu.findMany(),
+      siswa: await db.siswa.findMany(),
+      nilai: await db.nilai.findMany(),
+    };
+    writeFileSync(backupPath, JSON.stringify(snap, null, 2), "utf8");
+  }
   const p = r.periode;
   await db.periode.upsert({
     where: { id: p.id },

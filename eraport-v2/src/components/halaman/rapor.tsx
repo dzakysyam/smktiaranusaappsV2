@@ -46,7 +46,7 @@ function KartuKelas({ k, wali, kepsek, onSelesai }: { k: Kelas; wali: boolean; k
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-base font-semibold">{k.kelas}</h2>
-          <p className="text-xs text-muted-foreground">{k.program} · Wali kelas: {k.wali ?? "belum ditetapkan"}</p>
+          <p className="text-xs text-muted-foreground">{k.program} · {k.jumlahSiswaAktif} siswa aktif · Wali kelas: {k.wali ?? "belum ditetapkan"}</p>
         </div>
         <Badge nada={NADA[k.status]}>{LABEL_STATUS_RAPOR[k.status]}</Badge>
       </div>
@@ -129,7 +129,19 @@ export function HalamanRapor() {
         }
       />
       <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
-      {urut.length === 0 ? <Kosong judul="Belum ada kelas untuk ditampilkan" /> : (
+      {urut.length === 0 ? (
+        <Kosong
+          judul={
+            data.alasanKosong === "PERIODE_BELUM_AKTIF"
+              ? "Periode aktif belum ditetapkan"
+              : "Belum ada kelas terdaftar pada periode ini"
+          }
+        >
+          {data.alasanKosong === "PERIODE_BELUM_AKTIF"
+            ? "Tetapkan periode akademik aktif terlebih dahulu untuk memantau kesiapan rapor kelas."
+            : "Tambahkan kelas dan sinkronkan data siswa melalui menu Ruang Kelas."}
+        </Kosong>
+      ) : (
         <ul className="grid gap-4 grid-cols-1 xl:grid-cols-2">
           {urut.map((k) => <KartuKelas key={k.kelasId} k={k} wali={wali} kepsek={kepsek} onSelesai={() => void muatUlang(false)} />)}
         </ul>

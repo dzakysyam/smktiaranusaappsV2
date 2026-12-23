@@ -225,16 +225,27 @@ export function HalamanSaya() {
           </div>
         </div>
         <div className="rounded-2xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Program keahlian</p>
-          <p className="font-semibold">{data.siswa.program}</p>
-          <p className="text-sm text-muted-foreground">Kelas {data.siswa.kelas}</p>
+          <p className="text-xs text-muted-foreground">Kelas &amp; wali kelas</p>
+          <p className="font-semibold">{data.siswa.kelas} · {data.siswa.program}</p>
+          <p className="text-sm text-muted-foreground">Wali kelas: {data.siswa.waliKelas ?? "Belum ditetapkan"}</p>
         </div>
         <div className="rounded-2xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Rapor periode berjalan</p>
+          <p className="text-xs text-muted-foreground">Rapor &amp; peringkat jurusan</p>
           <p className="font-semibold">{aktif ? aktif.periode.label : "–"}</p>
-          <Badge nada={aktif?.terbit ? "sukses" : "netral"} className="mt-1">
-            {aktif?.terbit ? "Sudah terbit" : "Belum terbit"}
-          </Badge>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <Badge nada={aktif?.terbit ? "sukses" : "netral"}>
+              {aktif?.terbit ? "Sudah terbit" : "Belum terbit"}
+            </Badge>
+            {data.peringkatJurusan?.peringkat ? (
+              <Badge nada="info">
+                Peringkat #{data.peringkatJurusan.peringkat} dari {data.peringkatJurusan.jumlahDiperingkat} ({data.peringkatJurusan.program})
+              </Badge>
+            ) : data.peringkatJurusan ? (
+              <span className="text-xs text-muted-foreground">
+                {data.peringkatJurusan.belumLengkap ? `Menunggu ${data.peringkatJurusan.belumLengkap} nilai final` : "Klasemen menunggu nilai final"}
+              </span>
+            ) : null}
+          </div>
         </div>
       </div>
 

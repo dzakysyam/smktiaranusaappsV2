@@ -130,22 +130,61 @@ model Mapel {
 }
 
 model Pengampu {
-  periodeId String @map("periode_id")
-  mapelId   String @map("mapel_id")
-  kelasId   String @map("kelas_id")
-  guruId    String @map("guru_id")
+  periodeId      String    @map("periode_id")
+  mapelId        String    @map("mapel_id")
+  kelasId        String    @map("kelas_id")
+  guruId         String    @map("guru_id")
+  ditetapkanOleh String?   @map("ditetapkan_oleh")
+  ditetapkanPada DateTime? @map("ditetapkan_pada")
 
   @@id([periodeId, mapelId, kelasId])
   @@map("pengampu")
 }
 
 model Wali {
-  periodeId String @map("periode_id")
-  kelasId   String @map("kelas_id")
-  guruId    String @map("guru_id")
+  periodeId      String    @map("periode_id")
+  kelasId        String    @map("kelas_id")
+  guruId         String    @map("guru_id")
+  ditetapkanOleh String?   @map("ditetapkan_oleh")
+  ditetapkanPada DateTime? @map("ditetapkan_pada")
 
   @@id([periodeId, kelasId])
   @@map("wali_kelas")
+}
+
+model RiwayatPerpindahanSiswa {
+  id          String   @id
+  periodeId   String   @map("periode_id")
+  siswaId     String   @map("siswa_id")
+  dariKelasId String   @map("dari_kelas_id")
+  keKelasId   String   @map("ke_kelas_id")
+  alasan      String
+  olehSub     String   @map("oleh_sub")
+  olehNama    String   @map("oleh_nama")
+  pada        DateTime
+
+  @@index([periodeId, siswaId])
+  @@index([keKelasId])
+  @@map("riwayat_perpindahan_siswa")
+}
+
+model RiwayatPenugasan {
+  id         String   @id
+  periodeId  String   @map("periode_id")
+  jenis      String
+  aksi       String
+  kelasId    String   @map("kelas_id")
+  mapelId    String?  @map("mapel_id")
+  guruLamaId String?  @map("guru_lama_id")
+  guruBaruId String?  @map("guru_baru_id")
+  catatan    String?
+  olehSub    String   @map("oleh_sub")
+  olehNama   String   @map("oleh_nama")
+  pada       DateTime
+
+  @@index([periodeId, kelasId])
+  @@index([pada])
+  @@map("riwayat_penugasan")
 }
 
 model Siswa {
