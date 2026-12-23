@@ -21,7 +21,7 @@ import StickerPeel from "./sticker-peel";
 export const MODUL_EKOSISTEM = [
   { key: "humanis", name: "Humanis Insight", role: "SSO & kinerja sekolah", icon: "/images/ecosystem/humanis.webp" },
   { key: "tata-usaha", name: "SENTRA Tata Usaha", role: "Murid, loket & laporan", icon: "/images/ecosystem/tata-usaha.webp" },
-  { key: "eraport", name: "E-Raport", role: "Penilaian & rapor siswa", icon: "/images/ecosystem/eraport.webp" },
+  { key: "eraport", name: "eRapor", role: "Penilaian & rapor siswa", icon: "/images/ecosystem/eraport.webp" },
   { key: "riasec", name: "RIASEC", role: "Asesmen minat & bakat", icon: "/images/ecosystem/riasec.webp" },
   { key: "epoint", name: "E-Point", role: "Pelanggaran & prestasi", icon: "/images/ecosystem/epoint.webp" },
   { key: "alumni", name: "Tracer Study", role: "Data alumni sekolah", icon: "/images/ecosystem/alumni.webp" },
@@ -250,7 +250,7 @@ function mulaiAdegan(
     const h = heroEl.clientHeight || window.innerHeight;
     camera.aspect = w / h;
     if (w / h >= 0.9) camera.position.set(0, 0.78, -3.5);
-    else camera.position.set(0, -0.22, 2.1);
+    else camera.position.set(0, -0.48, 2.8);
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
