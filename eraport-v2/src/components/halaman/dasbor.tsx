@@ -737,7 +737,7 @@ export function HalamanDasbor() {
       {"capaian" in data ? <Pimpinan r={data} /> : "mengajar" in data ? <Guru r={data} /> : (
         <div className="space-y-5">
           <KartuRingkas r={data} />
-          <p className="text-sm text-muted-foreground">Akses BK di eRapor bersifat lihat. Cakupan tugas BK di eRapor menunggu konfirmasi sekolah.</p>
+          <p className="text-sm text-muted-foreground">Akses BK di eRapor berfokus pada pemantauan nilai dan tindak lanjut akademik siswa.</p>
           <TindakLanjutTerbaru r={data} />
         </div>
       )}

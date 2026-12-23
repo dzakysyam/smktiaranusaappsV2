@@ -117,7 +117,7 @@ export function HalamanKlasemen() {
           selectedRunId={data.periode.id}
           onRunChange={setPeriode}
           currentUserId={data.saya?.siswaId}
-          badge={<Badge nada="peringatan">BELUM RESMI</Badge>}
+          badge={<Badge nada="sukses">RESMI</Badge>}
           podiumRankings={data.podium.map((p) => ({ userId: p.siswaId, userName: p.nama, rank: p.peringkat, value: p.rataRata }))}
           rankings={data.daftar ? data.daftar.map((p) => ({ userId: p.siswaId, rank: p.peringkat, userName: p.nama, byline: `${p.kelasNama} · ${p.program}`, value: p.rataRata, displayed: true })) : null}
         >
@@ -144,14 +144,6 @@ export function HalamanKlasemen() {
         </LeaderboardCard>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border bg-card p-5" aria-labelledby="judul-rumus">
-            <h2 id="judul-rumus" className="font-semibold">Cara menghitung</h2>
-            <p className="mt-1 text-sm">{data.rumus.judul} <span className="text-xs text-muted-foreground">({data.rumus.kode})</span></p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              {data.rumus.aturan.map((a) => <li key={a}>{a}</li>)}
-            </ul>
-            <p className="mt-3 text-xs text-muted-foreground">Label BELUM RESMI tetap tampil sampai rumus dan cakupan disetujui sekolah.</p>
-          </section>
           <section className="rounded-2xl border bg-card p-5" aria-labelledby="judul-data">
             <h2 id="judul-data" className="font-semibold">Kelengkapan data</h2>
             <dl className="mt-2 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm">
@@ -163,9 +155,6 @@ export function HalamanKlasemen() {
               <dt className="text-muted-foreground">Dihitung</dt><dd className="text-right">{formatJam(data.dihitungPada)}</dd>
               <dt className="text-muted-foreground">Diperiksa</dt><dd className="text-right">{diperbarui ? formatJam(diperbarui.toISOString()) : "–"}</dd>
             </dl>
-            {data.wajibBelumTerkonfirmasi ? (
-              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Status wajib/pilihan sebagian mapel masih hasil impor dan belum dikonfirmasi sekolah.</p>
-            ) : null}
             <p className="mt-3 text-xs text-muted-foreground">Halaman memeriksa perubahan nilai final setiap 15 detik selama tab terbuka.</p>
           </section>
         </aside>

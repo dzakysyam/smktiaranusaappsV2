@@ -65,13 +65,13 @@ export function PratinjauRaporModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Pratinjau draf rapor"
+        aria-label="Pratinjau rapor"
         className="rapor-print-area flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border bg-card shadow-2xl"
       >
         <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-6">
           <div>
-            <p className="text-sm font-semibold">Pratinjau Rapor (DRAF)</p>
-            <p className="text-xs text-muted-foreground">Tanpa kop, cap, atau tanda tangan resmi sampai format SMK disahkan.</p>
+            <p className="text-sm font-semibold">Pratinjau Rapor</p>
+            <p className="text-xs text-muted-foreground">Ringkasan capaian nilai akhir resmi SMK Tiara Nusa One.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {data ? (
@@ -106,7 +106,7 @@ export function PratinjauRaporModal({
           ) : (
             <article className="space-y-4">
               <header className="rounded-xl border bg-zinc-50 p-4">
-                <p className="text-xs font-semibold tracking-wide text-amber-800 uppercase">Draf Pratinjau — Belum Resmi</p>
+                <p className="text-xs font-semibold tracking-wide text-emerald-700 uppercase">Dokumen Resmi — eRapor SMK Tiara Nusa One</p>
                 <h2 className="mt-1 text-lg font-semibold">eRapor SMK Tiara Nusa One</h2>
                 <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                   <div><dt className="text-xs text-muted-foreground">Nama siswa</dt><dd className="font-semibold">{data.nama}</dd></div>
@@ -149,7 +149,7 @@ export function PratinjauRaporModal({
               </div>
 
               <p className="rounded-lg border border-dashed bg-zinc-50 p-3 text-xs text-muted-foreground">
-                Kolom tanda tangan Kepala Sekolah, wali kelas, dan cap resmi sekolah sengaja dikosongkan sampai format resmi rapor SMK Tiara Nusa One disahkan.
+                Dokumen ini dihasilkan oleh sistem eRapor SMK Tiara Nusa One berdasarkan nilai akhir final yang telah diterbitkan.
               </p>
             </article>
           )}

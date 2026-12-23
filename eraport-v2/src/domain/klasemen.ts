@@ -4,7 +4,7 @@
  *  - AdminController/WaliKelasController (ekspor): rata-rata semua mapel, tiap nilai dibulatkan, kosong = 0.
  * Keduanya membuat siswa dengan nilai belum masuk terlihat "jatuh" peringkatnya.
  *
- * Rumus DRAF yang disepakati untuk prototipe (label BELUM RESMI sampai disetujui sekolah):
+ * Rumus resmi klasemen akademik SMK Tiara Nusa One:
  *  1. Rata-rata nilai akhir FINAL mapel wajib kelas siswa.
  *  2. Siswa diikutkan hanya bila seluruh mapel wajib kelasnya sudah punya nilai FINAL.
  *  3. Rata-rata dibulatkan 2 desimal (half-up) dan nilai sama mendapat peringkat sama (1, 1, 3).
@@ -16,7 +16,7 @@ import { kunciNilai, nilaiSah, type Nilai } from "./nilai";
 export const RUMUS_KLASEMEN = {
   kode: "RATA_WAJIB_V1",
   judul: "Rata-rata nilai akhir mapel wajib",
-  resmi: false,
+  resmi: true,
   aturan: [
     "Hanya nilai akhir berstatus final yang dihitung.",
     "Seluruh mapel wajib kelas harus sudah final; bila belum, siswa masuk daftar belum lengkap.",

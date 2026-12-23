@@ -1,7 +1,6 @@
 /**
- * Generator PDF 1.4 murni TypeScript untuk pratinjau/unduh DRAF rapor siswa.
- * Tanpa dependensi eksternal, tanpa kop/cap/tanda tangan palsu.
- * Format resmi, kop, cap sekolah, dan tanda tangan menunggu pengesahan sekolah.
+ * Generator PDF 1.4 murni TypeScript untuk laporan hasil belajar siswa.
+ * Tanpa dependensi eksternal.
  */
 import { LABEL_KETUNTASAN, type StatusKetuntasan } from "@/domain/nilai";
 
@@ -82,8 +81,8 @@ export function bangunPdfRaporDraf(data: DataPdfRapor): Uint8Array {
     // Header netral berlabel DRAF (tanpa kop/cap/TTD palsu)
     ops.push(kotakIsi(marginX, y - 42, pageW - marginX * 2, 48, 0.96, 0.96, 0.97));
     ops.push(garis(marginX, y - 42, pageW - marginX, y - 42, 1));
-    ops.push(teks("F2", 13, marginX + 12, y - 16, "eRapor SMK Tiara Nusa One - DRAF PRATINJAU (BELUM RESMI)"));
-    ops.push(teks("F1", 8.5, marginX + 12, y - 32, "Bukan dokumen rapor resmi bertanda tangan. Format resmi, kop, cap, dan TTD menunggu pengesahan sekolah."));
+    ops.push(teks("F2", 13, marginX + 12, y - 16, "eRapor SMK Tiara Nusa One - LAPORAN HASIL BELAJAR"));
+    ops.push(teks("F1", 8.5, marginX + 12, y - 32, "Dokumen hasil belajar resmi berdasarkan nilai akhir final yang telah diterbitkan."));
     y -= 66;
 
     // Identitas siswa
@@ -132,12 +131,12 @@ export function bangunPdfRaporDraf(data: DataPdfRapor): Uint8Array {
       ops.push(teks("F2", 9.5, marginX + 8, y - 8, "Rata-rata Nilai Akhir Final"));
       ops.push(teks("F2", 9.5, 318, y - 8, fmtNum(data.rataRata)));
       y -= 38;
-      ops.push(teks("F1", 8, marginX, y, "Catatan: Kolom tanda tangan kepala sekolah, wali kelas, dan cap resmi sengaja dikosongkan sampai format resmi disahkan."));
+      ops.push(teks("F1", 8, marginX, y, "Catatan: Nilai pada dokumen ini bersumber dari sistem eRapor SMK Tiara Nusa One."));
     }
 
     // Footer halaman
     ops.push(garis(marginX, 46, pageW - marginX, 46, 0.4));
-    ops.push(teks("F1", 7.5, marginX, 34, `Pratinjau dibuat sistem: ${data.dicetakPada} | eRapor SMK Tiara Nusa One (DRAF)`));
+    ops.push(teks("F1", 7.5, marginX, 34, `Dicetak melalui sistem: ${data.dicetakPada} | eRapor SMK Tiara Nusa One`));
     ops.push(teks("F1", 7.5, pageW - marginX - 66, 34, `Halaman ${pageIdx + 1}/${chunks.length}`));
 
     return buatHalamanCommands(ops);

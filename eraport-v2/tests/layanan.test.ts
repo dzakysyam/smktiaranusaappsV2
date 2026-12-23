@@ -113,9 +113,9 @@ describe("tindak lanjut", () => {
 });
 
 describe("klasemen", () => {
-  it("staf melihat daftar lengkap terpisah per jurusan dengan label belum resmi", async () => {
+  it("staf melihat daftar lengkap terpisah per jurusan dengan label resmi", async () => {
     const p1 = (await klasemen(store, await staf("KEPALA_SEKOLAH"), { cakupan: "program", nilai: "Program Demo 1", tingkat: "X" }))!;
-    assert.equal(p1.rumus.resmi, false);
+    assert.equal(p1.rumus.resmi, true);
     assert.equal(p1.cakupan, "program");
     assert.ok(p1.daftar && p1.daftar.length > 0);
     assert.ok(p1.daftar.every((d) => d.program === "Program Demo 1"), "tidak boleh menggabungkan lintas jurusan");

@@ -174,7 +174,7 @@ describe("API memeriksa akses di backend", () => {
     const body = await r.json();
     assert.equal(body.daftar, null);
     assert.equal(body.podium.length, 0);
-    assert.equal(body.rumus.resmi, false);
+    assert.equal(body.rumus.resmi, true);
     const etag = r.headers.get("etag")!;
     const r2 = await GET(req("/api/v1/klasemen?cakupan=program", { cookie: c, headers: { "if-none-match": etag } }));
     assert.equal(r2.status, 304);

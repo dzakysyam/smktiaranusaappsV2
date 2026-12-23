@@ -37,7 +37,7 @@ export function IsiLanding({ hrefMasuk = "/api/auth/login" }: { hrefMasuk?: stri
           <div className="er-faq">
             <details><summary>Bagaimana cara masuk?</summary><p>Melalui akun Humanis Insight yang sama dengan aplikasi sekolah lainnya. eRapor tidak punya formulir kata sandi sendiri.</p></details>
             <details><summary>Siapa yang bisa melihat nilai saya?</summary><p>Guru pengampu, wali kelas, dan pimpinan sesuai kewenangannya. Siswa hanya melihat nilai miliknya sendiri setelah rapor terbit.</p></details>
-            <details><summary>Apakah klasemen sudah resmi?</summary><p>Belum. Klasemen diberi label belum resmi sampai rumus dan cakupannya disetujui sekolah, dan tidak ditampilkan di halaman publik.</p></details>
+            <details><summary>Bagaimana klasemen akademik dihitung?</summary><p>Klasemen resmi dihitung per jurusan dan periode aktif dari nilai akhir final mata pelajaran wajib, serta hanya dapat diakses pengguna berwenang melalui SSO.</p></details>
             <details><summary>Nilai saya kosong, apakah dianggap tidak ikut ujian?</summary><p>Tidak. Status tidak ikut ujian hanya muncul bila guru pengampu mencatatnya. Nilai kosong berarti nilai belum masuk.</p></details>
           </div>
         </div>

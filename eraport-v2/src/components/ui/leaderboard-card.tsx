@@ -5,7 +5,7 @@
  * (judul + rentang tanggal + pilihan periode, podium, daftar berpaginasi), dengan perubahan:
  * - tanggal memakai id-ID / Asia/Jakarta, label berbahasa Indonesia;
  * - `rankings` boleh null (akun siswa: hanya podium + posisi sendiri, tanpa daftar siswa lain);
- * - slot `badge` untuk label BELUM RESMI dan `children` untuk keterangan rumus.
+ * - slot `badge` untuk label RESMI dan `children` untuk keterangan rumus.
  */
 import * as React from "react";
 import { cn } from "@/lib/utils";

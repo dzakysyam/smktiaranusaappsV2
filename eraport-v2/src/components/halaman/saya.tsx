@@ -469,7 +469,7 @@ export function HalamanSaya() {
             </Link>
             <Link href="/klasemen" className="rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
               <p className="font-semibold">Klasemen kelas</p>
-              <p className="text-sm text-muted-foreground">Podium tiga besar dan posisimu sendiri (belum resmi).</p>
+              <p className="text-sm text-muted-foreground">Podium tiga besar dan peringkatmu pada periode aktif.</p>
             </Link>
             <Link href="/kalender" className="rounded-2xl border bg-card p-4 transition-colors hover:border-primary/40">
               <p className="font-semibold">Kalender akademik</p>

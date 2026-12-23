@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
         status: 200,
         headers: {
           "content-type": "application/pdf",
-          "content-disposition": `attachment; filename="rapor-draf-${safeNis}-${safePeriode}.pdf"`,
+          "content-disposition": `attachment; filename="rapor-${safeNis}-${safePeriode}.pdf"`,
           "cache-control": "private, no-store",
           "x-content-type-options": "nosniff",
         },
