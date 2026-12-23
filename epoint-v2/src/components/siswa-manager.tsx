@@ -242,11 +242,15 @@ export function SiswaManager({
     }
   }
 
-  async function handleReplaySync() {
+  async function handleReplaySync(fullSync = false) {
     setReplaying(true);
     setBanner(null);
     try {
-      const res = await fetch("/api/v1/integrations/student-sync", { method: "POST" });
+      const res = await fetch("/api/v1/integrations/student-sync", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ fullSync }),
+      });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         setBanner({ kind: "err", text: json.error || "Gagal mengulangi sinkronisasi." });
@@ -323,9 +327,19 @@ export function SiswaManager({
                   className="btn btn-secondary"
                   style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
                   disabled={replaying}
-                  onClick={handleReplaySync}
+                  onClick={() => handleReplaySync(false)}
                 >
                   {replaying ? "Menyinkronkan…" : "Ulangi Sinkronisasi"}
+                </button>
+              ) : canManage ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
+                  disabled={replaying}
+                  onClick={() => handleReplaySync(true)}
+                >
+                  {replaying ? "Menyinkronkan…" : "Sinkronkan Semua"}
                 </button>
               ) : null}
             </div>
@@ -341,6 +355,17 @@ export function SiswaManager({
                   {portal}: Siap
                 </span>
               ))}
+              {canManage ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
+                  disabled={replaying}
+                  onClick={() => handleReplaySync(true)}
+                >
+                  {replaying ? "Menyinkronkan…" : "Sinkronkan Semua"}
+                </button>
+              ) : null}
             </div>
           </>
         )}
