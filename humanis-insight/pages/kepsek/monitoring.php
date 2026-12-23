@@ -112,7 +112,7 @@ try {
     </div>
     <div class="bg-white p-5 rounded-2xl shadow-sm ring-1 ring-slate-200">
         <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Rata-rata Progres</p>
-        <h3 class="text-2xl font-bold text-primary mt-1"><?= round($stats['rata_capaian'], 1) ?>%</h3>
+        <h3 class="text-2xl font-bold text-primary mt-1"><?= isset($stats['rata_capaian']) ? round($stats['rata_capaian'], 1) . '%' : 'Belum ada data' ?></h3>
         <span class="text-xs text-emerald-600 font-medium">Dari seluruh indikator</span>
     </div>
     <div class="bg-white p-5 rounded-2xl shadow-sm ring-1 ring-slate-200 border-b-4 border-emerald-500">

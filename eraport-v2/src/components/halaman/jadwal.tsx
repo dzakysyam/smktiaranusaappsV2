@@ -20,26 +20,52 @@ export type DataJadwal = {
 
 const HARI_LIST = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] as const;
 
-function parseCsvJadwal(teks: string) {
-  const baris = teks
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean);
-  if (baris.length === 0) return [];
-  const start = baris[0]!.toLowerCase().includes("kelas") && baris[0]!.toLowerCase().includes("hari") ? 1 : 0;
-  const sep = baris[0]!.includes(";") ? ";" : ",";
-  return baris.slice(start).map((line) => {
-    const cols = line.split(sep).map((c) => c.trim().replace(/^"|"$/g, ""));
-    return {
-      kelasNama: cols[0] ?? "",
-      hari: cols[1] ?? "",
-      jamMulai: cols[2] ?? "",
-      jamSelesai: cols[3] ?? "",
-      mapelNama: cols[4] ?? "",
-      guruNama: cols[5] ?? "",
-      ruang: cols[6] ?? "",
-    };
-  });
+export function parseCsvJadwal(teks: string) {
+  const hasil: Array<{ kelasNama: string; hari: string; jamMulai: string; jamSelesai: string; mapelNama: string; guruNama: string; ruang: string }> = [];
+  let pemisah = "";
+  let pertama = true;
+  const baris = teks.replace(/^\uFEFF/, "").split(/\r\n?|\n/);
+  for (const [i, line] of baris.entries()) {
+    if (!line.trim()) continue;
+    const cols: string[] = [];
+    let nilai = "";
+    let dalamKutip = false;
+    let ditutup = false;
+    const rusak = () => new Error("Tanda petik CSV tidak valid pada baris " + (i + 1) + ".");
+    for (let j = 0; j < line.length; j++) {
+      const ch = line[j]!;
+      if (dalamKutip) {
+        if (ch !== '"') nilai += ch;
+        else if (line[j + 1] === '"') { nilai += '"'; j++; }
+        else { dalamKutip = false; ditutup = true; }
+      } else if (ch === pemisah || (!pemisah && (ch === ";" || ch === ","))) {
+        pemisah = ch;
+        cols.push(nilai.trim());
+        nilai = "";
+        ditutup = false;
+      } else if (ch === '"') {
+        if (ditutup || nilai.trim()) throw rusak();
+        dalamKutip = true;
+      } else {
+        if (ditutup && ch.trim()) throw rusak();
+        nilai += ch;
+      }
+    }
+    if (dalamKutip) throw rusak();
+    cols.push(nilai.trim());
+    if (cols.length !== 7) throw new Error("Baris " + (i + 1) + " harus berisi 7 kolom sesuai templat CSV.");
+    const [kelasNama, hari, jamMulai, jamSelesai, mapelNama, guruNama, ruang] = cols;
+    const judul = pertama && kelasNama!.toLowerCase() === "kelas" && hari!.toLowerCase() === "hari";
+    pertama = false;
+    if (judul) {
+      if (cols.map((x) => x.toLowerCase().replace(/\s+/g, "_")).join(",") !== "kelas,hari,jam_mulai,jam_selesai,mata_pelajaran,guru,ruang") {
+        throw new Error("Urutan kolom tidak sesuai templat jadwal.");
+      }
+      continue;
+    }
+    hasil.push({ kelasNama: kelasNama!, hari: hari!, jamMulai: jamMulai!, jamSelesai: jamSelesai!, mapelNama: mapelNama!, guruNama: guruNama!, ruang: ruang! });
+  }
+  return hasil;
 }
 
 export function HalamanJadwal() {

@@ -29,6 +29,7 @@ import { agendaDalamBulan, KATEGORI_AGENDA, tanggalJakarta, type KategoriAgenda 
 import { hitungKlasemen, RUMUS_KLASEMEN, type BarisKlasemen, type SiswaKlasemen } from "@/domain/klasemen";
 import {
   bulatkan2,
+  rataRataNilai,
   hitungKelengkapan,
   kunciNilai,
   nilaiSah,
@@ -157,6 +158,19 @@ export async function muatKonteks(store: ErapStore, periodeId?: string): Promise
     nilai: new Map(nilai.map((n) => [kunciNilai(n.siswaId, n.mapelId), n])),
     raporPerKelas: new Map(rapor.map((r) => [r.kelasId, r.status])),
   };
+}
+
+// Arsip rapor mengikuti kelas saat terbit. Sinkronisasi, penugasan, dan dasbor tetap memakai kelas induk.
+async function muatKonteksRapor(store: ErapStore, periodeId?: string) {
+  const k = await muatKonteks(store, periodeId);
+  if (!k) return null;
+  const anggota = await store.daftarAnggotaRapor(k.periode.id);
+  const siswa = new Map(k.siswa);
+  for (const row of anggota) {
+    const asal = siswa.get(row.siswaId);
+    if (asal) siswa.set(row.siswaId, { ...asal, kelasId: row.kelasId });
+  }
+  return { ...k, siswa, siswaTerarsip: new Set(anggota.map((row) => row.siswaId)) };
 }
 
 function siswaAktifKelas(k: Konteks, kelasId: string): Siswa[] {
@@ -752,7 +766,7 @@ function kesiapanKelas(k: Konteks, kelasId: string) {
 
 export async function daftarRaporKelas(store: ErapStore, a: Aktor) {
   if (!(punyaIzin(a, "rapor:ajukan") || punyaIzin(a, "rapor:tinjau") || a.peran === "ADMIN_IT")) throw new GalatLayanan(403, "Akses ditolak untuk peran Anda.");
-  const [k, versi] = await Promise.all([muatKonteks(store), store.versiData()]);
+  const [k, versi] = await Promise.all([muatKonteksRapor(store), store.versiData()]);
   if (!k) return { versi, periode: null, alasanKosong: "PERIODE_BELUM_AKTIF" as const, kelas: [] };
   const feedback = await store.daftarFeedbackRapor(k.periode.id);
   const kelasIds = a.peran === "GURU" ? a.kelasWali : [...k.kelas.keys()];
@@ -782,7 +796,7 @@ export async function daftarRaporKelas(store: ErapStore, a: Aktor) {
 }
 
 export async function aksiRapor(store: ErapStore, a: Aktor, input: { kelasId: string; aksi: AksiRapor; catatan?: unknown }, sekarang = new Date()) {
-  const k = await muatKonteks(store);
+  const k = await muatKonteksRapor(store);
   if (!k) throw new GalatLayanan(409, "Periode aktif belum ditetapkan.");
   if (!k.kelas.has(input.kelasId)) throw new GalatLayanan(404, "Kelas tidak ditemukan.");
   const aturan = aturanAksi(input.aksi);
@@ -806,6 +820,7 @@ export async function aksiRapor(store: ErapStore, a: Aktor, input: { kelasId: st
   await store.simpanRaporKelas(
     { periodeId: k.periode.id, kelasId: input.kelasId, status: aturan.ke, diperbaruiPada: pada },
     { id: feedbackId, periodeId: k.periode.id, kelasId: input.kelasId, aksi: input.aksi, statusBaru: aturan.ke, catatan: catatan || null, oleh: a.sub, olehNama: a.nama, olehPeran: a.peran, pada },
+    input.aksi === "TERBITKAN" ? siswaAktifKelas(k, input.kelasId).map((s) => s.id) : [],
   );
 
   const notifList: Notifikasi[] = [];
@@ -950,7 +965,9 @@ export async function nilaiSaya(store: ErapStore, a: Aktor) {
 
   const hasil = [];
   for (const p of periodeList) {
-    const rapor = (await store.daftarRaporKelas(p.id)).find((r) => r.kelasId === siswa.kelasId);
+    const [anggota, publikasi] = await Promise.all([store.daftarAnggotaRapor(p.id, siswa.id), store.daftarRaporKelas(p.id)]);
+    const kelasId = anggota.find((x) => x.siswaId === siswa.id)?.kelasId ?? (p.aktif ? siswa.kelasId : null);
+    const rapor = publikasi.find((r) => r.kelasId === kelasId);
     const terbit = rapor?.status === "TERBIT";
     if (!terbit) {
       hasil.push({ periode: { id: p.id, label: labelPeriode(p) }, terbit: false, nilai: [], rataRata: null });
@@ -970,7 +987,7 @@ export async function nilaiSaya(store: ErapStore, a: Aktor) {
       periode: { id: p.id, label: labelPeriode(p) },
       terbit: true,
       nilai: baris,
-      rataRata: sah.length ? bulatkan2(sah.reduce((x, y) => x + y, 0) / sah.length) : null,
+      rataRata: rataRataNilai(sah),
     });
   }
   return {
@@ -991,15 +1008,11 @@ export async function nilaiSaya(store: ErapStore, a: Aktor) {
 /* ------------------------------------------------------------------ dasbor */
 
 function rataNilaiFinal(nilai: Iterable<Nilai>): number | null {
-  let jumlah = 0;
-  let n = 0;
+  const sah: number[] = [];
   for (const x of nilai) {
-    if (x.status === "FINAL" && nilaiSah(x.nilaiAkhir)) {
-      jumlah += x.nilaiAkhir;
-      n++;
-    }
+    if (x.status === "FINAL" && nilaiSah(x.nilaiAkhir)) sah.push(x.nilaiAkhir);
   }
-  return n ? bulatkan2(jumlah / n) : null;
+  return rataRataNilai(sah);
 }
 
 export async function ringkasanDasbor(
@@ -1011,7 +1024,7 @@ export async function ringkasanDasbor(
   const [k, versi, semuaNotif] = await Promise.all([
     muatKonteks(store, filter.periodeId),
     store.versiData(),
-    store.daftarNotifikasi(),
+    store.daftarNotifikasi(a),
   ]);
   const notifSaya = semuaNotif.filter((n) => notifikasiUntukAktor(n, a));
   const notifikasiBelumDibaca = notifSaya.filter((n) => n.dibacaPada === null).length;
@@ -1385,7 +1398,7 @@ export async function balasAtauUbahFeedback(
 
 export async function daftarNotifikasiAktor(store: ErapStore, a: Aktor, sekarang = new Date()) {
   wajibIzin(a, "notifikasi:lihat");
-  const [semua, versi] = await Promise.all([store.daftarNotifikasi(), store.versiData()]);
+  const [semua, versi] = await Promise.all([store.daftarNotifikasi(a), store.versiData()]);
   const milik = semua.filter((n) => notifikasiUntukAktor(n, a));
   const belumDibaca = milik.filter((n) => n.dibacaPada === null).length;
   return {
@@ -1404,7 +1417,7 @@ export async function tandaiNotifikasi(
   sekarang = new Date(),
 ) {
   wajibIzin(a, "notifikasi:lihat");
-  const semua = (await store.daftarNotifikasi()).filter((n) => notifikasiUntukAktor(n, a) && n.dibacaPada === null);
+  const semua = (await store.daftarNotifikasi(a)).filter((n) => notifikasiUntukAktor(n, a) && n.dibacaPada === null);
   const sahIds = new Set(semua.map((n) => n.id));
   const target = input.semua ? [...sahIds] : (input.ids ?? []).filter((id) => sahIds.has(id));
   const pada = sekarang.toISOString();
@@ -1416,7 +1429,7 @@ export async function tandaiNotifikasi(
 
 export async function legerKelas(store: ErapStore, a: Aktor, opsi: { kelasId?: string; periodeId?: string }) {
   wajibIzin(a, "leger:lihat");
-  const [k, versi] = await Promise.all([muatKonteks(store, opsi.periodeId), store.versiData()]);
+  const [k, versi] = await Promise.all([muatKonteksRapor(store, opsi.periodeId), store.versiData()]);
   if (!k) return { versi, periode: null, periodeTersedia: [], kelasTersedia: [], kelas: null, statusRapor: "DRAF" as StatusRapor, mapel: [], barisSiswa: [] };
 
   const kelasList = [...k.kelas.values()]
@@ -1458,7 +1471,7 @@ export async function legerKelas(store: ErapStore, a: Aktor, opsi: { kelasId?: s
         nis: s.nis,
         nama: s.nama,
         nilai: nilaiMap,
-        rataRataFinal: finalVals.length ? bulatkan2(finalVals.reduce((x, y) => x + y, 0) / finalVals.length) : null,
+        rataRataFinal: rataRataNilai(finalVals),
         jumlahFinal: finalVals.length,
         bawahAmbang,
       };
@@ -1483,7 +1496,7 @@ export async function dataCetakRaporSiswa(
   sekarang = new Date(),
 ) {
   wajibIzin(a, "rapor:cetak");
-  const k = await muatKonteks(store, opsi.periodeId);
+  const k = await muatKonteksRapor(store, opsi.periodeId);
   if (!k) throw new GalatLayanan(409, "Periode belum tersedia.");
   const targetId = a.peran === "SISWA" ? (a.siswaId ?? "") : (opsi.siswaId ?? "");
   if (!targetId) throw new GalatLayanan(400, "Siswa belum ditentukan.");
@@ -1492,6 +1505,9 @@ export async function dataCetakRaporSiswa(
   if (!siswa) throw new GalatLayanan(404, "Siswa tidak ditemukan.");
   if (a.peran === "GURU" && !a.kelasWali.includes(siswa.kelasId)) {
     throw new GalatLayanan(403, "Hanya wali kelas siswa ini yang boleh mencetak rapornya.");
+  }
+  if (!k.periode.aktif && !k.siswaTerarsip.has(siswa.id)) {
+    throw new GalatLayanan(409, "Kelas asal belum terkonfirmasi untuk periode ini. Periksa arsip penerbitan rapor.");
   }
   const stRapor = statusRapor(k, siswa.kelasId);
   if (stRapor !== "TERBIT") {
@@ -1527,7 +1543,7 @@ export async function dataCetakRaporSiswa(
     periodeId: k.periode.id,
     periodeLabel: labelPeriode(k.periode),
     statusRapor: LABEL_STATUS_RAPOR[stRapor],
-    rataRata: sah.length ? bulatkan2(sah.reduce((x, y) => x + y, 0) / sah.length) : null,
+    rataRata: rataRataNilai(sah),
     baris,
     dicetakPada: sekarang.toISOString(),
   };

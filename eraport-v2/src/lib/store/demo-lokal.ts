@@ -363,6 +363,8 @@ export function buatDataUjiLokal(): DataAwal {
     catatanUjian,
     tindakLanjut,
     riwayatTindakLanjut,
+    // Kelas saat nilai semester lalu dicatat, terpisah dari kelas siswa saat ini.
+    anggotaRapor: siswa.map((s) => ({ periodeId: PERIODE_UJI_LALU, siswaId: s.id, kelasId: s.kelasId })),
     raporKelas,
     feedbackUtas,
     balasanFeedback,

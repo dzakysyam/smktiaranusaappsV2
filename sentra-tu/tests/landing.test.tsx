@@ -78,6 +78,8 @@ test("identitas resmi menggantikan placeholder di navbar dan halaman masuk", asy
   const layout = readFileSync(new URL("../src/app/layout.tsx", import.meta.url), "utf8");
   const chrome = readFileSync(new URL("../src/components/site-chrome.tsx", import.meta.url), "utf8");
   const login = renderToStaticMarkup(await Masuk({ searchParams: Promise.resolve({}) }));
+  const asset = readFileSync(new URL("../public/logo-tiara-nusa-sticker.png", import.meta.url));
+  assert.deepEqual([...asset.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
   assert.match(layout, /SiteHeaderChrome/);
   assert.match(chrome, /NavbarLogoSticker/);
   assert.match(login, /src="\/logo-tiara-nusa-sticker\.png"/);

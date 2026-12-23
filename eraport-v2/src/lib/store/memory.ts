@@ -7,6 +7,7 @@ import type { RiwayatTindakLanjut, TindakLanjut } from "@/domain/tindak-lanjut";
 import type { CatatanUjian, Ujian } from "@/domain/ujian";
 import { pecahNamaKelas } from "@/lib/impor/eraport-lama";
 import type {
+  AnggotaRapor,
   ErapStore,
   Guru,
   HasilSinkronSiswa,
@@ -39,6 +40,7 @@ export type DataAwal = {
   tindakLanjut?: TindakLanjut[];
   riwayatTindakLanjut?: RiwayatTindakLanjut[];
   agenda?: Agenda[];
+  anggotaRapor?: AnggotaRapor[];
   raporKelas?: RaporKelas[];
   feedbackUtas?: FeedbackUtas[];
   balasanFeedback?: BalasanFeedback[];
@@ -71,6 +73,7 @@ export class MemoryStore implements ErapStore {
   private tl = new Map<string, TindakLanjut>();
   private riwayatTl: RiwayatTindakLanjut[] = [];
   private agenda: Agenda[];
+  private anggota: AnggotaRapor[];
   private rapor = new Map<string, RaporKelas>();
   private feedback: FeedbackRapor[] = [];
   private feedbackUtas = new Map<string, FeedbackUtas>();
@@ -83,6 +86,7 @@ export class MemoryStore implements ErapStore {
   private riwayatPenugasan: RiwayatPenugasan[] = [];
 
   constructor(awal: DataAwal = {}) {
+    this.anggota = [...(awal.anggotaRapor ?? [])];
     this.periode = [...(awal.periode ?? [])];
     this.kelas = [...(awal.kelas ?? [])];
     this.guru = [...(awal.guru ?? [])];
@@ -223,7 +227,15 @@ export class MemoryStore implements ErapStore {
   async daftarRaporKelas(periodeId: string) {
     return [...this.rapor.values()].filter((r) => r.periodeId === periodeId);
   }
-  async simpanRaporKelas(r: RaporKelas, f: FeedbackRapor) {
+  async daftarAnggotaRapor(periodeId: string, siswaId?: string) {
+    return this.anggota.filter((row) => row.periodeId === periodeId && (siswaId === undefined || row.siswaId === siswaId));
+  }
+  async simpanRaporKelas(r: RaporKelas, f: FeedbackRapor, siswaIds: readonly string[] = []) {
+    if (r.status === "TERBIT") {
+      const lama = new Set(this.anggota.filter((x) => x.periodeId === r.periodeId).map((x) => x.siswaId));
+      if (siswaIds.some((id) => lama.has(id))) throw new Error("Rapor siswa sudah tercatat pada periode ini.");
+      this.anggota.push(...siswaIds.map((siswaId) => ({ periodeId: r.periodeId, kelasId: r.kelasId, siswaId })));
+    }
     this.rapor.set(`${r.periodeId}::${r.kelasId}`, r);
     this.feedback.push(f);
     this.tulis();

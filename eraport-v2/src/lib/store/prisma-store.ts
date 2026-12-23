@@ -4,7 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
-import type { Peran } from "@/domain/akses";
+import type { Aktor, Peran } from "@/domain/akses";
 import type { BalasanFeedback, FeedbackUtas, RiwayatFeedback } from "@/domain/feedback";
 import type { Agenda } from "@/domain/kalender";
 import type { Ambang, Nilai } from "@/domain/nilai";
@@ -195,13 +195,21 @@ export class PrismaStore implements ErapStore {
   async daftarRaporKelas(periodeId: string): Promise<RaporKelas[]> {
     return (await this.db.raporKelas.findMany({ where: { periodeId } })).map((r) => ({ ...r, diperbaruiPada: iso(r.diperbaruiPada) }));
   }
-  async simpanRaporKelas(r: RaporKelas, f: FeedbackRapor) {
+  async daftarAnggotaRapor(periodeId: string, siswaId?: string) {
+    return this.db.anggotaRapor.findMany({ where: { periodeId, siswaId } });
+  }
+  async simpanRaporKelas(r: RaporKelas, f: FeedbackRapor, siswaIds: readonly string[] = []) {
     await this.db.$transaction(async (tx) => {
       await tx.raporKelas.upsert({
         where: { periodeId_kelasId: { periodeId: r.periodeId, kelasId: r.kelasId } },
         create: { ...r, diperbaruiPada: new Date(r.diperbaruiPada) },
         update: { status: r.status, diperbaruiPada: new Date(r.diperbaruiPada) },
       });
+      if (r.status === "TERBIT" && siswaIds.length) {
+        await tx.anggotaRapor.createMany({
+          data: siswaIds.map((siswaId) => ({ periodeId: r.periodeId, kelasId: r.kelasId, siswaId })),
+        });
+      }
       await tx.feedbackRapor.create({ data: { ...f, pada: new Date(f.pada) } });
       await this.naikkanVersi(tx);
     });
@@ -277,8 +285,17 @@ export class PrismaStore implements ErapStore {
     }));
   }
 
-  async daftarNotifikasi(): Promise<Notifikasi[]> {
-    return (await this.db.notifikasi.findMany({ orderBy: { dibuatPada: "desc" }, take: 500 })).map((n) => ({
+  async daftarNotifikasi(a?: Aktor): Promise<Notifikasi[]> {
+    // Ambil semua kandidat milik aktor. Layanan memeriksa urutan prioritas penerima.
+    const where = a ? {
+      OR: [
+        { penerimaSub: a.sub },
+        { penerimaPeran: a.peran },
+        ...(a.siswaId ? [{ penerimaSiswaId: a.siswaId }] : []),
+        ...(a.guruId ? [{ penerimaGuruId: a.guruId }] : []),
+      ],
+    } : undefined;
+    return (await this.db.notifikasi.findMany({ where, orderBy: [{ dibuatPada: "desc" }, { id: "desc" }] })).map((n) => ({
       ...n,
       penerimaPeran: (n.penerimaPeran as Peran | null) ?? null,
       dibacaPada: n.dibacaPada ? iso(n.dibacaPada) : null,

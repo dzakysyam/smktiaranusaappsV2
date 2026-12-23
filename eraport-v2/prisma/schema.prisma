@@ -328,6 +328,17 @@ model Agenda {
   @@map("agenda_akademik")
 }
 
+/// Keanggotaan yang dibekukan pada saat rapor diterbitkan.
+model AnggotaRapor {
+  periodeId String @map("periode_id")
+  siswaId   String @map("siswa_id")
+  kelasId   String @map("kelas_id")
+
+  @@id([periodeId, siswaId])
+  @@index([periodeId, kelasId])
+  @@map("anggota_rapor")
+}
+
 model RaporKelas {
   periodeId      String      @map("periode_id")
   kelasId        String      @map("kelas_id")

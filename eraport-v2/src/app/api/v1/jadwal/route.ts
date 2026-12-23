@@ -25,13 +25,13 @@ export async function GET(req: NextRequest) {
   const h = await aktorDariRequest(req);
   if (!h.ok) return h.res;
   try {
-    const [periodeList, kelasList, semuaJadwal, siswaList] = await Promise.all([
+    const [periodeList, kelasList, siswaList] = await Promise.all([
       h.store.daftarPeriode(),
       h.store.daftarKelas(),
-      h.store.daftarJadwal(),
       h.aktor.siswaId ? h.store.daftarSiswa() : Promise.resolve([]),
     ]);
     const aktif = periodeList.find((p) => p.aktif) ?? periodeList[0] ?? null;
+    const semuaJadwal = await h.store.daftarJadwal(aktif?.id ?? "umum");
     const siswaSaya = h.aktor.siswaId ? siswaList.find((s) => s.id === h.aktor.siswaId) ?? null : null;
     const kelasSaya = siswaSaya ? (kelasList.find((k) => k.id === siswaSaya.kelasId)?.nama ?? null) : null;
     const kelasParam = req.nextUrl.searchParams.get("kelas")?.trim() || "";
@@ -104,6 +104,9 @@ export async function POST(req: NextRequest) {
           400,
           `Baris ${i + 1} belum lengkap (wajib: kelas, hari Senin–Sabtu, jam mulai/selesai HH:MM, dan mata pelajaran).`,
         );
+      }
+      if (jamSelesai <= jamMulai) {
+        return galat(400, "Baris " + (i + 1) + " harus memiliki jam selesai setelah jam mulai pada hari yang sama.");
       }
       validItems.push({
         id: `jdw_${randomUUID().slice(0, 12)}`,

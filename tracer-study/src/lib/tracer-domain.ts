@@ -195,15 +195,14 @@ export function computeTracerSummary(
   });
 
   const totalGraduates = scoped.length;
-  const verifiedCount = scoped.filter((r) => r.verificationStatus === 'TERVERIFIKASI').length;
-  const unverifiedCount = scoped.filter(
-    (r) => r.verificationStatus === 'BELUM_TERVERIFIKASI',
-  ).length;
   // Responden = alumni yang sudah menjawab kegiatan (bukan BELUM_DIKETAHUI). Verifikasi BK
   // tidak mengubah status respons, sehingga satu alumni tidak masuk dua kelompok sekaligus.
-  const unknownCount = scoped.filter((r) => r.activityStatus === 'BELUM_DIKETAHUI').length;
-  const declaredCount = scoped.filter((r) => r.activityStatus !== 'BELUM_DIKETAHUI').length;
+  const declared = scoped.filter((r) => r.activityStatus !== 'BELUM_DIKETAHUI');
+  const declaredCount = declared.length;
   const respondedCount = declaredCount;
+  const verifiedCount = declared.filter((r) => r.verificationStatus === 'TERVERIFIKASI').length;
+  const unverifiedCount = respondedCount - verifiedCount;
+  const unknownCount = totalGraduates - respondedCount;
 
   const activityDistribution = {
     BEKERJA: ratio(
