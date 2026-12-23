@@ -629,6 +629,7 @@ export class PrismaStore implements ErapStore {
     let kelasBaru = 0;
 
     await this.db.$transaction(async (tx) => {
+      const periodeAktif = await tx.periode.findFirst({ where: { aktif: true } });
       const existingKelas = await tx.kelas.findMany();
       const kelasMap = new Map(existingKelas.map((k) => [k.nama.toLowerCase(), k]));
       const existingSiswa = await tx.siswa.findMany();
@@ -679,6 +680,21 @@ export class PrismaStore implements ErapStore {
         } else {
           const nextNisn = nisn ?? lama.nisn;
           if (lama.nama !== nama || lama.nisn !== nextNisn || lama.kelasId !== kelas.id || lama.status !== status) {
+            if (lama.kelasId !== kelas.id && periodeAktif) {
+              await tx.riwayatPerpindahanSiswa.create({
+                data: {
+                  id: randomUUID(),
+                  periodeId: periodeAktif.id,
+                  siswaId: lama.id,
+                  dariKelasId: lama.kelasId,
+                  keKelasId: kelas.id,
+                  alasan: "Sinkronisasi master siswa lintas portal",
+                  olehSub: "system:sync",
+                  olehNama: "Sinkronisasi Portal",
+                  pada: new Date(),
+                },
+              });
+            }
             const updated = await tx.siswa.update({
               where: { id: lama.id },
               data: { nama, nisn: nextNisn, kelasId: kelas.id, status },

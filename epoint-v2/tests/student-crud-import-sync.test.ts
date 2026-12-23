@@ -9,7 +9,15 @@ import {
   validateImportFileMeta,
   validateImportMatrix,
 } from "../src/lib/student-import";
-import { parseClassParts, syncStudentsToPortals } from "../src/lib/student-sync";
+import {
+  MemoryStudentSyncOutboxStore,
+  parseClassParts,
+  replayStudentSyncOutbox,
+  syncStudentsToPortals,
+  syncWithOutbox,
+  type PortalDispatcher,
+  type SyncStudentPayload,
+} from "../src/lib/student-sync";
 import { createStudentSchema, neutralizeSpreadsheetCell } from "../src/lib/validation";
 
 describe("E-Point RBAC ADMIN_IT & KEPALA_SEKOLAH super admin", () => {
@@ -120,5 +128,100 @@ describe("Validasi CRUD, impor CSV/XLSX, anti-formula injection, dan parser kela
       if (prevUrl !== undefined) process.env.ERAPORT_SYNC_URL = prevUrl;
       if (prevSecret !== undefined) process.env.ERAPORT_SYNC_SECRET = prevSecret;
     }
+  });
+
+  it("outbox sinkronisasi menangani create, update, pindah kelas, nonaktif, duplikat, portal mati, dan replay tanpa duplikasi", async () => {
+    const outbox = new MemoryStudentSyncOutboxStore();
+    const actor = { sub: "admin-it-1", name: "Admin IT", role: "ADMIN_IT" };
+
+    const targetDb = {
+      presta: new Map<string, SyncStudentPayload>(),
+      riasec: new Map<string, SyncStudentPayload>(),
+      sentra: new Map<string, SyncStudentPayload>(),
+      eraport: new Map<string, SyncStudentPayload>(),
+      eraportDown: false,
+      eraportEvents: new Set<string>(),
+    };
+
+    const dispatcher: PortalDispatcher = {
+      presta: async (items) => {
+        for (const s of items) targetDb.presta.set(s.nis, s);
+        return { portal: "presta", status: "SYNCED", count: items.length };
+      },
+      riasec: async (items) => {
+        for (const s of items) targetDb.riasec.set(s.nis, s);
+        return { portal: "riasec", status: "SYNCED", count: items.length };
+      },
+      sentra: async (items) => {
+        for (const s of items) targetDb.sentra.set(s.nis, s);
+        return { portal: "sentra", status: "SYNCED", count: items.length };
+      },
+      eraport: async (items) => {
+        if (targetDb.eraportDown) throw new Error("eRapor 503 down");
+        for (const s of items) {
+          if (s.eventId && targetDb.eraportEvents.has(s.eventId)) continue;
+          if (s.eventId) targetDb.eraportEvents.add(s.eventId);
+          targetDb.eraport.set(s.nis, s);
+        }
+        return { portal: "eraport", status: "SYNCED", count: items.length };
+      },
+    };
+
+    const base: SyncStudentPayload & { eventId?: string } = {
+      eventId: "ev-create-1",
+      nis: "2026901",
+      nisn: "0099887766",
+      nama: "Siswa Uji Sinkron",
+      namaKelas: "X MPLB 1",
+      jurusan: "MPLB",
+      jenisKelamin: "L",
+      status: "AKTIF",
+      tahunLulus: null,
+    };
+
+    // 1. Create
+    const r1 = await syncWithOutbox([base], actor, { store: outbox, dispatcher, batchId: "b1" });
+    assert.equal(r1.failedCount, 0);
+    assert.equal(targetDb.eraport.get("2026901")?.namaKelas, "X MPLB 1");
+
+    // 2. Duplicate eventId -> skipped cleanly, 0 duplicates
+    await syncWithOutbox([base], actor, { store: outbox, dispatcher, batchId: "b1" });
+    assert.equal(outbox.rows.filter((r) => r.nis === "2026901" && r.portal === "eraport").length, 1);
+
+    // 3. Update identitas + pindah kelas while eRapor is DOWN
+    targetDb.eraportDown = true;
+    const updated: SyncStudentPayload & { eventId?: string } = {
+      ...base,
+      eventId: "ev-move-2",
+      nama: "Siswa Uji Sinkron Revisi",
+      namaKelas: "XI MPLB 2",
+    };
+    const r2 = await syncWithOutbox([updated], actor, { store: outbox, dispatcher, batchId: "b2" });
+    assert.equal(r2.failedCount, 1);
+    assert.equal(r2.portals.find((p) => p.portal === "eraport")?.status, "FAILED");
+    assert.equal(r2.portals.find((p) => p.portal === "presta")?.status, "SYNCED");
+    assert.equal(targetDb.sentra.get("2026901")?.namaKelas, "XI MPLB 2");
+    assert.equal(targetDb.eraport.get("2026901")?.namaKelas, "X MPLB 1");
+
+    // 4. Nonaktifkan siswa sebelum replay (urutan perubahan: sequence 3 superseding failed sequence 2)
+    const nonaktif: SyncStudentPayload & { eventId?: string } = {
+      ...updated,
+      eventId: "ev-nonaktif-3",
+      status: "NONAKTIF",
+    };
+    targetDb.eraportDown = false;
+    const r3 = await syncWithOutbox([nonaktif], actor, { store: outbox, dispatcher, batchId: "b3" });
+    assert.equal(r3.failedCount, 0);
+    assert.equal(targetDb.eraport.get("2026901")?.status, "NONAKTIF");
+    assert.equal(targetDb.eraport.get("2026901")?.namaKelas, "XI MPLB 2");
+    assert.equal(targetDb.eraport.get("2026901")?.nama, "Siswa Uji Sinkron Revisi");
+
+    // Replay check: older failed event cancelled, 0 duplicates, 0 NULL required fields
+    const replayCheck = await replayStudentSyncOutbox(actor, { force: true }, { store: outbox, dispatcher });
+    assert.equal(replayCheck.failedCount, 0);
+    assert.equal(targetDb.eraport.size, 1);
+    assert.ok(targetDb.eraport.get("2026901")?.nis);
+    assert.ok(targetDb.eraport.get("2026901")?.nama);
+    assert.ok(targetDb.eraport.get("2026901")?.namaKelas);
   });
 });

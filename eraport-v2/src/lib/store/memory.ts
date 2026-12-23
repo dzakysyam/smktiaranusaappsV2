@@ -519,6 +519,8 @@ export class MemoryStore implements ErapStore {
       .sort((a, b) => b.pada.localeCompare(a.pada));
   }
 
+  private readonly processedSyncEvents = new Set<string>();
+
   async sinkronSiswaMassal(items: readonly SinkronSiswaItem[]): Promise<HasilSinkronSiswa> {
     const seen = new Set<string>();
     const alasanDitolak: { nis: string; alasan: string }[] = [];
@@ -527,8 +529,13 @@ export class MemoryStore implements ErapStore {
     let diperbarui = 0;
     let duplikat = 0;
     let kelasBaru = 0;
+    const periodeAktif = this.periode.find((p) => p.aktif);
 
     for (const item of items) {
+      if (item.eventId && this.processedSyncEvents.has(item.eventId)) {
+        duplikat++;
+        continue;
+      }
       const nis = (item.nis ?? "").trim();
       const nama = (item.nama ?? "").trim();
       const namaKelas = (item.namaKelas ?? "").trim().replace(/\s+/g, " ");
@@ -573,10 +580,24 @@ export class MemoryStore implements ErapStore {
         const lama = this.siswa[idx]!;
         const nextNisn = nisn ?? lama.nisn;
         if (lama.nama !== nama || lama.nisn !== nextNisn || lama.kelasId !== kelas.id || lama.status !== status) {
+          if (lama.kelasId !== kelas.id && periodeAktif) {
+            this.riwayatPerpindahan.push({
+              id: idBaru("pndh"),
+              periodeId: periodeAktif.id,
+              siswaId: lama.id,
+              dariKelasId: lama.kelasId,
+              keKelasId: kelas.id,
+              alasan: "Sinkronisasi master siswa lintas portal",
+              olehSub: "system:sync",
+              olehNama: "Sinkronisasi Portal",
+              pada: new Date().toISOString(),
+            });
+          }
           this.siswa[idx] = { ...lama, nama, nisn: nextNisn, kelasId: kelas.id, status };
           diperbarui++;
         }
       }
+      if (item.eventId) this.processedSyncEvents.add(item.eventId);
     }
 
     if (ditambah > 0 || diperbarui > 0 || kelasBaru > 0) this.tulis();

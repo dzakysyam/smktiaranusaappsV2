@@ -154,3 +154,27 @@ model ProfilePhoto {
 
   @@map("profile_photo")
 }
+
+model StudentSyncOutbox {
+  id            String    @id @default(uuid()) @db.Uuid
+  eventId       String    @unique @map("event_id")
+  sequence      Int       @default(autoincrement())
+  nis           String
+  portal        String
+  action        String    @default("UPSERT")
+  payload       Json
+  status        String    @default("PENDING")
+  attempts      Int       @default(0)
+  lastError     String?   @map("last_error")
+  lastAttemptAt DateTime? @map("last_attempt_at") @db.Timestamptz(6)
+  nextRetryAt   DateTime? @map("next_retry_at") @db.Timestamptz(6)
+  syncedAt      DateTime? @map("synced_at") @db.Timestamptz(6)
+  actorSub      String    @map("actor_sub")
+  actorNama     String    @map("actor_nama")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, sequence])
+  @@index([nis, portal, sequence(sort: Desc)])
+  @@map("student_sync_outbox")
+}

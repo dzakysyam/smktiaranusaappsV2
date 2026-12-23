@@ -17,7 +17,7 @@ import {
   tetapkanWaliKelas,
 } from "../src/lib/layanan";
 import { MemoryStore } from "../src/lib/store/memory";
-import { dataDemo } from "./fixtures/data-uji";
+import { dataDemo, PERIODE_DEMO } from "./fixtures/data-uji";
 
 let store: MemoryStore;
 beforeEach(() => {
@@ -133,5 +133,30 @@ describe("Ruang Kelas, Penugasan, Sinkronisasi Siswa, dan Klasemen per Jurusan",
     const k = (await klasemen(store, s, { cakupan: "program" }))!;
     assert.equal(k.podium.length, 0);
     assert.equal(k.daftar, null);
+  });
+
+  it("sinkronSiswaMassal idempoten lewat eventId, mencatat perpindahan kelas, dan menjaga histori nilai saat NONAKTIF", async () => {
+    const nilaiSebelum = (await store.daftarNilai(PERIODE_DEMO)).filter((n) => n.siswaId === "s-k-xa-01");
+    assert.ok(nilaiSebelum.length > 0);
+
+    const h1 = await store.sinkronSiswaMassal([
+      { eventId: "sync-ev-1", nis: "demo.xa01", nama: "Siswa Demo X-A 01", namaKelas: "X Demo B", status: "NONAKTIF" },
+    ]);
+    assert.equal(h1.diperbarui, 1);
+    assert.equal(h1.duplikat, 0);
+
+    // Event duplikat diabaikan idempoten
+    const hDup = await store.sinkronSiswaMassal([
+      { eventId: "sync-ev-1", nis: "demo.xa01", nama: "Siswa Demo X-A 01", namaKelas: "X Demo B", status: "NONAKTIF" },
+    ]);
+    assert.equal(hDup.duplikat, 1);
+
+    // Histori perpindahan kelas tercatat & histori nilai tetap utuh
+    const riwayatPindah = (await store.daftarRiwayatPerpindahan()).filter((r) => r.siswaId === "s-k-xa-01");
+    assert.equal(riwayatPindah.length, 1);
+    assert.equal(riwayatPindah[0]!.keKelasId, "k-xb");
+
+    const nilaiSesudah = (await store.daftarNilai(PERIODE_DEMO)).filter((n) => n.siswaId === "s-k-xa-01");
+    assert.equal(nilaiSesudah.length, nilaiSebelum.length);
   });
 });

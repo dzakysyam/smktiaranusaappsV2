@@ -99,6 +99,7 @@ export function SiswaManager({
   const [form, setForm] = useState<StudentFormState>(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [replaying, setReplaying] = useState(false);
 
   // Modal Konfirmasi Nonaktifkan / Aktifkan
   const [confirmTarget, setConfirmTarget] = useState<StudentComputedSummary | null>(null);
@@ -241,6 +242,29 @@ export function SiswaManager({
     }
   }
 
+  async function handleReplaySync() {
+    setReplaying(true);
+    setBanner(null);
+    try {
+      const res = await fetch("/api/v1/integrations/student-sync", { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setBanner({ kind: "err", text: json.error || "Gagal mengulangi sinkronisasi." });
+        return;
+      }
+      if (json.sync) setSyncInfo(json.sync);
+      const hasFail = Boolean(json.sync?.failedCount);
+      setBanner({
+        kind: hasFail ? "err" : "ok",
+        text: hasFail
+          ? "Sebagian portal masih gagal menerima sinkronisasi. Periksa detail status portal."
+          : "Sinkronisasi ulang berhasil diselesaikan ke seluruh portal.",
+      });
+    } finally {
+      setReplaying(false);
+    }
+  }
+
   function downloadImportReport() {
     if (!commitResult?.reportCsv) return;
     const blob = new Blob([commitResult.reportCsv], { type: "text/csv;charset=utf-8;" });
@@ -278,17 +302,31 @@ export function SiswaManager({
         >
           <div style={{ fontSize: 13 }}>
             <strong>Sinkronisasi lintas portal terakhir:</strong> {formatSyncTime(syncInfo.syncedAt)} ({syncInfo.totalStudents} siswa)
+            {typeof syncInfo.failedCount === "number" && syncInfo.failedCount > 0 ? (
+              <span style={{ color: "#b91c1c", marginLeft: 8 }}>· {syncInfo.failedCount} antrean gagal</span>
+            ) : null}
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             {syncInfo.portals.map((p) => (
               <span
                 key={p.portal}
                 className={`badge ${p.status === "SYNCED" ? "badge-success" : p.status === "FAILED" ? "badge-danger" : "badge-neutral"}`}
                 title={p.error || `${p.count} baris`}
               >
-                {p.portal.toUpperCase()}: {p.status === "SYNCED" ? `Tersinkron (${p.count})` : p.status === "SKIPPED" ? "Dilewati" : "Gagal"}
+                {p.portal.toUpperCase()}: {p.status === "SYNCED" ? `Tersinkron (${p.count})` : p.status === "SKIPPED" ? "Dilewati" : `Gagal${p.error ? ` (${p.error})` : ""}`}
               </span>
             ))}
+            {canManage && ((syncInfo.failedCount ?? 0) > 0 || (syncInfo.pendingCount ?? 0) > 0 || syncInfo.portals.some((p) => p.status === "FAILED")) ? (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
+                disabled={replaying}
+                onClick={handleReplaySync}
+              >
+                {replaying ? "Menyinkronkan…" : "Ulangi Sinkronisasi"}
+              </button>
+            ) : null}
           </div>
         </section>
       ) : null}

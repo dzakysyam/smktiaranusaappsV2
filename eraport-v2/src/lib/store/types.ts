@@ -68,6 +68,8 @@ export type RiwayatPenugasan = {
   readonly pada: string;
 };
 export type SinkronSiswaItem = {
+  readonly eventId?: string;
+  readonly sequence?: number;
   readonly nis: string;
   readonly nisn?: string | null;
   readonly nama: string;

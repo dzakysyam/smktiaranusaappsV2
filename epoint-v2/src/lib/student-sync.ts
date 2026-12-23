@@ -12,17 +12,283 @@ export type SyncStudentPayload = {
   readonly tahunLulus: string | null;
 };
 
+export type OutboxPortal = "presta" | "riasec" | "sentra" | "eraport";
+export type OutboxStatus = "PENDING" | "SYNCED" | "FAILED" | "CANCELLED";
+
 export type PortalSyncResult = {
-  readonly portal: "presta" | "riasec" | "sentra" | "eraport";
+  readonly portal: OutboxPortal;
   readonly status: "SYNCED" | "SKIPPED" | "FAILED";
   readonly count: number;
+  readonly pendingCount?: number;
+  readonly failedCount?: number;
   readonly error?: string;
 };
 
 export type SyncReport = {
   readonly syncedAt: string;
   readonly totalStudents: number;
+  readonly pendingCount?: number;
+  readonly failedCount?: number;
   readonly portals: readonly PortalSyncResult[];
+};
+
+export type OutboxRecord = {
+  id: string;
+  eventId: string;
+  sequence: number;
+  nis: string;
+  portal: OutboxPortal;
+  action: string;
+  payload: SyncStudentPayload & { eventId?: string; sequence?: number };
+  status: OutboxStatus;
+  attempts: number;
+  lastError: string | null;
+  lastAttemptAt: Date | null;
+  nextRetryAt: Date | null;
+  syncedAt: Date | null;
+  actorSub: string;
+  actorNama: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
+export interface StudentSyncOutboxStore {
+  enqueue(entries: readonly { eventId: string; nis: string; portal: OutboxPortal; payload: SyncStudentPayload; actorSub: string; actorNama: string }[]): Promise<OutboxRecord[]>;
+  listActionable(now: Date, force: boolean, limit?: number): Promise<OutboxRecord[]>;
+  maxSyncedSequence(nis: string, portal: OutboxPortal): Promise<number>;
+  markSynced(ids: readonly string[], syncedAt: Date): Promise<void>;
+  markCancelled(ids: readonly string[], reason: string): Promise<void>;
+  markFailed(ids: readonly string[], attempts: number, error: string, now: Date, nextRetryAt: Date): Promise<void>;
+  summaryCounts(): Promise<{ pending: number; failed: number; lastSyncedAt: Date | null; portalErrors: Partial<Record<OutboxPortal, { failed: number; pending: number; lastError: string | null }>> }>;
+}
+
+const PORTALS: readonly OutboxPortal[] = ["presta", "riasec", "sentra", "eraport"];
+
+export class MemoryStudentSyncOutboxStore implements StudentSyncOutboxStore {
+  private seq = 0;
+  readonly rows: OutboxRecord[] = [];
+
+  async enqueue(entries: readonly { eventId: string; nis: string; portal: OutboxPortal; payload: SyncStudentPayload; actorSub: string; actorNama: string }[]): Promise<OutboxRecord[]> {
+    const inserted: OutboxRecord[] = [];
+    for (const e of entries) {
+      const existing = this.rows.find((r) => r.eventId === e.eventId);
+      if (existing) continue;
+      this.seq += 1;
+      const now = new Date();
+      const rec: OutboxRecord = {
+        id: randomUUID(),
+        eventId: e.eventId,
+        sequence: this.seq,
+        nis: e.nis,
+        portal: e.portal,
+        action: "UPSERT",
+        payload: { ...e.payload, eventId: e.eventId, sequence: this.seq },
+        status: "PENDING",
+        attempts: 0,
+        lastError: null,
+        lastAttemptAt: null,
+        nextRetryAt: null,
+        syncedAt: null,
+        actorSub: e.actorSub,
+        actorNama: e.actorNama,
+        createdAt: now,
+        updatedAt: now,
+      };
+      this.rows.push(rec);
+      inserted.push(rec);
+    }
+    return inserted;
+  }
+
+  async listActionable(now: Date, force: boolean, limit = 500): Promise<OutboxRecord[]> {
+    return this.rows
+      .filter((r) => r.status === "PENDING" || (r.status === "FAILED" && (force || !r.nextRetryAt || r.nextRetryAt <= now)))
+      .sort((a, b) => a.sequence - b.sequence)
+      .slice(0, limit);
+  }
+
+  async maxSyncedSequence(nis: string, portal: OutboxPortal): Promise<number> {
+    let max = 0;
+    for (const r of this.rows) {
+      if (r.nis === nis && r.portal === portal && r.status === "SYNCED" && r.sequence > max) max = r.sequence;
+    }
+    return max;
+  }
+
+  async markSynced(ids: readonly string[], syncedAt: Date): Promise<void> {
+    const set = new Set(ids);
+    for (const r of this.rows) {
+      if (!set.has(r.id)) continue;
+      r.status = "SYNCED";
+      r.attempts += 1;
+      r.lastError = null;
+      r.lastAttemptAt = syncedAt;
+      r.nextRetryAt = null;
+      r.syncedAt = syncedAt;
+      r.updatedAt = syncedAt;
+    }
+  }
+
+  async markCancelled(ids: readonly string[], reason: string): Promise<void> {
+    const set = new Set(ids);
+    const now = new Date();
+    for (const r of this.rows) {
+      if (!set.has(r.id)) continue;
+      r.status = "CANCELLED";
+      r.lastError = reason;
+      r.updatedAt = now;
+    }
+  }
+
+  async markFailed(ids: readonly string[], attempts: number, error: string, now: Date, nextRetryAt: Date): Promise<void> {
+    const set = new Set(ids);
+    for (const r of this.rows) {
+      if (!set.has(r.id)) continue;
+      r.status = "FAILED";
+      r.attempts = attempts;
+      r.lastError = error.slice(0, 180);
+      r.lastAttemptAt = now;
+      r.nextRetryAt = nextRetryAt;
+      r.updatedAt = now;
+    }
+  }
+
+  async summaryCounts() {
+    let pending = 0;
+    let failed = 0;
+    let lastSyncedAt: Date | null = null;
+    const portalErrors: Partial<Record<OutboxPortal, { failed: number; pending: number; lastError: string | null }>> = {};
+    for (const r of this.rows) {
+      if (r.status === "PENDING") pending += 1;
+      if (r.status === "FAILED") failed += 1;
+      if (r.status === "SYNCED" && r.syncedAt && (!lastSyncedAt || r.syncedAt > lastSyncedAt)) lastSyncedAt = r.syncedAt;
+      if (r.status === "PENDING" || r.status === "FAILED") {
+        const cur = portalErrors[r.portal] ?? { failed: 0, pending: 0, lastError: null };
+        if (r.status === "FAILED") { cur.failed += 1; cur.lastError = r.lastError; }
+        else cur.pending += 1;
+        portalErrors[r.portal] = cur;
+      }
+    }
+    return { pending, failed, lastSyncedAt, portalErrors };
+  }
+}
+
+class PrismaStudentSyncOutboxStore implements StudentSyncOutboxStore {
+  async enqueue(entries: readonly { eventId: string; nis: string; portal: OutboxPortal; payload: SyncStudentPayload; actorSub: string; actorNama: string }[]): Promise<OutboxRecord[]> {
+    const inserted: OutboxRecord[] = [];
+    for (const e of entries) {
+      const row = await prisma.studentSyncOutbox.upsert({
+        where: { eventId: e.eventId },
+        create: {
+          eventId: e.eventId,
+          nis: e.nis,
+          portal: e.portal,
+          action: "UPSERT",
+          payload: e.payload as unknown as object,
+          status: "PENDING",
+          actorSub: e.actorSub,
+          actorNama: e.actorNama,
+        },
+        update: {},
+      });
+      inserted.push({
+        ...row,
+        portal: row.portal as OutboxPortal,
+        status: row.status as OutboxStatus,
+        payload: { ...(row.payload as unknown as SyncStudentPayload), eventId: row.eventId, sequence: row.sequence },
+      });
+    }
+    return inserted;
+  }
+
+  async listActionable(now: Date, force: boolean, limit = 500): Promise<OutboxRecord[]> {
+    const rows = await prisma.studentSyncOutbox.findMany({
+      where: force
+        ? { status: { in: ["PENDING", "FAILED"] } }
+        : {
+            OR: [
+              { status: "PENDING" },
+              { status: "FAILED", OR: [{ nextRetryAt: null }, { nextRetryAt: { lte: now } }] },
+            ],
+          },
+      orderBy: { sequence: "asc" },
+      take: limit,
+    });
+    return rows.map((row) => ({
+      ...row,
+      portal: row.portal as OutboxPortal,
+      status: row.status as OutboxStatus,
+      payload: { ...(row.payload as unknown as SyncStudentPayload), eventId: row.eventId, sequence: row.sequence },
+    }));
+  }
+
+  async maxSyncedSequence(nis: string, portal: OutboxPortal): Promise<number> {
+    const agg = await prisma.studentSyncOutbox.aggregate({
+      where: { nis, portal, status: "SYNCED" },
+      _max: { sequence: true },
+    });
+    return agg._max.sequence ?? 0;
+  }
+
+  async markSynced(ids: readonly string[], syncedAt: Date): Promise<void> {
+    if (ids.length === 0) return;
+    await prisma.studentSyncOutbox.updateMany({
+      where: { id: { in: [...ids] } },
+      data: { status: "SYNCED", attempts: { increment: 1 }, lastError: null, lastAttemptAt: syncedAt, nextRetryAt: null, syncedAt },
+    });
+  }
+
+  async markCancelled(ids: readonly string[], reason: string): Promise<void> {
+    if (ids.length === 0) return;
+    await prisma.studentSyncOutbox.updateMany({
+      where: { id: { in: [...ids] } },
+      data: { status: "CANCELLED", lastError: reason.slice(0, 180) },
+    });
+  }
+
+  async markFailed(ids: readonly string[], attempts: number, error: string, now: Date, nextRetryAt: Date): Promise<void> {
+    if (ids.length === 0) return;
+    await prisma.studentSyncOutbox.updateMany({
+      where: { id: { in: [...ids] } },
+      data: { status: "FAILED", attempts, lastError: error.slice(0, 180), lastAttemptAt: now, nextRetryAt },
+    });
+  }
+
+  async summaryCounts() {
+    const [pending, failed, lastRow, activeErrors] = await Promise.all([
+      prisma.studentSyncOutbox.count({ where: { status: "PENDING" } }),
+      prisma.studentSyncOutbox.count({ where: { status: "FAILED" } }),
+      prisma.studentSyncOutbox.findFirst({ where: { status: "SYNCED" }, orderBy: { syncedAt: "desc" }, select: { syncedAt: true } }),
+      prisma.studentSyncOutbox.findMany({
+        where: { status: { in: ["PENDING", "FAILED"] } },
+        orderBy: { sequence: "desc" },
+        take: 100,
+        select: { portal: true, status: true, lastError: true },
+      }),
+    ]);
+    const portalErrors: Partial<Record<OutboxPortal, { failed: number; pending: number; lastError: string | null }>> = {};
+    for (const r of activeErrors) {
+      const p = r.portal as OutboxPortal;
+      const cur = portalErrors[p] ?? { failed: 0, pending: 0, lastError: null };
+      if (r.status === "FAILED") {
+        cur.failed += 1;
+        if (!cur.lastError && r.lastError) cur.lastError = r.lastError;
+      } else {
+        cur.pending += 1;
+      }
+      portalErrors[p] = cur;
+    }
+    return { pending, failed, lastSyncedAt: lastRow?.syncedAt ?? null, portalErrors };
+  }
+}
+
+export const defaultOutboxStore = new PrismaStudentSyncOutboxStore();
+
+export type PortalDispatcher = {
+  presta: (students: readonly (SyncStudentPayload & { eventId?: string; sequence?: number })[]) => Promise<PortalSyncResult>;
+  riasec: (students: readonly (SyncStudentPayload & { eventId?: string; sequence?: number })[]) => Promise<PortalSyncResult>;
+  sentra: (students: readonly (SyncStudentPayload & { eventId?: string; sequence?: number })[], actorSub: string) => Promise<PortalSyncResult>;
+  eraport: (students: readonly (SyncStudentPayload & { eventId?: string; sequence?: number })[]) => Promise<PortalSyncResult>;
 };
 
 type SyncActor = {
@@ -216,7 +482,9 @@ async function syncToSentra(
   return { portal: "sentra", status: "SYNCED", count };
 }
 
-async function syncToEraport(students: readonly SyncStudentPayload[]): Promise<PortalSyncResult> {
+async function syncToEraport(
+  students: readonly (SyncStudentPayload & { eventId?: string; sequence?: number })[],
+): Promise<PortalSyncResult> {
   const baseUrl = process.env.ERAPORT_SYNC_URL?.trim().replace(/\/$/, "");
   const secret = process.env.ERAPORT_SYNC_SECRET?.trim();
   if (!baseUrl || !secret) {
@@ -241,6 +509,8 @@ async function syncToEraport(students: readonly SyncStudentPayload[]): Promise<P
         },
         body: JSON.stringify({
           students: students.map((s) => ({
+            ...(s.eventId ? { eventId: s.eventId } : {}),
+            ...(typeof s.sequence === "number" ? { sequence: s.sequence } : {}),
             nis: s.nis,
             nisn: s.nisn,
             nama: s.nama,
@@ -266,40 +536,166 @@ async function syncToEraport(students: readonly SyncStudentPayload[]): Promise<P
   return { portal: "eraport", status: "SYNCED", count };
 }
 
+const defaultDispatcher: PortalDispatcher = {
+  presta: (s) => syncToPresta(s),
+  riasec: (s) => syncToRiasec(s),
+  sentra: (s, actorSub) => syncToSentra(s, actorSub),
+  eraport: (s) => syncToEraport(s),
+};
+
+async function runPortalDispatch(
+  portal: OutboxPortal,
+  students: readonly (SyncStudentPayload & { eventId?: string; sequence?: number })[],
+  actorSub: string,
+  dispatcher: PortalDispatcher,
+): Promise<PortalSyncResult> {
+  if (portal === "presta") return dispatcher.presta(students);
+  if (portal === "riasec") return dispatcher.riasec(students);
+  if (portal === "sentra") return dispatcher.sentra(students, actorSub);
+  return dispatcher.eraport(students);
+}
+
+export async function replayStudentSyncOutbox(
+  actor: SyncActor,
+  opts: { force?: boolean; batchId?: string } = {},
+  deps: { store?: StudentSyncOutboxStore; dispatcher?: PortalDispatcher } = {},
+): Promise<SyncReport> {
+  const store = deps.store ?? defaultOutboxStore;
+  const dispatcher = deps.dispatcher ?? defaultDispatcher;
+  const now = new Date();
+  const syncedAt = now.toISOString();
+  const actionable = await store.listActionable(now, Boolean(opts.force), 500);
+
+  const byPortal = new Map<OutboxPortal, OutboxRecord[]>();
+  for (const p of PORTALS) byPortal.set(p, []);
+
+  for (const rec of actionable) {
+    const maxSynced = await store.maxSyncedSequence(rec.nis, rec.portal);
+    if (rec.sequence <= maxSynced) {
+      await store.markCancelled([rec.id], "Digantikan oleh event sinkronisasi yang lebih baru.");
+      continue;
+    }
+    byPortal.get(rec.portal)?.push(rec);
+  }
+
+  const portals: PortalSyncResult[] = [];
+  const uniqueNis = new Set<string>();
+
+  for (const portal of PORTALS) {
+    const rows = byPortal.get(portal) ?? [];
+    if (rows.length === 0) continue;
+
+    // Keep only latest sequence per NIS in this portal batch; supersede older queued ones
+    const latestByNis = new Map<string, OutboxRecord>();
+    const supersededIds: string[] = [];
+    for (const r of rows) {
+      uniqueNis.add(r.nis);
+      const prev = latestByNis.get(r.nis);
+      if (prev) supersededIds.push(prev.id);
+      latestByNis.set(r.nis, r);
+    }
+    const latestRows = [...latestByNis.values()];
+    const payloads = latestRows.map((r) => ({ ...r.payload, eventId: r.eventId, sequence: r.sequence }));
+
+    try {
+      const res = await runPortalDispatch(portal, payloads, actor.sub, dispatcher);
+      if (res.status === "SYNCED") {
+        await store.markSynced(latestRows.map((r) => r.id), now);
+        if (supersededIds.length > 0) {
+          await store.markCancelled(supersededIds, "Digantikan oleh event sinkronisasi yang lebih baru.");
+        }
+      } else if (res.status === "FAILED") {
+        const maxAttempt = Math.max(0, ...latestRows.map((r) => r.attempts)) + 1;
+        const backoffMs = Math.min(30 * 60_000, 30_000 * Math.pow(2, maxAttempt - 1));
+        await store.markFailed(
+          latestRows.map((r) => r.id),
+          maxAttempt,
+          res.error ?? "Sinkronisasi portal gagal.",
+          now,
+          new Date(now.getTime() + backoffMs),
+        );
+      }
+      portals.push(res);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.slice(0, 180) : "Kegagalan sinkronisasi tidak diketahui.";
+      const maxAttempt = Math.max(0, ...latestRows.map((r) => r.attempts)) + 1;
+      const backoffMs = Math.min(30 * 60_000, 30_000 * Math.pow(2, maxAttempt - 1));
+      await store.markFailed(
+        latestRows.map((r) => r.id),
+        maxAttempt,
+        msg,
+        now,
+        new Date(now.getTime() + backoffMs),
+      );
+      portals.push({ portal, status: "FAILED", count: 0, error: msg });
+    }
+  }
+
+  const summary = await store.summaryCounts();
+  return {
+    syncedAt,
+    totalStudents: uniqueNis.size,
+    pendingCount: summary.pending,
+    failedCount: summary.failed,
+    portals,
+  };
+}
+
+export async function syncWithOutbox(
+  students: readonly (SyncStudentPayload & { eventId?: string })[],
+  actor: SyncActor,
+  deps: { store?: StudentSyncOutboxStore; dispatcher?: PortalDispatcher; batchId?: string } = {},
+): Promise<SyncReport> {
+  const store = deps.store ?? defaultOutboxStore;
+  const batchId = deps.batchId ?? randomUUID();
+  const entries = students.flatMap((s) =>
+    PORTALS.map((portal) => ({
+      eventId: s.eventId ? `${s.eventId}::${portal}` : `${s.nis}::${portal}::${batchId}`,
+      nis: s.nis,
+      portal,
+      payload: s,
+      actorSub: actor.sub,
+      actorNama: actor.name,
+    })),
+  );
+  await store.enqueue(entries);
+  const report = await replayStudentSyncOutbox(actor, { force: true, batchId }, deps);
+  return { ...report, totalStudents: students.length };
+}
+
 /**
- * Sinkronisasi otomatis idempoten data siswa dari E-Point ke PRESTA, RIASEC, SENTRA, dan eRapor.
- * Kegagalan satu portal tidak membatalkan penyimpanan di E-Point maupun portal lain.
+ * Sinkronisasi otomatis idempoten data siswa dari E-Point ke PRESTA, RIASEC, SENTRA, dan eRapor
+ * melalui outbox berurutan dengan retry dan mekanisme replay.
  */
 export async function syncStudentsToPortals(
-  students: readonly SyncStudentPayload[],
+  students: readonly (SyncStudentPayload & { eventId?: string })[],
   actor: SyncActor,
 ): Promise<SyncReport> {
   const syncedAt = new Date().toISOString();
   if (students.length === 0) {
-    return { syncedAt, totalStudents: 0, portals: [] };
+    return { syncedAt, totalStudents: 0, pendingCount: 0, failedCount: 0, portals: [] };
   }
 
-  const portals: PortalSyncResult[] = [];
-  const tasks: ReadonlyArray<{ portal: PortalSyncResult["portal"]; run: () => Promise<PortalSyncResult> }> = [
-    { portal: "presta", run: () => syncToPresta(students) },
-    { portal: "riasec", run: () => syncToRiasec(students) },
-    { portal: "sentra", run: () => syncToSentra(students, actor.sub) },
-    { portal: "eraport", run: () => syncToEraport(students) },
-  ];
-  for (const task of tasks) {
-    try {
-      portals.push(await task.run());
-    } catch (err) {
-      portals.push({
-        portal: task.portal,
-        status: "FAILED",
-        count: 0,
-        error: err instanceof Error ? err.message.slice(0, 180) : "Kegagalan sinkronisasi tidak diketahui.",
-      });
+  let report: SyncReport;
+  try {
+    report = await syncWithOutbox(students, actor);
+  } catch {
+    // Fallback langsung bila tabel outbox belum tersedia di lingkungan uji terisolasi
+    const portals: PortalSyncResult[] = [];
+    for (const portal of PORTALS) {
+      try {
+        portals.push(await runPortalDispatch(portal, students, actor.sub, defaultDispatcher));
+      } catch (err) {
+        portals.push({
+          portal,
+          status: "FAILED",
+          count: 0,
+          error: err instanceof Error ? err.message.slice(0, 180) : "Kegagalan sinkronisasi tidak diketahui.",
+        });
+      }
     }
+    report = { syncedAt, totalStudents: students.length, portals };
   }
-
-  const report: SyncReport = { syncedAt, totalStudents: students.length, portals };
 
   try {
     await prisma.auditLog.create({
@@ -321,10 +717,33 @@ export async function syncStudentsToPortals(
 }
 
 export async function getLastSyncStatus(): Promise<SyncReport | null> {
-  const row = await prisma.auditLog.findFirst({
-    where: { action: "STUDENT_SYNC" },
-    orderBy: { createdAt: "desc" },
-  });
-  if (!row || !row.detail || typeof row.detail !== "object") return null;
-  return row.detail as unknown as SyncReport;
+  const [row, outboxSummary] = await Promise.all([
+    prisma.auditLog.findFirst({
+      where: { action: "STUDENT_SYNC" },
+      orderBy: { createdAt: "desc" },
+    }),
+    defaultOutboxStore.summaryCounts().catch(() => null),
+  ]);
+  if (!row || !row.detail || typeof row.detail !== "object") {
+    if (!outboxSummary || !outboxSummary.lastSyncedAt) return null;
+    return {
+      syncedAt: outboxSummary.lastSyncedAt.toISOString(),
+      totalStudents: 0,
+      pendingCount: outboxSummary.pending,
+      failedCount: outboxSummary.failed,
+      portals: PORTALS.map((portal) => {
+        const pe = outboxSummary.portalErrors[portal];
+        if (pe && pe.failed > 0) {
+          return { portal, status: "FAILED", count: 0, failedCount: pe.failed, error: pe.lastError ?? undefined };
+        }
+        return { portal, status: "SYNCED", count: 0 };
+      }),
+    };
+  }
+  const base = row.detail as unknown as SyncReport;
+  return {
+    ...base,
+    pendingCount: outboxSummary?.pending ?? base.pendingCount ?? 0,
+    failedCount: outboxSummary?.failed ?? base.failedCount ?? 0,
+  };
 }
