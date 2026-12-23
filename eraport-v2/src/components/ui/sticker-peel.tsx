@@ -385,13 +385,19 @@ export function StickerPeel({
     const canvas = canvasRef.current;
     const hit = hitRef.current;
     const parent = root?.parentElement;
-    const gl = canvas?.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: true,
-      depth: true,
-      stencil: false,
-    });
+    let gl: WebGL2RenderingContext | null | undefined;
+    try {
+      gl = canvas?.getContext('webgl2', {
+        alpha: true,
+        premultipliedAlpha: true,
+        antialias: true,
+        depth: true,
+        stencil: false,
+      });
+    } catch {
+      setFallback(true);
+      return undefined;
+    }
     if (!root || !canvas || !hit || !parent || !gl) {
       setFallback(true);
       return undefined;

@@ -6,6 +6,7 @@ next-env.d.ts
 *.tsbuildinfo
 # Data asli sekolah (dump lama, akun) tidak boleh masuk git
 *.sql
+!/scripts/pulihkan-anggota-rapor.sql
 *.local.json
 /impor/
 cadangan/

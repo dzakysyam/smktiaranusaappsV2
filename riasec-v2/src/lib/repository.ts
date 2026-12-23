@@ -500,9 +500,10 @@ export async function getBkDashboardData(options?: {
   const filteredPopulation = kelasFilter
     ? allPopulation.filter((s) => s.kelas === kelasFilter)
     : allPopulation;
-  const filteredAssessments = kelasFilter
-    ? allAssessments.filter((a) => a.kelas === kelasFilter)
-    : allAssessments;
+  // Ikuti kelas populasi pada periode ini tanpa menimpa kelas asli di arsip.
+  const filteredAssessments = allAssessments
+    .map((a) => ({ ...a, kelas: studentMap.get(a.nis)?.kelas ?? a.kelas }))
+    .filter((a) => !kelasFilter || a.kelas === kelasFilter);
 
   const submittedNisSet = new Set(filteredAssessments.map((a) => a.nis));
   const totalSiswa = filteredPopulation.length;

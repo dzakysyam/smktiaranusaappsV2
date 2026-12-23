@@ -90,7 +90,14 @@ export async function loadAllStudentsArrearsFromDb(
 ) {
   assertRecapAccess(actor);
   const students = await prisma.student.findMany({
-    where: { deletedAt: null },
+    where: {
+      deletedAt: null,
+      angkatan: filter?.angkatan || undefined,
+      tingkat: filter?.tingkat || undefined,
+      jurusan: filter?.jurusan || undefined,
+      rombel: filter?.rombel || undefined,
+      status: filter?.status || undefined,
+    },
     include: {
       charges: {
         include: {
@@ -100,7 +107,6 @@ export async function loadAllStudentsArrearsFromDb(
       },
     },
     orderBy: { nis: "asc" },
-    take: 2000,
   });
 
   const entries = students.map(s => ({

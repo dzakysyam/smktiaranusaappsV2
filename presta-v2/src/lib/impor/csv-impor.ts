@@ -153,7 +153,7 @@ export function rencanakanImporSiswaCsv(rawText: string): {
 
   rows.forEach((row, idx) => {
     const lineNo = idx + 2;
-    const nis = pickField(row, ["nis"]);
+    const nis = (row.nis ?? row.nomor_induk_siswa ?? row.no_induk_siswa ?? pickField(row, ["nis"])).trim();
     const nama = pickField(row, ["nama_lengkap", "nama_siswa", "nama"]).replace(/\s+/g, " ");
     const jkRaw = pickField(row, ["jenis_kelamin", "jk", "gender"]);
     const kelasRaw = pickField(row, ["kelas", "nama_kelas", "rombel"]).replace(/\s+/g, " ").toUpperCase();

@@ -29,6 +29,7 @@ async function main() {
       await db.tindakLanjut.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
       await db.notifikasi.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
       await db.agenda.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
+      await db.anggotaRapor.deleteMany({ where: { periodeId: { startsWith: PREFIX_UJI } } });
       await db.raporKelas.deleteMany({ where: { periodeId: { startsWith: PREFIX_UJI } } });
       await db.catatanUjian.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
       await db.ujian.deleteMany({ where: { id: { startsWith: PREFIX_UJI } } });
@@ -98,6 +99,9 @@ async function main() {
         create: { ...c, dicatatPada: new Date(c.dicatatPada), diperbaruiPada: new Date(c.diperbaruiPada) },
         update: { status: c.status, alasan: c.alasan, diperbaruiPada: new Date(c.diperbaruiPada) },
       });
+    }
+    if (d.anggotaRapor?.length) {
+      await db.anggotaRapor.createMany({ data: d.anggotaRapor, skipDuplicates: true });
     }
     for (const r of d.raporKelas ?? []) {
       await db.raporKelas.upsert({

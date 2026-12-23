@@ -1,7 +1,7 @@
 <?php
 // actions/export_user.php
-require_once '../config/database.php';
-require_once '../vendor/autoload.php';
+require_once __DIR__ . '/../includes/kepsek_guard.php';
+require_once __DIR__ . '/../vendor/autoload.php';
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;

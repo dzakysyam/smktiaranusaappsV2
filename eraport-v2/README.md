@@ -17,6 +17,22 @@ npm run dev                   # http://localhost:3304
 npm test
 ```
 
+### Riwayat kelas untuk rapor terbit
+
+Penerbitan baru menyimpan keanggotaan siswa per periode dalam tabel
+`anggota_rapor` bersama status penerbitan. Sebelum memperbarui instalasi lama,
+cadangkan basis data dan uji penambahan tabel pada salinan terpisah. Perbarui
+skema Prisma dan buat ulang klien sesuai langkah di atas. Setelah tabel tersedia,
+jalankan `scripts/pulihkan-anggota-rapor.sql` pada skema eRapor yang sesuai.
+Skrip hanya memasangkan riwayat terbit dan notifikasi siswa yang menunjuk satu
+kelas. Menjalankannya kembali tidak menimpa data yang sudah diverifikasi.
+
+Bandingkan hasil dengan daftar kelas asli sebelum membuka akses ke arsip.
+Untuk siswa tanpa bukti atau dengan dua kelas berbeda pada satu periode,
+validasi kelas dari arsip sekolah sebelum mengisi tabel. Rapor periode tidak
+aktif tanpa kelas yang terkonfirmasi tidak ditampilkan atau dicetak.
+Kelas, mata pelajaran, dan nilai per periode tetap perlu dipertahankan.
+
 Untuk pengembangan lokal dengan data uji non-produksi:
 
 ```bash

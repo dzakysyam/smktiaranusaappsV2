@@ -51,6 +51,13 @@ export function bulatkan2(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
+// Nilai final tersimpan dalam dua desimal. Bulatkan rerata sekali, seperti klasemen.
+export function rataRataNilai(daftar: readonly number[]): number | null {
+  if (!daftar.length) return null;
+  const jumlahSen = daftar.reduce((total, nilai) => total + Math.round(nilai * 100), 0);
+  return Math.round(jumlahSen / daftar.length) / 100;
+}
+
 export function statusKetuntasan(nilai: Nilai | undefined, ambang: Ambang | undefined): StatusKetuntasan {
   if (!ambang || !nilaiSah(ambang.nilai)) return "AMBANG_BELUM_DITETAPKAN";
   if (!nilai || nilai.nilaiAkhir === null) return "BELUM_ADA_NILAI";

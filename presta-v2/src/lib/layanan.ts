@@ -900,7 +900,7 @@ export async function laporan(store: PrestaStore, aktor: Aktor, f: FilterLaporan
   if (!isTanggal(f.dari) || !isTanggal(f.sampai) || f.dari > f.sampai) {
     throw new GalatLayanan(400, "RENTANG_TIDAK_VALID", "Rentang tanggal tidak valid.");
   }
-  if (rentangTanggal(f.dari, f.sampai).length > 366) throw new GalatLayanan(400, "RENTANG_TERLALU_PANJANG", "Rentang laporan maksimal satu tahun.");
+  if (Date.parse(f.sampai) - Date.parse(f.dari) >= 366 * 86_400_000) throw new GalatLayanan(400, "RENTANG_TERLALU_PANJANG", "Rentang laporan maksimal satu tahun.");
   const hariIni = waktuSekolah(now).tanggal;
   const cakupan = kelasLaporan(aktor);
   const terlihat = kelasTerlihat(aktor);
