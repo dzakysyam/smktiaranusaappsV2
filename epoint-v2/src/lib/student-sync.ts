@@ -437,6 +437,13 @@ async function syncToRiasec(students: readonly SyncStudentPayload[]): Promise<Po
     await prisma.$executeRawUnsafe(
       `ALTER TABLE riasec.master_students ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF'`,
     ).catch(() => {});
+    const statusCol = await prisma.$queryRaw<Array<{ exists: boolean }>>`
+      SELECT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_schema = 'riasec' AND table_name = 'master_students' AND column_name = 'status'
+      ) AS "exists"
+    `;
+    const hasStatusCol = Boolean(statusCol[0]?.exists);
     count = 0;
     for (const s of students) {
       if (s.previousNis && s.previousNis !== s.nis) {
@@ -447,15 +454,26 @@ async function syncToRiasec(students: readonly SyncStudentPayload[]): Promise<Po
         `;
       }
       const id = `master-${s.nis}`;
-      await prisma.$executeRaw`
-        INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode, status, created_at)
-        VALUES (${id}, ${s.nis}, ${s.nama}, ${s.namaKelas}, ${s.jenisKelamin}, ${periode}, ${s.status}, NOW())
-        ON CONFLICT (nis, periode) DO UPDATE SET
-          nama = EXCLUDED.nama,
-          kelas = EXCLUDED.kelas,
-          jenis_kelamin = EXCLUDED.jenis_kelamin,
-          status = EXCLUDED.status
-      `;
+      if (hasStatusCol) {
+        await prisma.$executeRaw`
+          INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode, status, created_at)
+          VALUES (${id}, ${s.nis}, ${s.nama}, ${s.namaKelas}, ${s.jenisKelamin}, ${periode}, ${s.status}, NOW())
+          ON CONFLICT (nis, periode) DO UPDATE SET
+            nama = EXCLUDED.nama,
+            kelas = EXCLUDED.kelas,
+            jenis_kelamin = EXCLUDED.jenis_kelamin,
+            status = EXCLUDED.status
+        `;
+      } else {
+        await prisma.$executeRaw`
+          INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode, created_at)
+          VALUES (${id}, ${s.nis}, ${s.nama}, ${s.namaKelas}, ${s.jenisKelamin}, ${periode}, NOW())
+          ON CONFLICT (nis, periode) DO UPDATE SET
+            nama = EXCLUDED.nama,
+            kelas = EXCLUDED.kelas,
+            jenis_kelamin = EXCLUDED.jenis_kelamin
+        `;
+      }
       count += 1;
     }
   });
