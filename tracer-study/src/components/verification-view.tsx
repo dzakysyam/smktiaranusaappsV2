@@ -40,7 +40,7 @@ export function VerificationView({
   const [editPosition, setEditPosition] = useState('');
   const [editCampus, setEditCampus] = useState('');
 
-  const isBk = actor.role === 'BK';
+  const isBk = actor.role === 'BK' || actor.role === 'TATA_USAHA' || actor.role === 'ADMIN_IT';
 
   async function reload() {
     const res = await fetch('/api/v1/alumni');

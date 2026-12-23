@@ -35,6 +35,7 @@ export function mapOidcRolesToTracerRole(roles: unknown): TracerRole | null {
   const set = new Set(roles.filter((r): r is string => typeof r === 'string').map((r) => r.trim().toUpperCase()));
   if (set.has('ADMIN_IT')) return 'ADMIN_IT';
   if (set.has('KEPALA_SEKOLAH')) return 'KEPALA_SEKOLAH';
+  if (set.has('TATA_USAHA')) return 'TATA_USAHA';
   if (set.has('BK')) return 'BK';
   if (set.has('SISWA')) return 'SISWA';
   return null;

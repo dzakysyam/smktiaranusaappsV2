@@ -5,6 +5,7 @@ import {
   readSessionCookieFromRequest,
   verifySessionToken,
 } from '@/lib/auth';
+import { canManageTracer } from '@/lib/tracer-domain';
 import { getTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
       { status: 401 },
     );
   }
-  if (actor.role !== 'BK' && actor.role !== 'KEPALA_SEKOLAH' && actor.role !== 'ADMIN_IT') {
+  if (actor.role !== 'KEPALA_SEKOLAH' && !canManageTracer(actor.role)) {
     return NextResponse.json(
       { error: { code: 'ACCESS_DENIED', message: 'Role Anda tidak memiliki akses ke daftar alumni.' } },
       { status: 403 },
@@ -69,12 +70,12 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
-  if (actor.role !== 'BK' && actor.role !== 'ADMIN_IT') {
+  if (!canManageTracer(actor.role)) {
     return NextResponse.json(
       {
         error: {
           code: 'ACCESS_DENIED',
-          message: 'Hanya Bimbingan dan Konseling (BK) yang berwenang mengimpor data lulusan.',
+          message: 'Hanya petugas Tracer Study (TU/BK) atau Admin IT yang berwenang mengimpor data lulusan.',
         },
       },
       { status: 403 },

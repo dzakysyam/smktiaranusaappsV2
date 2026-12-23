@@ -172,7 +172,7 @@ export function TracerDashboardView({
             ))}
           </select>
 
-          {actor.role === 'BK' ? (
+          {actor.role === 'BK' || actor.role === 'TATA_USAHA' || actor.role === 'ADMIN_IT' ? (
             <button
               type="button"
               className="btn btn-secondary"
@@ -184,7 +184,7 @@ export function TracerDashboardView({
           ) : null}
 
           <Link href="/verifikasi" className="btn btn-primary">
-            {actor.role === 'BK' ? 'Buka Sistem Verifikasi' : 'Pantau Verifikasi'}
+            {actor.role === 'BK' || actor.role === 'TATA_USAHA' || actor.role === 'ADMIN_IT' ? 'Buka Sistem Verifikasi' : 'Pantau Verifikasi'}
           </Link>
         </div>
       </div>

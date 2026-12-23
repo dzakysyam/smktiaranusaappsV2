@@ -9,7 +9,7 @@ import { PATCH as patchVerify } from '../src/app/api/v1/alumni/[alumniId]/verify
 import { GET as getMeBiodata } from '../src/app/api/v1/me/biodata/route';
 
 function cookieHeaderFor(
-  role: 'KEPALA_SEKOLAH' | 'BK' | 'SISWA',
+  role: 'KEPALA_SEKOLAH' | 'ADMIN_IT' | 'TATA_USAHA' | 'BK' | 'SISWA',
   alumniId: string | null = null,
 ): string {
   const token = issueSessionToken({
@@ -162,6 +162,34 @@ describe('RBAC 3 Role Tracer Study (BK, Kepala Sekolah baca saja, Siswa biodata 
       }),
     );
     assert.equal(importRes.status, 403);
+  });
+
+  it('TATA_USAHA (Pak Gusti) dan ADMIN_IT (Pedro) dapat membaca dan memverifikasi data alumni (200)', async () => {
+    for (const role of ['TATA_USAHA', 'ADMIN_IT'] as const) {
+      const ck = cookieHeaderFor(role);
+      const listRes = await getAlumni(
+        new Request('http://localhost:3200/api/v1/alumni', { headers: { cookie: ck } }),
+      );
+      assert.equal(listRes.status, 200);
+
+      const verifyRes = await patchVerify(
+        new Request('http://localhost:3200/api/v1/alumni/ALU-2025-0002/verify', {
+          method: 'PATCH',
+          headers: {
+            'content-type': 'application/json',
+            origin: 'http://localhost:3200',
+            cookie: ck,
+          },
+          body: JSON.stringify({
+            majorRelevance: 'SESUAI',
+            relevanceReason: `Diverifikasi oleh ${role}.`,
+            markVerified: true,
+          }),
+        }),
+        { params: Promise.resolve({ alumniId: 'ALU-2025-0002' }) },
+      );
+      assert.equal(verifyRes.status, 200);
+    }
   });
 
   it('BK dapat memverifikasi data alumni (200)', async () => {

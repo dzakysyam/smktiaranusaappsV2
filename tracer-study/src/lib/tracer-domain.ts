@@ -9,15 +9,20 @@
  * - Jika pembagi nol, nilai persentase adalah null (tampil "Belum tersedia").
  */
 
-export const TRACER_ROLES = ['KEPALA_SEKOLAH', 'ADMIN_IT', 'BK', 'SISWA'] as const;
+export const TRACER_ROLES = ['KEPALA_SEKOLAH', 'ADMIN_IT', 'TATA_USAHA', 'BK', 'SISWA'] as const;
 export type TracerRole = (typeof TRACER_ROLES)[number];
 
 export const TRACER_ROLE_LABELS: Readonly<Record<TracerRole, string>> = {
   KEPALA_SEKOLAH: 'Kepala Sekolah',
   ADMIN_IT: 'Admin IT',
+  TATA_USAHA: 'Tata Usaha / Tracer Study',
   BK: 'Bimbingan dan Konseling',
   SISWA: 'Siswa / Alumni',
 };
+
+export function canManageTracer(role: TracerRole): boolean {
+  return role === 'BK' || role === 'TATA_USAHA' || role === 'ADMIN_IT';
+}
 
 export type TracerActor = {
   readonly id: string;

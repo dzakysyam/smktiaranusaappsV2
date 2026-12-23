@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { ImportView } from '@/components/import-view';
 import { TracerShell } from '@/components/tracer-shell';
 import { getCurrentActor } from '@/lib/auth';
+import { canManageTracer } from '@/lib/tracer-domain';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +11,7 @@ export default async function ImporPage() {
   if (!actor || actor.role === 'SISWA') {
     redirect('/');
   }
-  if (actor.role !== 'BK') {
+  if (!canManageTracer(actor.role)) {
     notFound();
   }
 

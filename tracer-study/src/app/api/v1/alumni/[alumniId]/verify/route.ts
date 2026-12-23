@@ -5,7 +5,7 @@ import {
   readSessionCookieFromRequest,
   verifySessionToken,
 } from '@/lib/auth';
-import { ACTIVITY_STATUSES, MAJOR_RELEVANCE_VALUES } from '@/lib/tracer-domain';
+import { ACTIVITY_STATUSES, MAJOR_RELEVANCE_VALUES, canManageTracer } from '@/lib/tracer-domain';
 import { getTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
@@ -43,12 +43,12 @@ export async function PATCH(
       { status: 401 },
     );
   }
-  if (actor.role !== 'BK') {
+  if (!canManageTracer(actor.role)) {
     return NextResponse.json(
       {
         error: {
           code: 'ACCESS_DENIED',
-          message: 'Hanya Bimbingan dan Konseling (BK) yang berwenang memverifikasi data Tracer Study.',
+          message: 'Hanya petugas Tracer Study (TU/BK) atau Admin IT yang berwenang memverifikasi data Tracer Study.',
         },
       },
       { status: 403 },

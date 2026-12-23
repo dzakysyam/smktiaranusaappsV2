@@ -67,7 +67,7 @@ export function TracerShell({
   const [collapsed, setCollapsed] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
-  const isBk = actor.role === 'BK';
+  const isBk = actor.role === 'BK' || actor.role === 'TATA_USAHA' || actor.role === 'ADMIN_IT';
   const roleLabel = TRACER_ROLE_LABELS[actor.role];
   const { profile, setProfile, presence } = useProfileShell(false);
 

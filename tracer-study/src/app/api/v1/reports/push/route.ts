@@ -6,6 +6,7 @@ import {
   verifySessionToken,
 } from '@/lib/auth';
 import { signTracerServiceJwt } from '@/lib/oidc';
+import { canManageTracer } from '@/lib/tracer-domain';
 import { getTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
@@ -28,12 +29,12 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
-  if (actor.role !== 'BK') {
+  if (!canManageTracer(actor.role)) {
     return NextResponse.json(
       {
         error: {
           code: 'ACCESS_DENIED',
-          message: 'Hanya BK yang berwenang mengirim ringkasan laporan ke Humanis Insight.',
+          message: 'Hanya petugas Tracer Study (TU/BK) atau Admin IT yang berwenang mengirim ringkasan laporan ke Humanis Insight.',
         },
       },
       { status: 403 },
