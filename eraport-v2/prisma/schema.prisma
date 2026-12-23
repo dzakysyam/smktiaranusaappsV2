@@ -200,6 +200,16 @@ model Siswa {
   @@map("siswa")
 }
 
+model SinkronSiswaEvent {
+  eventId     String   @id @map("event_id")
+  nis         String
+  sequence    Int      @default(0)
+  processedAt DateTime @default(now()) @map("processed_at") @db.Timestamptz(6)
+
+  @@index([nis, sequence(sort: Desc)])
+  @@map("sinkron_siswa_event")
+}
+
 model Ambang {
   periodeId      String   @map("periode_id")
   mapelId        String   @map("mapel_id")

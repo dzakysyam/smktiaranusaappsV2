@@ -8,7 +8,7 @@ import {
   validateImportMatrix,
   type ImportConflictPolicy,
 } from "@/lib/student-import";
-import { syncStudentsToPortals, type SyncStudentPayload } from "@/lib/student-sync";
+import { dispatchOutboxAndAudit, enqueueStudentSyncOutboxTx, type SyncStudentPayload } from "@/lib/student-sync";
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginRequest(request)) {
@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
       }
 
       if (isExisting) {
-        await prisma.siswa.update({
+        const u = await prisma.siswa.update({
           where: { nis: input.nis },
           data: {
             nisn: input.nisn || null,
@@ -131,8 +131,19 @@ export async function POST(request: NextRequest) {
         });
         updatedCount += 1;
         outcomes.push({ rowNumber: row.rowNumber, nis: input.nis, outcome: "DIPERBARUI", reason: "Data diperbarui." });
+        syncedPayloads.push({
+          studentId: String(u.id),
+          nis: input.nis,
+          nisn: input.nisn || null,
+          nama: input.nama,
+          namaKelas: kelas.namaKelas,
+          jurusan: kelas.jurusan,
+          jenisKelamin: input.jenisKelamin,
+          status: input.status,
+          tahunLulus: input.tahunLulus || null,
+        });
       } else {
-        await prisma.siswa.create({
+        const c = await prisma.siswa.create({
           data: {
             nis: input.nis,
             nisn: input.nisn || null,
@@ -145,18 +156,18 @@ export async function POST(request: NextRequest) {
         });
         importedCount += 1;
         outcomes.push({ rowNumber: row.rowNumber, nis: input.nis, outcome: "DITAMBAHKAN", reason: "Berhasil disimpan." });
+        syncedPayloads.push({
+          studentId: String(c.id),
+          nis: input.nis,
+          nisn: input.nisn || null,
+          nama: input.nama,
+          namaKelas: kelas.namaKelas,
+          jurusan: kelas.jurusan,
+          jenisKelamin: input.jenisKelamin,
+          status: input.status,
+          tahunLulus: input.tahunLulus || null,
+        });
       }
-
-      syncedPayloads.push({
-        nis: input.nis,
-        nisn: input.nisn || null,
-        nama: input.nama,
-        namaKelas: kelas.namaKelas,
-        jurusan: kelas.jurusan,
-        jenisKelamin: input.jenisKelamin,
-        status: input.status,
-        tahunLulus: input.tahunLulus || null,
-      });
     } catch {
       failedCount += 1;
       outcomes.push({
@@ -168,19 +179,25 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  await prisma.auditLog.create({
-    data: {
-      actorSub: auth.session.sub,
-      actorNama: auth.session.name,
-      actorRole: auth.session.role,
-      action: "STUDENT_IMPORT",
-      targetType: "SISWA_IMPORT",
-      targetId: file.name.slice(0, 80),
-      detail: { conflictPolicy, importedCount, updatedCount, skippedCount, failedCount },
-    },
+  const batchId = await prisma.$transaction(async (tx) => {
+    await tx.auditLog.create({
+      data: {
+        actorSub: auth.session.sub,
+        actorNama: auth.session.name,
+        actorRole: auth.session.role,
+        action: "STUDENT_IMPORT",
+        targetType: "SISWA_IMPORT",
+        targetId: file.name.slice(0, 80),
+        detail: { conflictPolicy, importedCount, updatedCount, skippedCount, failedCount },
+      },
+    });
+    return enqueueStudentSyncOutboxTx(tx, syncedPayloads, auth.session);
   });
 
-  const sync = await syncStudentsToPortals(syncedPayloads, auth.session);
+  const sync =
+    syncedPayloads.length > 0
+      ? await dispatchOutboxAndAudit(auth.session, syncedPayloads.length, batchId)
+      : { syncedAt: new Date().toISOString(), totalStudents: 0, pendingCount: 0, failedCount: 0, portals: [] };
   const reportCsv = buildImportReportCsv(outcomes);
 
   return NextResponse.json({

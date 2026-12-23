@@ -628,27 +628,6 @@ export class PrismaStore implements ErapStore {
     let duplikat = 0;
     let kelasBaru = 0;
 
-    let eventTableReady = false;
-    try {
-      await this.db.$executeRawUnsafe(`
-        CREATE TABLE IF NOT EXISTS eraport.sinkron_siswa_event (
-          event_id TEXT PRIMARY KEY,
-          nis TEXT NOT NULL,
-          sequence INTEGER NOT NULL DEFAULT 0,
-          processed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
-      `);
-      eventTableReady = true;
-    } catch {
-      const reg = await this.db.$queryRaw<Array<{ exists: boolean }>>`
-        SELECT EXISTS (
-          SELECT 1 FROM information_schema.tables
-          WHERE table_schema = 'eraport' AND table_name = 'sinkron_siswa_event'
-        ) AS "exists"
-      `.catch(() => []);
-      eventTableReady = Boolean(reg[0]?.exists);
-    }
-
     await this.db.$transaction(async (tx) => {
       const periodeAktif = await tx.periode.findFirst({ where: { aktif: true } });
       const existingKelas = await tx.kelas.findMany();
@@ -658,23 +637,22 @@ export class PrismaStore implements ErapStore {
 
       const processedEvents = new Set<string>();
       const maxSequenceByNis = new Map<string, number>();
-      if (eventTableReady) {
-        const eventIds = items.map((i) => i.eventId?.trim()).filter((v): v is string => Boolean(v));
-        if (eventIds.length > 0) {
-          const evRows = await tx.$queryRawUnsafe<Array<{ event_id: string }>>(
-            `SELECT event_id FROM eraport.sinkron_siswa_event WHERE event_id = ANY($1::text[])`,
-            eventIds,
-          );
-          for (const r of evRows) processedEvents.add(r.event_id);
-        }
-        const nises = items.map((i) => (i.nis ?? "").trim().toLowerCase()).filter(Boolean);
-        if (nises.length > 0) {
-          const seqRows = await tx.$queryRawUnsafe<Array<{ nis: string; max_seq: number }>>(
-            `SELECT lower(nis) AS nis, COALESCE(MAX(sequence), 0)::int AS max_seq FROM eraport.sinkron_siswa_event WHERE lower(nis) = ANY($1::text[]) GROUP BY lower(nis)`,
-            nises,
-          );
-          for (const r of seqRows) maxSequenceByNis.set(r.nis, Number(r.max_seq) || 0);
-        }
+      const eventIds = items.map((i) => i.eventId?.trim()).filter((v): v is string => Boolean(v));
+      if (eventIds.length > 0) {
+        const evRows = await tx.sinkronSiswaEvent.findMany({
+          where: { eventId: { in: eventIds } },
+          select: { eventId: true },
+        });
+        for (const r of evRows) processedEvents.add(r.eventId);
+      }
+      const nises = items.map((i) => (i.nis ?? "").trim()).filter(Boolean);
+      if (nises.length > 0) {
+        const seqGroups = await tx.sinkronSiswaEvent.groupBy({
+          by: ["nis"],
+          where: { nis: { in: nises } },
+          _max: { sequence: true },
+        });
+        for (const g of seqGroups) maxSequenceByNis.set(g.nis.toLowerCase(), g._max.sequence ?? 0);
       }
 
       for (const item of items) {
@@ -760,13 +738,12 @@ export class PrismaStore implements ErapStore {
           }
         }
 
-        if (eventTableReady && eventId) {
-          await tx.$executeRawUnsafe(
-            `INSERT INTO eraport.sinkron_siswa_event (event_id, nis, sequence, processed_at) VALUES ($1, $2, $3, NOW()) ON CONFLICT (event_id) DO NOTHING`,
-            eventId,
-            nis,
-            seq,
-          );
+        if (eventId) {
+          await tx.sinkronSiswaEvent.upsert({
+            where: { eventId },
+            update: {},
+            create: { eventId, nis, sequence: seq },
+          });
           processedEvents.add(eventId);
         }
         if (seq > (maxSequenceByNis.get(key) ?? 0)) {

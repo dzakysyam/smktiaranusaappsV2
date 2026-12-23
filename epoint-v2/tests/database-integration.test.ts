@@ -10,6 +10,12 @@ import {
   listCategories,
   listStudents,
 } from "../src/lib/repository";
+import {
+  defaultOutboxStore,
+  enqueueStudentSyncOutboxTx,
+  replayStudentSyncOutbox,
+  type PortalDispatcher,
+} from "../src/lib/student-sync";
 import type { EpointSession } from "../src/lib/session";
 
 const DEMO_GURU_SESSION: EpointSession = {
@@ -98,5 +104,146 @@ describe("Integrasi PostgreSQL E-Point V2 (skema epoint)", () => {
 
     const restored = await getStudentDetail(target.id);
     assert.equal(restored?.student.skor, initialScore);
+  });
+
+  it("transaksi atomik mutasi siswa + outbox PG: create, update/pindah kelas/ubah NIS, nonaktif, idempotensi, retry, dan pelestarian histori", async () => {
+    const testNis1 = "DB-TEST-9901";
+    const testNis2 = "DB-TEST-9902";
+    const actor = { sub: "db-test-admin", name: "Admin DB Test", role: "ADMIN_IT" };
+
+    // Pastikan bersih sebelum uji
+    await prisma.studentSyncOutbox.deleteMany({ where: { nis: { in: [testNis1, testNis2] } } });
+    await prisma.siswa.deleteMany({ where: { nis: { in: [testNis1, testNis2] } } });
+
+    try {
+      const kelasA = await prisma.kelas.findFirst({ orderBy: { id: "asc" } });
+      assert.ok(kelasA);
+
+      // 1. Transaksi atomik create siswa + outbox
+      const created = await prisma.$transaction(async (tx) => {
+        const s = await tx.siswa.create({
+          data: {
+            nis: testNis1,
+            nisn: "9999999901",
+            nama: "Siswa Uji DB Outbox",
+            kelasId: kelasA.id,
+            jenisKelamin: "L",
+            status: "AKTIF",
+          },
+          include: { kelas: true },
+        });
+        await enqueueStudentSyncOutboxTx(
+          tx,
+          [
+            {
+              eventId: "db-ev-create-1",
+              studentId: String(s.id),
+              nis: s.nis,
+              nisn: s.nisn,
+              nama: s.nama,
+              namaKelas: s.kelas.namaKelas,
+              jurusan: s.kelas.jurusan,
+              jenisKelamin: s.jenisKelamin,
+              status: s.status,
+              tahunLulus: s.tahunLulus,
+            },
+          ],
+          actor,
+        );
+        return s;
+      });
+
+      const outboxCreate = await prisma.studentSyncOutbox.findMany({ where: { nis: testNis1 } });
+      assert.equal(outboxCreate.length, 4);
+
+      // 2. Uji idempotensi eventId duplikat di PG
+      await prisma.$transaction(async (tx) => {
+        await enqueueStudentSyncOutboxTx(
+          tx,
+          [
+            {
+              eventId: "db-ev-create-1",
+              studentId: String(created.id),
+              nis: created.nis,
+              nisn: created.nisn,
+              nama: created.nama,
+              namaKelas: created.kelas.namaKelas,
+              jurusan: created.kelas.jurusan,
+              jenisKelamin: created.jenisKelamin,
+              status: created.status,
+              tahunLulus: created.tahunLulus,
+            },
+          ],
+          actor,
+        );
+      });
+      const afterDup = await prisma.studentSyncOutbox.findMany({ where: { nis: testNis1 } });
+      assert.equal(afterDup.length, 4);
+
+      // 3. Catat pelanggaran agar histori dapat diverifikasi tetap utuh saat nonaktif
+      const cat = (await listCategories()).pelanggaran[0]!;
+      await createViolations(
+        { siswaId: created.id, kategoriIds: [cat.id], tanggal: "2026-12-01", keterangan: "Histori uji" },
+        DEMO_GURU_SESSION,
+      );
+
+      // 4. Dispatch dengan eRapor gagal -> tercatat FAILED di PG outbox, portal lain SYNCED
+      let failEraport = true;
+      const syncedPortals: Record<string, number> = { presta: 0, riasec: 0, sentra: 0, eraport: 0 };
+      const dispatcher: PortalDispatcher = {
+        presta: async (items) => { syncedPortals.presta += items.length; return { portal: "presta", status: "SYNCED", count: items.length }; },
+        riasec: async (items) => { syncedPortals.riasec += items.length; return { portal: "riasec", status: "SYNCED", count: items.length }; },
+        sentra: async (items) => { syncedPortals.sentra += items.length; return { portal: "sentra", status: "SYNCED", count: items.length }; },
+        eraport: async (items) => {
+          if (failEraport) throw new Error("eRapor target timeout");
+          syncedPortals.eraport += items.length;
+          return { portal: "eraport", status: "SYNCED", count: items.length };
+        },
+      };
+
+      const r1 = await replayStudentSyncOutbox(actor, { force: true }, { store: defaultOutboxStore, dispatcher });
+      assert.ok(r1.failedCount && r1.failedCount >= 1);
+
+      // 5. Mutasi ubah NIS + nonaktif dalam satu transaksi + replay pemulihan kegagalan
+      await prisma.$transaction(async (tx) => {
+        const u = await tx.siswa.update({
+          where: { id: created.id },
+          data: { nis: testNis2, status: "NONAKTIF" },
+          include: { kelas: true },
+        });
+        await enqueueStudentSyncOutboxTx(
+          tx,
+          [
+            {
+              eventId: "db-ev-nonaktif-2",
+              studentId: String(u.id),
+              nis: u.nis,
+              previousNis: testNis1,
+              nisn: u.nisn,
+              nama: u.nama,
+              namaKelas: u.kelas.namaKelas,
+              jurusan: u.kelas.jurusan,
+              jenisKelamin: u.jenisKelamin,
+              status: u.status,
+              tahunLulus: u.tahunLulus,
+            },
+          ],
+          actor,
+        );
+      });
+
+      failEraport = false;
+      const r2 = await replayStudentSyncOutbox(actor, { force: true }, { store: defaultOutboxStore, dispatcher });
+      assert.equal(r2.portals.find((p) => p.portal === "eraport")?.status, "SYNCED");
+
+      // Histori pelanggaran tetap ada setelah status NONAKTIF & ubah NIS
+      const detailAfter = await getStudentDetail(created.id);
+      assert.equal(detailAfter?.student.nis, testNis2);
+      assert.equal(detailAfter?.status, "NONAKTIF");
+      assert.equal(detailAfter?.history.length, 1);
+    } finally {
+      await prisma.studentSyncOutbox.deleteMany({ where: { nis: { in: [testNis1, testNis2] } } });
+      await prisma.siswa.deleteMany({ where: { nis: { in: [testNis1, testNis2] } } });
+    }
   });
 });

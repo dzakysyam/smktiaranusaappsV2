@@ -117,9 +117,13 @@ async function ensureSchema(): Promise<void> {
       kelas TEXT NOT NULL,
       jenis_kelamin TEXT NOT NULL,
       periode TEXT NOT NULL DEFAULT '2026/2027',
+      status TEXT NOT NULL DEFAULT 'AKTIF',
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (nis, periode)
     )
+  `);
+  await pool.query(`
+    ALTER TABLE riasec.master_students ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF'
   `);
   await pool.query(`
     CREATE TABLE IF NOT EXISTS riasec.assessments (
@@ -197,7 +201,7 @@ export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Pr
   }>(
     `SELECT id, nis, nama, kelas, jenis_kelamin, periode, created_at
      FROM riasec.master_students
-     WHERE periode = $1
+     WHERE periode = $1 AND status = 'AKTIF'
      ORDER BY kelas ASC, nama ASC`,
     [periodLabel],
   );

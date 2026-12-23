@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStudentDetail } from "@/lib/repository";
 import { prisma } from "@/lib/prisma";
-import { syncStudentsToPortals } from "@/lib/student-sync";
+import { dispatchOutboxAndAudit, enqueueStudentSyncOutboxTx } from "@/lib/student-sync";
 import { isSameOriginRequest, requireApiPermission } from "@/lib/session";
 import { deactivateStudentSchema, updateStudentSchema } from "@/lib/validation";
 
@@ -84,57 +84,65 @@ export async function PATCH(
     }
   }
 
-  let nextKelas = existing.kelas;
-  if (input.namaKelas && input.namaKelas !== existing.kelas.namaKelas) {
-    nextKelas = await prisma.kelas.upsert({
-      where: { namaKelas: input.namaKelas },
-      update: {},
-      create: { namaKelas: input.namaKelas, jurusan: input.jurusan ?? existing.kelas.jurusan },
-    });
-  }
+  const { updated, batchId } = await prisma.$transaction(async (tx) => {
+    let nextKelas = existing.kelas;
+    if (input.namaKelas && input.namaKelas !== existing.kelas.namaKelas) {
+      nextKelas = await tx.kelas.upsert({
+        where: { namaKelas: input.namaKelas },
+        update: {},
+        create: { namaKelas: input.namaKelas, jurusan: input.jurusan ?? existing.kelas.jurusan },
+      });
+    }
 
-  const updated = await prisma.siswa.update({
-    where: { id: numericId },
-    data: {
-      ...(input.nis !== undefined ? { nis: input.nis } : {}),
-      ...(input.nisn !== undefined ? { nisn: input.nisn || null } : {}),
-      ...(input.nama !== undefined ? { nama: input.nama } : {}),
-      ...(input.jenisKelamin !== undefined ? { jenisKelamin: input.jenisKelamin } : {}),
-      ...(input.status !== undefined ? { status: input.status } : {}),
-      ...(input.tahunLulus !== undefined ? { tahunLulus: input.tahunLulus || null } : {}),
-      kelasId: nextKelas.id,
-    },
-    include: { kelas: true },
-  });
-
-  await prisma.auditLog.create({
-    data: {
-      actorSub: auth.session.sub,
-      actorNama: auth.session.name,
-      actorRole: auth.session.role,
-      action: "STUDENT_UPDATE",
-      targetType: "SISWA",
-      targetId: String(updated.id),
-      detail: { nis: updated.nis, changedFields: Object.keys(input), status: updated.status },
-    },
-  });
-
-  const sync = await syncStudentsToPortals(
-    [
-      {
-        nis: updated.nis,
-        ...(input.nis && input.nis !== existing.nis ? { previousNis: existing.nis } : {}),
-        nisn: updated.nisn,
-        nama: updated.nama,
-        namaKelas: updated.kelas.namaKelas,
-        jurusan: updated.kelas.jurusan,
-        jenisKelamin: updated.jenisKelamin,
-        status: updated.status,
-        tahunLulus: updated.tahunLulus,
+    const u = await tx.siswa.update({
+      where: { id: numericId },
+      data: {
+        ...(input.nis !== undefined ? { nis: input.nis } : {}),
+        ...(input.nisn !== undefined ? { nisn: input.nisn || null } : {}),
+        ...(input.nama !== undefined ? { nama: input.nama } : {}),
+        ...(input.jenisKelamin !== undefined ? { jenisKelamin: input.jenisKelamin } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+        ...(input.tahunLulus !== undefined ? { tahunLulus: input.tahunLulus || null } : {}),
+        kelasId: nextKelas.id,
       },
-    ],
-    auth.session,
-  );
+      include: { kelas: true },
+    });
+
+    await tx.auditLog.create({
+      data: {
+        actorSub: auth.session.sub,
+        actorNama: auth.session.name,
+        actorRole: auth.session.role,
+        action: "STUDENT_UPDATE",
+        targetType: "SISWA",
+        targetId: String(u.id),
+        detail: { nis: u.nis, changedFields: Object.keys(input), status: u.status },
+      },
+    });
+
+    const bId = await enqueueStudentSyncOutboxTx(
+      tx,
+      [
+        {
+          studentId: String(u.id),
+          nis: u.nis,
+          ...(input.nis && input.nis !== existing.nis ? { previousNis: existing.nis } : {}),
+          nisn: u.nisn,
+          nama: u.nama,
+          namaKelas: u.kelas.namaKelas,
+          jurusan: u.kelas.jurusan,
+          jenisKelamin: u.jenisKelamin,
+          status: u.status,
+          tahunLulus: u.tahunLulus,
+        },
+      ],
+      auth.session,
+    );
+
+    return { updated: u, batchId: bId };
+  });
+
+  const sync = await dispatchOutboxAndAudit(auth.session, 1, batchId);
 
   return NextResponse.json({
     student: {
@@ -183,39 +191,47 @@ export async function DELETE(
   const nextStatus = parsed.success ? parsed.data.status : "NONAKTIF";
   const reason = parsed.success ? parsed.data.reason : "";
 
-  const updated = await prisma.siswa.update({
-    where: { id: numericId },
-    data: { status: nextStatus },
-    include: { kelas: true },
-  });
+  const { updated, batchId } = await prisma.$transaction(async (tx) => {
+    const u = await tx.siswa.update({
+      where: { id: numericId },
+      data: { status: nextStatus },
+      include: { kelas: true },
+    });
 
-  await prisma.auditLog.create({
-    data: {
-      actorSub: auth.session.sub,
-      actorNama: auth.session.name,
-      actorRole: auth.session.role,
-      action: nextStatus === "AKTIF" ? "STUDENT_REACTIVATE" : "STUDENT_DEACTIVATE",
-      targetType: "SISWA",
-      targetId: String(updated.id),
-      detail: { nis: updated.nis, fromStatus: existing.status, toStatus: nextStatus, reason: reason || null },
-    },
-  });
-
-  const sync = await syncStudentsToPortals(
-    [
-      {
-        nis: updated.nis,
-        nisn: updated.nisn,
-        nama: updated.nama,
-        namaKelas: updated.kelas.namaKelas,
-        jurusan: updated.kelas.jurusan,
-        jenisKelamin: updated.jenisKelamin,
-        status: updated.status,
-        tahunLulus: updated.tahunLulus,
+    await tx.auditLog.create({
+      data: {
+        actorSub: auth.session.sub,
+        actorNama: auth.session.name,
+        actorRole: auth.session.role,
+        action: nextStatus === "AKTIF" ? "STUDENT_REACTIVATE" : "STUDENT_DEACTIVATE",
+        targetType: "SISWA",
+        targetId: String(u.id),
+        detail: { nis: u.nis, fromStatus: existing.status, toStatus: nextStatus, reason: reason || null },
       },
-    ],
-    auth.session,
-  );
+    });
+
+    const bId = await enqueueStudentSyncOutboxTx(
+      tx,
+      [
+        {
+          studentId: String(u.id),
+          nis: u.nis,
+          nisn: u.nisn,
+          nama: u.nama,
+          namaKelas: u.kelas.namaKelas,
+          jurusan: u.kelas.jurusan,
+          jenisKelamin: u.jenisKelamin,
+          status: u.status,
+          tahunLulus: u.tahunLulus,
+        },
+      ],
+      auth.session,
+    );
+
+    return { updated: u, batchId: bId };
+  });
+
+  const sync = await dispatchOutboxAndAudit(auth.session, 1, batchId);
 
   return NextResponse.json({
     student: {

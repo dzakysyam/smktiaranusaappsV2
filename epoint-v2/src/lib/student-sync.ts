@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { prisma } from "./prisma";
 
 export type SyncStudentPayload = {
+  readonly studentId?: string;
   readonly nis: string;
   readonly previousNis?: string | null;
   readonly nisn: string | null;
@@ -433,6 +434,9 @@ async function syncToRiasec(students: readonly SyncStudentPayload[]): Promise<Po
   const periode = currentAcademicPeriod();
   let count = 0;
   await withRetry(async () => {
+    await prisma.$executeRawUnsafe(
+      `ALTER TABLE riasec.master_students ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF'`,
+    ).catch(() => {});
     count = 0;
     for (const s of students) {
       if (s.previousNis && s.previousNis !== s.nis) {
@@ -444,12 +448,13 @@ async function syncToRiasec(students: readonly SyncStudentPayload[]): Promise<Po
       }
       const id = `master-${s.nis}`;
       await prisma.$executeRaw`
-        INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode, created_at)
-        VALUES (${id}, ${s.nis}, ${s.nama}, ${s.namaKelas}, ${s.jenisKelamin}, ${periode}, NOW())
+        INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode, status, created_at)
+        VALUES (${id}, ${s.nis}, ${s.nama}, ${s.namaKelas}, ${s.jenisKelamin}, ${periode}, ${s.status}, NOW())
         ON CONFLICT (nis, periode) DO UPDATE SET
           nama = EXCLUDED.nama,
           kelas = EXCLUDED.kelas,
-          jenis_kelamin = EXCLUDED.jenis_kelamin
+          jenis_kelamin = EXCLUDED.jenis_kelamin,
+          status = EXCLUDED.status
       `;
       count += 1;
     }
@@ -550,8 +555,20 @@ async function syncToEraport(
         }
         throw new Error(`eRapor sync gagal (${msg})`);
       }
-      const data = (await res.json().catch(() => null)) as { dipetakan?: number } | null;
-      count = typeof data?.dipetakan === "number" ? data.dipetakan : students.length;
+      const data = (await res.json().catch(() => null)) as {
+        dipetakan?: number;
+        duplikat?: number;
+        ditolak?: number;
+        alasanDitolak?: Array<{ nis?: string; alasan?: string }>;
+      } | null;
+      if (!data || typeof data.dipetakan !== "number") {
+        throw new Error("Respons sinkronisasi eRapor tidak valid.");
+      }
+      if (typeof data.ditolak === "number" && data.ditolak > 0) {
+        const alasan = data.alasanDitolak?.[0]?.alasan ?? "Baris siswa ditolak oleh eRapor.";
+        throw new Error(`eRapor menolak ${data.ditolak} baris: ${alasan}`);
+      }
+      count = data.dipetakan + (typeof data.duplikat === "number" ? data.duplikat : 0);
     } finally {
       clearTimeout(timer);
     }
@@ -686,6 +703,59 @@ export async function syncWithOutbox(
   return { ...report, totalStudents: students.length };
 }
 
+type PrismaTxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * Mencatat event outbox di dalam transaksi Prisma yang sama dengan mutasi siswa (atomik).
+ */
+export async function enqueueStudentSyncOutboxTx(
+  tx: PrismaTxClient,
+  students: readonly (SyncStudentPayload & { eventId?: string })[],
+  actor: SyncActor,
+): Promise<string> {
+  const batchId = randomUUID();
+  if (students.length === 0) return batchId;
+  const rows = students.flatMap((s) =>
+    PORTALS.map((portal) => ({
+      eventId: s.eventId ? `${s.eventId}::${portal}` : `${s.studentId ?? s.nis}::${portal}::${batchId}`,
+      nis: s.nis,
+      portal,
+      action: "UPSERT",
+      payload: s as unknown as object,
+      status: "PENDING",
+      actorSub: actor.sub,
+      actorNama: actor.name,
+    })),
+  );
+  await tx.studentSyncOutbox.createMany({ data: rows, skipDuplicates: true });
+  return batchId;
+}
+
+export async function dispatchOutboxAndAudit(
+  actor: SyncActor,
+  totalStudents: number,
+  batchId?: string,
+): Promise<SyncReport> {
+  const report = await replayStudentSyncOutbox(actor, { force: true, batchId });
+  const finalReport: SyncReport = { ...report, totalStudents };
+  try {
+    await prisma.auditLog.create({
+      data: {
+        actorSub: actor.sub,
+        actorNama: actor.name,
+        actorRole: actor.role,
+        action: "STUDENT_SYNC",
+        targetType: "SISWA_SYNC",
+        targetId: `${totalStudents}-siswa`,
+        detail: finalReport as unknown as object,
+      },
+    });
+  } catch {
+    // Jangan ganggu respons utama bila audit log sinkronisasi gagal sementara
+  }
+  return finalReport;
+}
+
 /**
  * Sinkronisasi otomatis idempoten data siswa dari E-Point ke PRESTA, RIASEC, SENTRA, dan eRapor
  * melalui outbox berurutan dengan retry dan mekanisme replay.
@@ -702,18 +772,21 @@ export async function syncStudentsToPortals(
   let report: SyncReport;
   try {
     report = await syncWithOutbox(students, actor);
-  } catch {
-    // Fallback langsung bila tabel outbox belum tersedia di lingkungan uji terisolasi
+  } catch (err) {
+    if (process.env.NODE_ENV === "production") {
+      throw err;
+    }
+    // Fallback langsung hanya di lingkungan uji terisolasi non-produksi
     const portals: PortalSyncResult[] = [];
     for (const portal of PORTALS) {
       try {
         portals.push(await runPortalDispatch(portal, students, actor.sub, defaultDispatcher));
-      } catch (err) {
+      } catch (dispatchErr) {
         portals.push({
           portal,
           status: "FAILED",
           count: 0,
-          error: err instanceof Error ? err.message.slice(0, 180) : "Kegagalan sinkronisasi tidak diketahui.",
+          error: dispatchErr instanceof Error ? dispatchErr.message.slice(0, 180) : "Kegagalan sinkronisasi tidak diketahui.",
         });
       }
     }
@@ -739,7 +812,26 @@ export async function syncStudentsToPortals(
   return report;
 }
 
+let lastAutoRetryAt = 0;
+
+export async function maybeAutoRetryOutbox(): Promise<void> {
+  const now = Date.now();
+  if (now - lastAutoRetryAt < 30_000) return;
+  lastAutoRetryAt = now;
+  try {
+    const due = await defaultOutboxStore.listActionable(new Date(now), false, 100);
+    if (due.length === 0) return;
+    await replayStudentSyncOutbox(
+      { sub: "system:auto-retry", name: "Auto Retry Outbox", role: "ADMIN_IT" },
+      { force: false },
+    );
+  } catch {
+    // Jangan gagalkan pembacaan status bila auto-retry sementara terkendala
+  }
+}
+
 export async function getLastSyncStatus(): Promise<SyncReport | null> {
+  await maybeAutoRetryOutbox();
   const [row, outboxSummary] = await Promise.all([
     prisma.auditLog.findFirst({
       where: { action: "STUDENT_SYNC" },
