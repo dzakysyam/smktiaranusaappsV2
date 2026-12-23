@@ -295,41 +295,56 @@ export function SiswaManager({
         </div>
       ) : null}
 
-      {syncInfo ? (
-        <section
-          className="card"
-          style={{ padding: "12px 16px", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}
-        >
-          <div style={{ fontSize: 13 }}>
-            <strong>Sinkronisasi lintas portal terakhir:</strong> {formatSyncTime(syncInfo.syncedAt)} ({syncInfo.totalStudents} siswa)
-            {typeof syncInfo.failedCount === "number" && syncInfo.failedCount > 0 ? (
-              <span style={{ color: "#b91c1c", marginLeft: 8 }}>· {syncInfo.failedCount} antrean gagal</span>
-            ) : null}
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            {syncInfo.portals.map((p) => (
-              <span
-                key={p.portal}
-                className={`badge ${p.status === "SYNCED" ? "badge-success" : p.status === "FAILED" ? "badge-danger" : "badge-neutral"}`}
-                title={p.error || `${p.count} baris`}
-              >
-                {p.portal.toUpperCase()}: {p.status === "SYNCED" ? `Tersinkron (${p.count})` : p.status === "SKIPPED" ? "Dilewati" : `Gagal${p.error ? ` (${p.error})` : ""}`}
-              </span>
-            ))}
-            {canManage && ((syncInfo.failedCount ?? 0) > 0 || (syncInfo.pendingCount ?? 0) > 0 || syncInfo.portals.some((p) => p.status === "FAILED")) ? (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
-                disabled={replaying}
-                onClick={handleReplaySync}
-              >
-                {replaying ? "Menyinkronkan…" : "Ulangi Sinkronisasi"}
-              </button>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
+      <section
+        className="card"
+        style={{ padding: "12px 16px", display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}
+      >
+        {syncInfo ? (
+          <>
+            <div style={{ fontSize: 13 }}>
+              <strong>Sinkronisasi lintas portal terakhir:</strong> {formatSyncTime(syncInfo.syncedAt)} ({syncInfo.totalStudents} siswa)
+              {typeof syncInfo.failedCount === "number" && syncInfo.failedCount > 0 ? (
+                <span style={{ color: "#b91c1c", marginLeft: 8 }}>· {syncInfo.failedCount} antrean gagal</span>
+              ) : null}
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+              {syncInfo.portals.map((p) => (
+                <span
+                  key={p.portal}
+                  className={`badge ${p.status === "SYNCED" ? "badge-success" : p.status === "FAILED" ? "badge-danger" : "badge-neutral"}`}
+                  title={p.error || `${p.count} baris`}
+                >
+                  {p.portal.toUpperCase()}: {p.status === "SYNCED" ? `Tersinkron (${p.count})` : p.status === "SKIPPED" ? "Dilewati" : `Gagal${p.error ? ` (${p.error})` : ""}`}
+                </span>
+              ))}
+              {canManage && ((syncInfo.failedCount ?? 0) > 0 || (syncInfo.pendingCount ?? 0) > 0 || syncInfo.portals.some((p) => p.status === "FAILED")) ? (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: 32, padding: "4px 10px", fontSize: 12 }}
+                  disabled={replaying}
+                  onClick={handleReplaySync}
+                >
+                  {replaying ? "Menyinkronkan…" : "Ulangi Sinkronisasi"}
+                </button>
+              ) : null}
+            </div>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize: 13 }}>
+              <strong>Sinkronisasi lintas portal terakhir:</strong> Belum ada mutasi outbox tercatat
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+              {(["PRESTA", "RIASEC", "SENTRA", "ERAPORT"] as const).map((portal) => (
+                <span key={portal} className="badge badge-neutral">
+                  {portal}: Siap
+                </span>
+              ))}
+            </div>
+          </>
+        )}
+      </section>
 
       <section className="card">
         <form className="filter-bar" method="get" action="/siswa">
@@ -392,7 +407,7 @@ export function SiswaManager({
           <div>
             <h2 className="card-title">Daftar Siswa ({initialStudents.length})</h2>
             <p className="card-sub">
-              Sumber master terintegrasi lintas E-Point, PRESTA, RIASEC, dan SENTRA
+              Sumber master terintegrasi lintas E-Point, eRapor, PRESTA, RIASEC, dan SENTRA
             </p>
           </div>
           {canManage || canImport ? (
