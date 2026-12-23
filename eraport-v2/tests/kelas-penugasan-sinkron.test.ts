@@ -159,4 +159,28 @@ describe("Ruang Kelas, Penugasan, Sinkronisasi Siswa, dan Klasemen per Jurusan",
     const nilaiSesudah = (await store.daftarNilai(PERIODE_DEMO)).filter((n) => n.siswaId === "s-k-xa-01");
     assert.equal(nilaiSesudah.length, nilaiSebelum.length);
   });
+
+  it("sinkronSiswaMassal menolak event berurutan yang lebih lama dan mendukung pembaruan NIS via previousNis", async () => {
+    const hNewer = await store.sinkronSiswaMassal([
+      { eventId: "seq-10", sequence: 10, nis: "demo.xa01", nama: "Nama Terbaru", namaKelas: "X Demo B", status: "AKTIF" },
+    ]);
+    assert.equal(hNewer.diperbarui, 1);
+
+    // Event lama (sequence 5 < 10) tidak boleh menimpa data terbaru
+    const hStale = await store.sinkronSiswaMassal([
+      { eventId: "seq-5", sequence: 5, nis: "demo.xa01", nama: "Nama Lama Stale", namaKelas: "X Demo A", status: "NONAKTIF" },
+    ]);
+    assert.equal(hStale.duplikat, 1);
+    assert.equal(hStale.diperbarui, 0);
+
+    // Pembaruan NIS lewat previousNis mempertahankan ID siswa dan histori nilai
+    const nilaiSebelum = (await store.daftarNilai(PERIODE_DEMO)).filter((n) => n.siswaId === "s-k-xa-01");
+    const hRename = await store.sinkronSiswaMassal([
+      { eventId: "seq-11", sequence: 11, previousNis: "demo.xa01", nis: "demo.xa01.baru", nama: "Nama Terbaru", namaKelas: "X Demo B", status: "AKTIF" },
+    ]);
+    assert.equal(hRename.diperbarui, 1);
+    assert.equal(hRename.ditambah, 0);
+    const nilaiSesudah = (await store.daftarNilai(PERIODE_DEMO)).filter((n) => n.siswaId === "s-k-xa-01");
+    assert.equal(nilaiSesudah.length, nilaiSebelum.length);
+  });
 });

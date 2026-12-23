@@ -3,6 +3,7 @@ import { prisma } from "./prisma";
 
 export type SyncStudentPayload = {
   readonly nis: string;
+  readonly previousNis?: string | null;
   readonly nisn: string | null;
   readonly nama: string;
   readonly namaKelas: string;
@@ -401,6 +402,13 @@ async function syncToPresta(students: readonly SyncStudentPayload[]): Promise<Po
       }
 
       const pStatus = mapPrestaStatus(s.status);
+      if (s.previousNis && s.previousNis !== s.nis) {
+        await prisma.$executeRaw`
+          UPDATE presta.siswa SET nis = ${s.nis}, updated_at = NOW()
+          WHERE nis = ${s.previousNis}
+            AND NOT EXISTS (SELECT 1 FROM presta.siswa WHERE nis = ${s.nis})
+        `;
+      }
       const stuId = randomUUID();
       await prisma.$executeRaw`
         INSERT INTO presta.siswa (id, nis, nama, jenis_kelamin, status, kelas_id, created_at, updated_at)
@@ -427,11 +435,18 @@ async function syncToRiasec(students: readonly SyncStudentPayload[]): Promise<Po
   await withRetry(async () => {
     count = 0;
     for (const s of students) {
+      if (s.previousNis && s.previousNis !== s.nis) {
+        await prisma.$executeRaw`
+          UPDATE riasec.master_students SET nis = ${s.nis}
+          WHERE nis = ${s.previousNis} AND periode = ${periode}
+            AND NOT EXISTS (SELECT 1 FROM riasec.master_students WHERE nis = ${s.nis} AND periode = ${periode})
+        `;
+      }
       const id = `master-${s.nis}`;
       await prisma.$executeRaw`
         INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode, created_at)
         VALUES (${id}, ${s.nis}, ${s.nama}, ${s.namaKelas}, ${s.jenisKelamin}, ${periode}, NOW())
-        ON CONFLICT (id) DO UPDATE SET
+        ON CONFLICT (nis, periode) DO UPDATE SET
           nama = EXCLUDED.nama,
           kelas = EXCLUDED.kelas,
           jenis_kelamin = EXCLUDED.jenis_kelamin
@@ -455,6 +470,13 @@ async function syncToSentra(
     for (const s of students) {
       const parts = parseClassParts(s.namaKelas, s.jurusan);
       const sentraStatus = mapSentraStatus(s.status);
+      if (s.previousNis && s.previousNis !== s.nis) {
+        await prisma.$executeRaw`
+          UPDATE sentra."Student" SET nis = ${s.nis}, "updatedAt" = NOW()
+          WHERE nis = ${s.previousNis}
+            AND NOT EXISTS (SELECT 1 FROM sentra."Student" WHERE nis = ${s.nis})
+        `;
+      }
       const newId = randomUUID();
       await prisma.$executeRaw`
         INSERT INTO sentra."Student" (
@@ -511,6 +533,7 @@ async function syncToEraport(
           students: students.map((s) => ({
             ...(s.eventId ? { eventId: s.eventId } : {}),
             ...(typeof s.sequence === "number" ? { sequence: s.sequence } : {}),
+            ...(s.previousNis ? { previousNis: s.previousNis } : {}),
             nis: s.nis,
             nisn: s.nisn,
             nama: s.nama,

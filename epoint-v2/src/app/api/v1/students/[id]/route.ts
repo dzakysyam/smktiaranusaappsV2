@@ -123,6 +123,7 @@ export async function PATCH(
     [
       {
         nis: updated.nis,
+        ...(input.nis && input.nis !== existing.nis ? { previousNis: existing.nis } : {}),
         nisn: updated.nisn,
         nama: updated.nama,
         namaKelas: updated.kelas.namaKelas,

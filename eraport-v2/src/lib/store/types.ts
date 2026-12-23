@@ -70,6 +70,7 @@ export type RiwayatPenugasan = {
 export type SinkronSiswaItem = {
   readonly eventId?: string;
   readonly sequence?: number;
+  readonly previousNis?: string | null;
   readonly nis: string;
   readonly nisn?: string | null;
   readonly nama: string;

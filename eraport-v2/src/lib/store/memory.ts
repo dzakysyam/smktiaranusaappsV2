@@ -520,6 +520,7 @@ export class MemoryStore implements ErapStore {
   }
 
   private readonly processedSyncEvents = new Set<string>();
+  private readonly lastSyncSequenceByNis = new Map<string, number>();
 
   async sinkronSiswaMassal(items: readonly SinkronSiswaItem[]): Promise<HasilSinkronSiswa> {
     const seen = new Set<string>();
@@ -552,6 +553,13 @@ export class MemoryStore implements ErapStore {
         continue;
       }
       const key = nis.toLowerCase();
+      if (typeof item.sequence === "number" && Number.isFinite(item.sequence) && item.sequence > 0) {
+        const lastSeq = this.lastSyncSequenceByNis.get(key) ?? 0;
+        if (item.sequence <= lastSeq) {
+          duplikat++;
+          continue;
+        }
+      }
       if (seen.has(key)) {
         duplikat++;
         continue;
@@ -571,7 +579,11 @@ export class MemoryStore implements ErapStore {
         rawStatus === "AKTIF" ? "AKTIF" : rawStatus === "PINDAH" ? "PINDAH" : "NONAKTIF";
       const nisn = item.nisn?.trim() || null;
 
-      const idx = this.siswa.findIndex((s) => s.nis.toLowerCase() === key);
+      let idx = this.siswa.findIndex((s) => s.nis.toLowerCase() === key);
+      if (idx < 0 && item.previousNis?.trim()) {
+        const prevKey = item.previousNis.trim().toLowerCase();
+        idx = this.siswa.findIndex((s) => s.nis.toLowerCase() === prevKey);
+      }
       dipetakan++;
       if (idx < 0) {
         this.siswa.push({ id: idBaru("sw"), nis, nisn, nama, kelasId: kelas.id, status });
@@ -579,7 +591,7 @@ export class MemoryStore implements ErapStore {
       } else {
         const lama = this.siswa[idx]!;
         const nextNisn = nisn ?? lama.nisn;
-        if (lama.nama !== nama || lama.nisn !== nextNisn || lama.kelasId !== kelas.id || lama.status !== status) {
+        if (lama.nis !== nis || lama.nama !== nama || lama.nisn !== nextNisn || lama.kelasId !== kelas.id || lama.status !== status) {
           if (lama.kelasId !== kelas.id && periodeAktif) {
             this.riwayatPerpindahan.push({
               id: idBaru("pndh"),
@@ -593,11 +605,14 @@ export class MemoryStore implements ErapStore {
               pada: new Date().toISOString(),
             });
           }
-          this.siswa[idx] = { ...lama, nama, nisn: nextNisn, kelasId: kelas.id, status };
+          this.siswa[idx] = { ...lama, nis, nama, nisn: nextNisn, kelasId: kelas.id, status };
           diperbarui++;
         }
       }
       if (item.eventId) this.processedSyncEvents.add(item.eventId);
+      if (typeof item.sequence === "number" && Number.isFinite(item.sequence) && item.sequence > 0) {
+        this.lastSyncSequenceByNis.set(key, item.sequence);
+      }
     }
 
     if (ditambah > 0 || diperbarui > 0 || kelasBaru > 0) this.tulis();

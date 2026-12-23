@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
     return {
       ...(typeof r.eventId === "string" && r.eventId.trim() ? { eventId: r.eventId.trim() } : {}),
       ...(typeof r.sequence === "number" && Number.isFinite(r.sequence) ? { sequence: r.sequence } : {}),
+      ...(typeof r.previousNis === "string" && r.previousNis.trim() ? { previousNis: r.previousNis.trim() } : {}),
       nis: typeof r.nis === "string" ? r.nis : "",
       nisn: typeof r.nisn === "string" ? r.nisn : null,
       nama: typeof r.nama === "string" ? r.nama : "",
