@@ -762,7 +762,6 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const loaderRef = useRef<HTMLDivElement | null>(null);
-  const loaderLineRef = useRef<HTMLSpanElement | null>(null);
   const headerLeftRef = useRef<HTMLDivElement | null>(null);
   const headerRightRef = useRef<HTMLDivElement | null>(null);
   const heroRef = useRef<HTMLElement | null>(null);
@@ -842,15 +841,13 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
       if (batal || exitStarted || !sceneReady || !minTimeReady) return;
       exitStarted = true;
       const loaderEl = loaderRef.current;
-      const line = loaderLineRef.current;
-      if (!g || !loaderEl || !line) {
+      if (!g || !loaderEl) {
         setLoaderDone(true);
         masukHalaman();
         return;
       }
       tl = g.timeline();
-      tl.to(line, { yPercent: -110, duration: 0.55, ease: "expo.in" });
-      tl.to(loaderEl, { clipPath: "inset(0 0 100% 0)", duration: 0.8, ease: "expo.inOut", onStart: masukHalaman, onComplete: () => !batal && setLoaderDone(true) }, "-=0.15");
+      tl.to(loaderEl, { clipPath: "inset(0 0 100% 0)", duration: 0.7, ease: "expo.inOut", onStart: masukHalaman, onComplete: () => !batal && setLoaderDone(true) });
     };
 
     if (kurangiGerak() || !webglTersedia()) {
@@ -861,7 +858,7 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
     const minTimer = window.setTimeout(() => {
       minTimeReady = true;
       keluarLoader();
-    }, 1400);
+    }, 350);
     const failsafe = window.setTimeout(() => {
       sceneReady = true;
       minTimeReady = true;
@@ -883,7 +880,6 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
         g.set([heroLine0Ref.current, heroLine1Ref.current].filter(Boolean), { yPercent: 105 });
         g.set([heroSubtitleRef.current, heroCtaRef.current].filter(Boolean), { y: 24, opacity: 0 });
         g.set([headerLeftRef.current, headerRightRef.current].filter(Boolean), { y: -20, opacity: 0 });
-        if (loaderLineRef.current) g.to(loaderLineRef.current, { yPercent: 0, duration: 0.7, ease: "expo.out", delay: 0.15 });
         const RAPIER = (rapierMod.default ?? rapierMod) as Rapier;
         await RAPIER.init();
         if (batal) return;
@@ -1206,12 +1202,45 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
       </svg>
 
       {!loaderDone && (
-        <div className="glaze-loader" ref={loaderRef} aria-hidden="true">
-          <p className="glaze-loader-line-wrap">
-            <span className="glaze-loader-line" ref={loaderLineRef}>Menyiapkan rapor semester ini.</span>
-          </p>
+        <div className="glaze-loader" ref={loaderRef} role="status" aria-label="Menyiapkan halaman eRapor">
+          <span className="sr-only">Menyiapkan halaman eRapor…</span>
+          <div className="glaze-skeleton-header" aria-hidden="true">
+            <div className="glaze-skeleton-pill glaze-skeleton-brand">
+              <span className="glaze-skeleton-shape glaze-skeleton-logo" />
+              <span className="glaze-skeleton-shape glaze-skeleton-word" />
+              <span className="glaze-skeleton-shape glaze-skeleton-nav" />
+              <span className="glaze-skeleton-shape glaze-skeleton-nav" />
+              <span className="glaze-skeleton-shape glaze-skeleton-nav" />
+            </div>
+            <div className="glaze-skeleton-pill glaze-skeleton-actions">
+              <span className="glaze-skeleton-shape glaze-skeleton-nav" />
+              <span className="glaze-skeleton-shape glaze-skeleton-button" />
+            </div>
+          </div>
+          <div className="glaze-skeleton-hero" aria-hidden="true">
+            <div className="glaze-skeleton-art">
+              <span className="glaze-skeleton-shape glaze-skeleton-paper" />
+              <span className="glaze-skeleton-shape glaze-skeleton-medal" />
+              <span className="glaze-skeleton-shape glaze-skeleton-pencil" />
+            </div>
+            <div className="glaze-skeleton-copy">
+              <span className="glaze-skeleton-shape glaze-skeleton-title" />
+              <span className="glaze-skeleton-shape glaze-skeleton-title glaze-skeleton-title-short" />
+              <span className="glaze-skeleton-shape glaze-skeleton-text" />
+              <span className="glaze-skeleton-shape glaze-skeleton-text glaze-skeleton-text-short" />
+            </div>
+          </div>
+          <div className="glaze-skeleton-ticker" aria-hidden="true">
+            <span className="glaze-skeleton-shape glaze-skeleton-ticker-label" />
+            <div className="glaze-skeleton-ticker-items">
+              <span className="glaze-skeleton-shape" />
+              <span className="glaze-skeleton-shape" />
+              <span className="glaze-skeleton-shape" />
+            </div>
+          </div>
         </div>
       )}
+      <noscript><style>{".glaze-loader{display:none}"}</style></noscript>
 
       <header className={`glaze-header${isCompact ? " is-compact" : ""}`}>
         <div className="glaze-header-pill glaze-header-left" ref={headerLeftRef}>

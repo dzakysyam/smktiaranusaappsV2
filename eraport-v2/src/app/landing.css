@@ -17,13 +17,51 @@
   position: fixed;
   inset: 0;
   z-index: 60;
-  display: grid;
-  place-items: center;
-  background: #111318;
+  overflow: hidden;
+  background: linear-gradient(180deg, #e3e9f2 0%, #f4f7fb 100%);
   clip-path: inset(0 0 0 0);
 }
-.glaze-loader-line-wrap { margin: 0; overflow: hidden; padding: 0 1.5rem; }
-.glaze-loader-line { display: block; color: #f4f7fb; font-size: clamp(20px, 3.4vw, 34px); font-weight: 600; letter-spacing: -0.02em; transform: translateY(110%); }
+.glaze-skeleton-shape {
+  display: block;
+  flex: none;
+  background: linear-gradient(105deg, #d6deea 25%, #f4f7fb 45%, #d6deea 65%);
+  background-size: 220% 100%;
+  animation: glaze-skeleton-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes glaze-skeleton-shimmer { to { background-position-x: -220%; } }
+.glaze-skeleton-header { position: absolute; top: 14px; left: 0; right: 0; display: flex; justify-content: space-between; gap: 12px; padding: 0 clamp(12px, 5vw, 76px); }
+.glaze-skeleton-pill { display: flex; align-items: center; gap: 12px; height: 56px; padding: 10px 14px; border-radius: 16px; background: rgba(255, 255, 255, 0.72); }
+.glaze-skeleton-logo { width: 36px; height: 36px; border-radius: 10px; }
+.glaze-skeleton-word { width: 88px; height: 22px; border-radius: 7px; margin-right: 12px; }
+.glaze-skeleton-nav { width: 56px; height: 14px; border-radius: 5px; }
+.glaze-skeleton-button { width: 68px; height: 38px; border-radius: 10px; }
+.glaze-skeleton-hero { position: relative; min-height: max(640px, 100svh); padding: 100px clamp(16px, 5vw, 76px) clamp(28px, 4.5vh, 44px); display: flex; align-items: flex-end; }
+.glaze-skeleton-art { position: absolute; left: 50%; top: 18%; width: min(440px, 70vw); height: min(360px, 42vh); transform: translateX(-50%); }
+.glaze-skeleton-paper { position: absolute; left: 16%; top: 7%; width: 44%; height: 72%; border-radius: 22px; transform: rotate(-10deg); }
+.glaze-skeleton-medal { position: absolute; left: 52%; top: 42%; width: 24%; aspect-ratio: 1; border-radius: 50%; }
+.glaze-skeleton-pencil { position: absolute; left: 78%; top: 15%; width: 7%; height: 65%; border-radius: 10px; transform: rotate(12deg); }
+.glaze-skeleton-copy { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.glaze-skeleton-title { width: min(720px, 80vw); height: clamp(44px, 8vw, 100px); border-radius: 16px; }
+.glaze-skeleton-title-short { width: min(350px, 50vw); }
+.glaze-skeleton-text { width: min(520px, 80vw); height: 18px; border-radius: 6px; }
+.glaze-skeleton-text-short { width: min(390px, 65vw); }
+.glaze-skeleton-ticker { display: grid; justify-items: center; gap: 22px; padding: 60px 16px; }
+.glaze-skeleton-ticker-label { width: min(400px, 70vw); height: 20px; border-radius: 7px; }
+.glaze-skeleton-ticker-items { display: flex; gap: 14px; }
+.glaze-skeleton-ticker-items .glaze-skeleton-shape { width: 210px; height: 58px; border-radius: 16px; }
+@media (max-width: 1023px) { .glaze-skeleton-brand .glaze-skeleton-nav { display: none; } }
+@media (max-width: 767px) {
+  .glaze-skeleton-header { top: 10px; padding: 0 10px; }
+  .glaze-skeleton-pill { height: 48px; padding: 6px 8px; border-radius: 14px; }
+  .glaze-skeleton-logo { width: 32px; height: 32px; }
+  .glaze-skeleton-word { width: 66px; margin-right: 0; }
+  .glaze-skeleton-actions .glaze-skeleton-nav { display: none; }
+  .glaze-skeleton-hero { min-height: 495px; padding: 98px 16px 24px; }
+  .glaze-skeleton-art { top: 16%; height: 42%; }
+  .glaze-skeleton-title { width: min(450px, 85vw); height: clamp(44px, 11vw, 70px); }
+  .glaze-skeleton-title-short { width: min(210px, 55vw); }
+}
+@media (prefers-reduced-motion: reduce) { .glaze-skeleton-shape { animation: none; background: #d6deea; } }
 
 /* header */
 .glaze-header {
