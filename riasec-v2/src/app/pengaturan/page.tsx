@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { RiasecShell } from "@/components/riasec-shell";
-import { isBkStaff, roleLabel } from "@/lib/rbac";
+import { hasPermission, isBkStaff, roleLabel } from "@/lib/rbac";
 import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +13,14 @@ export default async function PengaturanPage() {
   if (!isBkStaff(session.role)) {
     redirect("/asesmen");
   }
+
+  const access = [
+    hasPermission(session.role, "bk:dashboard") && "ringkasan",
+    hasPermission(session.role, "bk:detail") && "detail siswa",
+    hasPermission(session.role, "bk:master") && "pengelolaan master siswa",
+    hasPermission(session.role, "bk:export") && "ekspor CSV",
+    hasPermission(session.role, "assessment:submit") && "pengiriman asesmen",
+  ].filter(Boolean);
 
   const humanisPortalUrl =
     process.env.HUMANIS_PUBLIC_URL?.trim() ||
@@ -62,7 +70,7 @@ export default async function PengaturanPage() {
             <div>
               <dt className="text-xs text-[#45594F]">Privasi &amp; Akses Peran</dt>
               <dd className="mt-0.5 font-semibold text-[#182820]">
-                Kepala Sekolah: Ringkasan Agregat · Guru BK: Detail Siswa &amp; CSV
+                Akses {roleLabel(session.role)} meliputi {access.join(", ")}.
               </dd>
               <p className="mt-1 text-xs text-[#45594F]">
                 Draf pengisian tersimpan terpisah khusus siswa terkait dan Guru BK berwenang, tidak dihitung sebagai hasil final.

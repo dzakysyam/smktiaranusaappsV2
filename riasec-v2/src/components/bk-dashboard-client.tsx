@@ -70,11 +70,13 @@ function getInitials(name: string) {
 
 export function BkDashboardClient({
   initialData,
+  canSubmit,
   canManageMaster,
   canViewDetails = true,
   canExportCsv = true,
 }: {
   initialData: BkDashboardData;
+  canSubmit: boolean;
   canManageMaster: boolean;
   canViewDetails?: boolean;
   canExportCsv?: boolean;
@@ -420,14 +422,16 @@ export function BkDashboardClient({
             <p className="text-[15px] font-medium" style={{ color: "var(--fy-ink)" }}>
               Kelas Terpantau
             </p>
-            <Link
-              href="/asesmen"
-              aria-label="Buka form asesmen"
-              className="fy-arrow-btn border"
-              style={{ borderColor: "var(--fy-line-2)", color: "var(--fy-ink)" }}
-            >
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </Link>
+            {canSubmit && (
+              <Link
+                href="/asesmen"
+                aria-label="Buka form asesmen"
+                className="fy-arrow-btn border"
+                style={{ borderColor: "var(--fy-line-2)", color: "var(--fy-ink)" }}
+              >
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </Link>
+            )}
           </div>
           <p
             className="tabular mt-3 text-[42px] font-semibold leading-none tracking-[-0.04em]"
@@ -856,13 +860,15 @@ export function BkDashboardClient({
           </div>
 
           <div className="mt-6 space-y-2 border-t border-white/15 pt-4">
-            <Link
-              href="/asesmen"
-              className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#0f4f2f] transition hover:bg-[#eef7f1]"
-            >
-              <ClipboardCheck size={15} aria-hidden="true" />
-              <span>Buka Halaman Asesmen</span>
-            </Link>
+            {canSubmit && (
+              <Link
+                href="/asesmen"
+                className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-[#0f4f2f] transition hover:bg-[#eef7f1]"
+              >
+                <ClipboardCheck size={15} aria-hidden="true" />
+                <span>Buka Halaman Asesmen</span>
+              </Link>
+            )}
             {canManageMaster ? (
               <Link
                 href="/bk/master"

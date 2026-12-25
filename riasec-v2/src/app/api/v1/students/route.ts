@@ -23,8 +23,12 @@ export async function GET(request: NextRequest) {
   if (!auth.ok) return auth.response;
 
   const periodLabel = request.nextUrl.searchParams.get("periode")?.trim() || DEFAULT_PERIOD_LABEL;
-  const students = await listMasterStudents(periodLabel);
-  return NextResponse.json({ data: { students } }, { headers: { "cache-control": "no-store" } });
+  try {
+    const students = await listMasterStudents(periodLabel);
+    return NextResponse.json({ data: { students } }, { headers: { "cache-control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Data siswa belum dapat dibaca." }, { status: 503 });
+  }
 }
 
 export async function POST(request: NextRequest) {

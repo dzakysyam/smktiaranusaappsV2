@@ -1,3 +1,4 @@
+import { DataUnavailable } from "@/components/data-unavailable";
 import { redirect } from "next/navigation";
 import { BkDashboardClient } from "@/components/bk-dashboard-client";
 import { RiasecShell } from "@/components/riasec-shell";
@@ -25,23 +26,10 @@ export default async function BkDashboardPage() {
   const canExportCsv = hasPermission(session.role, "bk:export");
   const canManageMaster = hasPermission(session.role, "bk:master");
 
-  const rawData = await getBkDashboardData().catch(() => ({
-    periodLabel: "2026/2027",
-    availablePeriods: ["2026/2027"],
-    availableClasses: [],
-    totalSiswa: 0,
-    sudahAsesmen: 0,
-    belumAsesmen: 0,
-    participationPct: 0,
-    classProgress: [],
-    typeCounts: { R: 0, I: 0, A: 0, S: 0, E: 0, C: 0 },
-    recentAssessments: [],
-    assessments: [],
-  }));
-
-  const initialData = canViewDetails
-    ? rawData
-    : { ...rawData, recentAssessments: [], assessments: [] };
+  const rawData = await getBkDashboardData().catch(() => null);
+  const initialData = rawData && !canViewDetails
+    ? { ...rawData, recentAssessments: [], assessments: [] }
+    : rawData;
 
   return (
     <RiasecShell
@@ -54,12 +42,15 @@ export default async function BkDashboardPage() {
           : "Ringkasan agregat partisipasi kelas dan sebaran tipe Holland (mode privasi Kepala Sekolah)"
       }
     >
-      <BkDashboardClient
-        initialData={initialData}
-        canManageMaster={canManageMaster}
-        canViewDetails={canViewDetails}
-        canExportCsv={canExportCsv}
-      />
+      {initialData ? (
+        <BkDashboardClient
+          initialData={initialData}
+          canManageMaster={canManageMaster}
+          canViewDetails={canViewDetails}
+          canExportCsv={canExportCsv}
+          canSubmit={hasPermission(session.role, "assessment:submit")}
+        />
+      ) : <DataUnavailable href="/bk" />}
     </RiasecShell>
   );
 }

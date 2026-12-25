@@ -1,3 +1,4 @@
+import { DataUnavailable } from "@/components/data-unavailable";
 import { redirect } from "next/navigation";
 import { MasterStudentsClient } from "@/components/master-students-client";
 import { RiasecShell } from "@/components/riasec-shell";
@@ -21,7 +22,7 @@ export default async function BkMasterStudentsPage() {
     process.env.NEXT_PUBLIC_HUMANIS_URL?.trim() ||
     "https://humanis-insight-smktn.vercel.app";
 
-  const students = await listMasterStudents().catch(() => []);
+  const students = await listMasterStudents().catch(() => null);
 
   return (
     <RiasecShell
@@ -30,10 +31,12 @@ export default async function BkMasterStudentsPage() {
       title="Master Data Siswa"
       subtitle="Kelola populasi siswa per kelas agar persentase partisipasi asesmen akurat"
     >
-      <MasterStudentsClient
-        initialStudents={students}
-        canEdit={hasPermission(session.role, "bk:master")}
-      />
+      {students ? (
+        <MasterStudentsClient
+          initialStudents={students}
+          canEdit={hasPermission(session.role, "bk:master")}
+        />
+      ) : <DataUnavailable href="/bk/master" />}
     </RiasecShell>
   );
 }

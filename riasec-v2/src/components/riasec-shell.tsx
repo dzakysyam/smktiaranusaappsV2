@@ -22,7 +22,7 @@ import { ReportingReminderModal } from "@/components/reporting-reminder-modal";
 import { RiasecProfileMenu } from "@/components/riasec-profile-menu";
 import StickerPeel from "@/components/sticker-peel";
 import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
-import { isBkStaff, roleLabel, type RiasecRole } from "@/lib/rbac";
+import { hasPermission, isBkStaff, roleLabel, type RiasecRole } from "@/lib/rbac";
 import { AnimatedThemeToggler } from "./animated-theme-toggler";
 
 type ReminderItem = {
@@ -151,7 +151,9 @@ export function RiasecShell({
     ? [
         { label: "Dashboard BK", short: "Dashboard", href: "/bk", icon: LayoutDashboard },
         { label: "Master Siswa", short: "Master", href: "/bk/master", icon: Users },
-        { label: "Asesmen Siswa", short: "Asesmen", href: "/asesmen", icon: ClipboardCheck },
+        ...(hasPermission(session.role, "assessment:submit")
+          ? [{ label: "Asesmen Siswa", short: "Asesmen", href: "/asesmen", icon: ClipboardCheck }]
+          : []),
         { label: "Pengaturan", short: "Atur", href: "/pengaturan", icon: Settings },
       ]
     : [{ label: "Asesmen RIASEC", short: "Asesmen", href: "/asesmen", icon: ClipboardCheck }];

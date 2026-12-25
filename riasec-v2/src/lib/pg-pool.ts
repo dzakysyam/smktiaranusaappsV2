@@ -31,6 +31,9 @@ export function getPgPool(): Pool | null {
   }
   const raw = process.env.DATABASE_URL?.trim();
   if (!raw) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("DATABASE_URL RIASEC belum dikonfigurasi.");
+    }
     globalForPg.riasecPgPool = null;
     return null;
   }

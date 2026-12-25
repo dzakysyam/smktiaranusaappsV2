@@ -3,6 +3,7 @@ import { RiasecShell } from "@/components/riasec-shell";
 import { StudentAssessmentFlow } from "@/components/student-assessment-flow";
 import { DEFAULT_PERIOD_LABEL } from "@/lib/riasec-instrument";
 import { findAssessmentByNisAndPeriod, findAssessmentDraft } from "@/lib/repository";
+import { hasPermission } from "@/lib/rbac";
 import { getSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +13,8 @@ export default async function AsesmenPage() {
   if (!session) {
     redirect("/api/auth/login?returnTo=/asesmen");
   }
+
+  if (!hasPermission(session.role, "assessment:submit")) redirect("/bk");
 
   const humanisPortalUrl =
     process.env.HUMANIS_PUBLIC_URL?.trim() ||

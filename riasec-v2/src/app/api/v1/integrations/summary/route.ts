@@ -15,6 +15,7 @@ async function getJwks(uri: string): Promise<JwksDoc | null> {
   const res = await fetch(uri, { cache: "no-store", signal: AbortSignal.timeout(4000) });
   if (!res.ok) return null;
   const data = (await res.json()) as JwksDoc;
+  if (!Array.isArray(data?.keys) || !data.keys.length) return null;
   jwksCache = { uri, data, expiresAt: Date.now() + 10 * 60 * 1000 };
   return data;
 }
@@ -25,15 +26,15 @@ async function getJwks(uri: string): Promise<JwksDoc | null> {
 export async function GET(request: Request) {
   const oidc = readOidcConfig();
   if (!oidc) {
-    return NextResponse.json({ error: "OIDC belum dikonfigurasi" }, { status: 503 });
+    return NextResponse.json({ code: "OIDC_CONFIG", error: "OIDC belum dikonfigurasi" }, { status: 503 });
   }
   const bearer = request.headers.get("authorization");
   if (!bearer?.startsWith("Bearer ")) {
     return NextResponse.json({ error: "Token layanan diperlukan" }, { status: 401 });
   }
-  const jwks = await getJwks(oidc.jwksUri);
+  const jwks = await getJwks(oidc.jwksUri).catch(() => null);
   if (!jwks) {
-    return NextResponse.json({ error: "JWKS tidak tersedia" }, { status: 503 });
+    return NextResponse.json({ code: "JWKS_UNAVAILABLE", error: "JWKS tidak tersedia" }, { status: 503 });
   }
   const audience = process.env.OIDC_SERVICE_AUDIENCE?.trim() || "smk-tiara-nusa-services";
   const claims = verifyRs256TokenWithJwks(bearer.slice(7).trim(), jwks, {
@@ -66,6 +67,9 @@ export async function GET(request: Request) {
       { headers: { "cache-control": "no-store" } },
     );
   } catch {
-    return NextResponse.json({ error: "Gagal membaca ringkasan RIASEC" }, { status: 500 });
+    return NextResponse.json(
+      { code: "DATA_UNAVAILABLE", error: "Gagal membaca ringkasan RIASEC" },
+      { status: 503, headers: { "cache-control": "no-store" } },
+    );
   }
 }

@@ -99,17 +99,8 @@ function ensureLocalDemoMemory(): void {
   memDemoSeeded = true;
 }
 
-let schemaReady = false;
-
-async function ensureSchema(): Promise<void> {
-  const pool = getPgPool();
-  if (!pool || schemaReady) return;
-  try {
-    await pool.query(`CREATE SCHEMA IF NOT EXISTS riasec`);
-  } catch {
-    // Skema riasec sudah dibuat sebelumnya oleh administrator database.
-  }
-  await pool.query(`
+const tableDefinitions = {
+  master_students: `
     CREATE TABLE IF NOT EXISTS riasec.master_students (
       id TEXT PRIMARY KEY,
       nis TEXT NOT NULL,
@@ -121,11 +112,8 @@ async function ensureSchema(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (nis, periode)
     )
-  `);
-  await pool.query(`
-    ALTER TABLE riasec.master_students ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF'
-  `);
-  await pool.query(`
+  `,
+  assessments: `
     CREATE TABLE IF NOT EXISTS riasec.assessments (
       id TEXT PRIMARY KEY,
       period_label TEXT NOT NULL DEFAULT '2026/2027',
@@ -146,8 +134,8 @@ async function ensureSchema(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (nis, period_label)
     )
-  `);
-  await pool.query(`
+  `,
+  assessment_drafts: `
     CREATE TABLE IF NOT EXISTS riasec.assessment_drafts (
       nis TEXT NOT NULL,
       period_label TEXT NOT NULL DEFAULT '2026/2027',
@@ -163,16 +151,51 @@ async function ensureSchema(): Promise<void> {
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       PRIMARY KEY (nis, period_label)
     )
-  `);
-  await pool.query(`
+  `,
+  profile_photos: `
     CREATE TABLE IF NOT EXISTS riasec.profile_photos (
       subject TEXT PRIMARY KEY,
       content_type TEXT NOT NULL,
       data BYTEA NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
-  `);
-  schemaReady = true;
+  `,
+};
+
+type TableName = keyof typeof tableDefinitions;
+const ready = new Map<TableName, Promise<void>>();
+
+async function prepareTable(table: TableName): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) return;
+  // Akun pembaca tidak harus menjadi pemilik tabel. Periksa katalog sebelum DDL.
+  const { rows: [state] } = await pool.query<{
+    has_schema: boolean; has_table: boolean; has_status: boolean;
+  }>(`
+    SELECT to_regnamespace('riasec') IS NOT NULL AS has_schema,
+           to_regclass($1) IS NOT NULL AS has_table,
+           EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = to_regclass($1)
+                   AND attname = 'status' AND NOT attisdropped) AS has_status
+  `, [`riasec.${table}`]);
+
+  if (!state.has_schema) await pool.query("CREATE SCHEMA IF NOT EXISTS riasec");
+  if (!state.has_table) {
+    await pool.query(tableDefinitions[table]);
+  } else if (table === "master_students" && !state.has_status) {
+    // Pertahankan migrasi untuk instalasi lama, tanpa mengabaikan siswa nonaktif.
+    await pool.query("ALTER TABLE riasec.master_students ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF'");
+  }
+}
+
+// Satu proses inisialisasi pada cold start. Jika gagal, permintaan berikutnya bisa mencoba lagi.
+let preparing: Promise<void> = Promise.resolve();
+function ensureTable(table: TableName): Promise<void> {
+  const existing = ready.get(table);
+  if (existing) return existing;
+  const setup = preparing.then(() => prepareTable(table));
+  ready.set(table, setup);
+  preparing = setup.catch(() => { ready.delete(table); });
+  return setup;
 }
 
 export class DuplicateAssessmentError extends Error {
@@ -189,7 +212,7 @@ export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Pr
       .filter((s) => !periodLabel || s.periode === periodLabel)
       .sort((a, b) => a.kelas.localeCompare(b.kelas, "id") || a.nama.localeCompare(b.nama, "id"));
   }
-  await ensureSchema();
+  await ensureTable("master_students");
   const res = await pool.query<{
     id: string;
     nis: string;
@@ -240,7 +263,7 @@ export async function upsertMasterStudent(input: {
     else memStudents.push(rec);
     return rec;
   }
-  await ensureSchema();
+  await ensureTable("master_students");
   const id = randomUUID();
   const res = await pool.query<{
     id: string;
@@ -278,7 +301,7 @@ export async function deleteMasterStudent(id: string): Promise<boolean> {
     memStudents.splice(idx, 1);
     return true;
   }
-  await ensureSchema();
+  await ensureTable("master_students");
   const res = await pool.query(`DELETE FROM riasec.master_students WHERE id = $1`, [id]);
   return (res.rowCount ?? 0) > 0;
 }
@@ -331,7 +354,7 @@ export async function findAssessmentByNisAndPeriod(
   if (!pool) {
     return memAssessments.find((a) => a.nis === nis && a.periodLabel === periodLabel) ?? null;
   }
-  await ensureSchema();
+  await ensureTable("assessments");
   const res = await pool.query(
     `SELECT * FROM riasec.assessments WHERE nis = $1 AND period_label = $2 LIMIT 1`,
     [nis, periodLabel],
@@ -345,7 +368,7 @@ export async function findAssessmentById(id: string): Promise<AssessmentRecord |
   if (!pool) {
     return memAssessments.find((a) => a.id === id) ?? null;
   }
-  await ensureSchema();
+  await ensureTable("assessments");
   const res = await pool.query(`SELECT * FROM riasec.assessments WHERE id = $1 LIMIT 1`, [id]);
   if (res.rows.length === 0) return null;
   return mapAssessmentRow(res.rows[0]);
@@ -410,7 +433,7 @@ export async function submitAssessment(input: {
     return record;
   }
 
-  await ensureSchema();
+  await ensureTable("assessments");
   try {
     await pool.query(
       `INSERT INTO riasec.assessments (
@@ -460,9 +483,15 @@ export async function listAssessments(periodLabel = DEFAULT_PERIOD_LABEL): Promi
       .filter((a) => !periodLabel || a.periodLabel === periodLabel)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
-  await ensureSchema();
+  await ensureTable("master_students");
+  await ensureTable("assessments");
   const res = await pool.query(
-    `SELECT * FROM riasec.assessments WHERE period_label = $1 ORDER BY created_at DESC LIMIT 1000`,
+    `SELECT a.* FROM riasec.assessments a
+     WHERE a.period_label = $1 AND NOT EXISTS (
+       SELECT 1 FROM riasec.master_students m
+       WHERE m.nis = a.nis AND m.periode = a.period_label AND m.status IS DISTINCT FROM 'AKTIF'
+     )
+     ORDER BY a.created_at DESC`,
     [periodLabel],
   );
   return res.rows.map(mapAssessmentRow);
@@ -566,7 +595,7 @@ export async function getProfilePhoto(subject: string): Promise<{ contentType: s
     const found = memPhotos.get(subject);
     return found ? { contentType: found.contentType, data: found.data } : null;
   }
-  await ensureSchema();
+  await ensureTable("profile_photos");
   const res = await pool.query<{ content_type: string; data: Buffer }>(
     `SELECT content_type, data FROM riasec.profile_photos WHERE subject = $1 LIMIT 1`,
     [subject],
@@ -581,7 +610,7 @@ export async function saveProfilePhoto(subject: string, contentType: string, dat
     memPhotos.set(subject, { contentType, data, updatedAt: new Date() });
     return;
   }
-  await ensureSchema();
+  await ensureTable("profile_photos");
   await pool.query(
     `INSERT INTO riasec.profile_photos (subject, content_type, data, updated_at)
      VALUES ($1, $2, $3, NOW())
@@ -597,7 +626,7 @@ export async function deleteProfilePhoto(subject: string): Promise<void> {
     memPhotos.delete(subject);
     return;
   }
-  await ensureSchema();
+  await ensureTable("profile_photos");
   await pool.query(`DELETE FROM riasec.profile_photos WHERE subject = $1`, [subject]);
 }
 
@@ -614,7 +643,7 @@ export async function findAssessmentDraft(
   if (!pool) {
     return memDrafts.get(key) ?? null;
   }
-  await ensureSchema();
+  await ensureTable("assessment_drafts");
   const res = await pool.query<{
     nis: string;
     period_label: string;
@@ -686,7 +715,7 @@ export async function saveAssessmentDraft(input: {
     memDrafts.set(`${input.nis}::${periodLabel}`, record);
     return record;
   }
-  await ensureSchema();
+  await ensureTable("assessment_drafts");
   const res = await pool.query<{ updated_at: Date }>(
     `INSERT INTO riasec.assessment_drafts (
       nis, period_label, nama, kelas, jenis_kelamin, current_step,
@@ -733,7 +762,7 @@ export async function deleteAssessmentDraft(
     memDrafts.delete(`${nis}::${periodLabel}`);
     return;
   }
-  await ensureSchema();
+  await ensureTable("assessment_drafts");
   await pool.query(`DELETE FROM riasec.assessment_drafts WHERE nis = $1 AND period_label = $2`, [
     nis,
     periodLabel,
