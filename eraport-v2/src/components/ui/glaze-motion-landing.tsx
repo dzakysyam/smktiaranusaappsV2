@@ -808,17 +808,21 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
     let sceneReady = false;
     let minTimeReady = false;
     let exitStarted = false;
+    let staticTimer: number | null = null;
     let g: GsapLib | null = null;
 
     const versiStatis = () => {
       if (batal) return;
       setStatis(true);
-      setLoaderDone(true);
-      setMasuk(true);
-      if (kurangiGerak()) {
-        isPlayingRef.current = false;
-        setIsPaused(true);
-      }
+      staticTimer = window.setTimeout(() => {
+        if (batal) return;
+        setLoaderDone(true);
+        setMasuk(true);
+        if (kurangiGerak()) {
+          isPlayingRef.current = false;
+          setIsPaused(true);
+        }
+      }, 900);
     };
 
     const masukHalaman = () => {
@@ -858,7 +862,7 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
     const minTimer = window.setTimeout(() => {
       minTimeReady = true;
       keluarLoader();
-    }, 350);
+    }, 900);
     const failsafe = window.setTimeout(() => {
       sceneReady = true;
       minTimeReady = true;
@@ -902,6 +906,7 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
       batal = true;
       window.clearTimeout(minTimer);
       window.clearTimeout(failsafe);
+      if (staticTimer !== null) window.clearTimeout(staticTimer);
       tl?.kill();
       tweens.forEach((t) => t.kill());
       adegan?.hentikan();

@@ -24,7 +24,7 @@
 .glaze-skeleton-shape {
   display: block;
   flex: none;
-  background: linear-gradient(105deg, #d6deea 25%, #f4f7fb 45%, #d6deea 65%);
+  background: linear-gradient(105deg, #c4cfdf 25%, #ffffff 45%, #c4cfdf 65%);
   background-size: 220% 100%;
   animation: glaze-skeleton-shimmer 1.6s ease-in-out infinite;
 }
@@ -61,7 +61,7 @@
   .glaze-skeleton-title { width: min(450px, 85vw); height: clamp(44px, 11vw, 70px); }
   .glaze-skeleton-title-short { width: min(210px, 55vw); }
 }
-@media (prefers-reduced-motion: reduce) { .glaze-skeleton-shape { animation: none; background: #d6deea; } }
+@media (prefers-reduced-motion: reduce) { .glaze-skeleton-shape { animation: none; background: #c4cfdf; } }
 
 /* header */
 .glaze-header {
