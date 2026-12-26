@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 export interface FloatingDockItem {
   label: string;
@@ -21,8 +22,13 @@ export function FloatingDockNav({
   className?: string;
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
 
-  if (items.length === 0) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (items.length === 0 || !mounted) return null;
 
   const getScale = (index: number) => {
     if (hoveredIndex === null) return 1;
@@ -33,28 +39,49 @@ export function FloatingDockNav({
     return 1;
   };
 
-  return (
+  const dock = (
     <nav
       aria-label={ariaLabel}
-      className={`no-print fixed bottom-4 left-1/2 z-40 -translate-x-1/2 lg:hidden ${className}`}
+      className={`no-print pointer-events-none fixed inset-x-0 z-50 flex justify-center lg:hidden ${className}`}
+      style={{
+        bottom: "calc(12px + env(safe-area-inset-bottom, 0px))",
+        paddingLeft: "max(12px, env(safe-area-inset-left, 0px))",
+        paddingRight: "max(12px, env(safe-area-inset-right, 0px))",
+        WebkitTransform: "translate3d(0, 0, 0)",
+        transform: "translate3d(0, 0, 0)",
+      }}
     >
       <div
-        className="rounded-2xl border p-2 shadow-[0_18px_42px_-14px_rgba(15,23,42,0.28)] backdrop-blur-xl"
+        className="pointer-events-auto max-w-full rounded-2xl border p-2 shadow-[0_18px_42px_-14px_rgba(15,23,42,0.28)]"
         style={{
-          backgroundColor: "color-mix(in srgb, var(--fy-card, #ffffff) 86%, transparent)",
+          backgroundColor: "color-mix(in srgb, var(--fy-card, #ffffff) 88%, transparent)",
           borderColor: "var(--fy-line-2, rgba(226, 232, 240, 0.7))",
+          WebkitBackdropFilter: "blur(20px) saturate(160%)",
+          backdropFilter: "blur(20px) saturate(160%)",
+          WebkitTransform: "translateZ(0)",
+          transform: "translateZ(0)",
         }}
       >
         <div className="flex items-end gap-1.5 sm:gap-2">
           {items.map((item, index) => {
-            const cls = `relative flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D7347]/60 ${
-              item.active ? "bg-[#1D7347]/12 text-[#1D7347]" : "hover:bg-black/5 dark:hover:bg-white/10"
+            const cls = `relative flex h-12 w-12 shrink-0 select-none touch-manipulation flex-col items-center justify-center rounded-xl transition-[transform,background-color,color] duration-200 ease-out active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D7347]/60 ${
+              item.active ? "bg-[#1D7347]/12 text-[#1D7347]" : "[@media(hover:hover)]:hover:bg-black/5 dark:[@media(hover:hover)]:hover:bg-white/10"
             }`;
-            const style = {
-              transform: `scale(${getScale(index)})`,
+            const scale = getScale(index);
+            const style: CSSProperties = {
+              transform: scale !== 1 ? `scale(${scale})` : undefined,
               transformOrigin: "bottom",
               color: item.active ? undefined : "var(--fy-ink-2, #334155)",
+              WebkitTapHighlightColor: "transparent",
+              WebkitTouchCallout: "none",
             };
+            const handlePointerEnter = (e: PointerEvent<HTMLElement>) => {
+              if (e.pointerType === "mouse") setHoveredIndex(index);
+            };
+            const handlePointerLeave = (e: PointerEvent<HTMLElement>) => {
+              if (e.pointerType === "mouse") setHoveredIndex(null);
+            };
+            const handlePointerCancel = () => setHoveredIndex(null);
             const inner = (
               <>
                 <span aria-hidden="true">{item.icon}</span>
@@ -83,8 +110,9 @@ export function FloatingDockNav({
                     aria-label={item.label}
                     title={item.label}
                     aria-current={item.active ? "page" : undefined}
-                    onMouseEnter={() => setHoveredIndex(index)}
-                    onMouseLeave={() => setHoveredIndex(null)}
+                    onPointerEnter={handlePointerEnter}
+                    onPointerLeave={handlePointerLeave}
+                    onPointerCancel={handlePointerCancel}
                     onClick={() => {
                       setHoveredIndex(null);
                       item.onClick?.();
@@ -103,8 +131,9 @@ export function FloatingDockNav({
                   aria-label={item.label}
                   title={item.label}
                   aria-current={item.active ? "page" : undefined}
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  onMouseLeave={() => setHoveredIndex(null)}
+                  onPointerEnter={handlePointerEnter}
+                  onPointerLeave={handlePointerLeave}
+                  onPointerCancel={handlePointerCancel}
                   onClick={() => {
                     setHoveredIndex(null);
                     item.onClick?.();
@@ -124,8 +153,9 @@ export function FloatingDockNav({
                 aria-label={item.label}
                 title={item.label}
                 aria-pressed={item.active}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
+                onPointerEnter={handlePointerEnter}
+                onPointerLeave={handlePointerLeave}
+                onPointerCancel={handlePointerCancel}
                 onClick={() => {
                   setHoveredIndex(null);
                   item.onClick?.();
@@ -141,4 +171,6 @@ export function FloatingDockNav({
       </div>
     </nav>
   );
+
+  return createPortal(dock, document.body);
 }

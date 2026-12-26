@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import "./floating-dock-navigation.css";
 
 export interface FloatingDockItem {
@@ -20,8 +21,13 @@ export function FloatingDockNav({
   ariaLabel?: string;
 }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+  const [mounted, setMounted] = useState(false);
 
-  if (items.length === 0) return null;
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (items.length === 0 || !mounted) return null;
 
   const getScale = (index: number) => {
     if (hoveredIndex === null) return 1;
@@ -32,13 +38,21 @@ export function FloatingDockNav({
     return 1;
   };
 
-  return (
+  const dock = (
     <nav aria-label={ariaLabel} className="fdn-root">
       <div className="fdn-bar">
         <div className="fdn-row">
           {items.map((item, index) => {
             const cls = `fdn-item${item.active ? " is-active" : ""}`;
-            const style = { transform: `scale(${getScale(index)})` };
+            const scale = getScale(index);
+            const style = scale !== 1 ? { transform: `scale(${scale})` } : undefined;
+            const handlePointerEnter = (e: React.PointerEvent<HTMLElement>) => {
+              if (e.pointerType === "mouse") setHoveredIndex(index);
+            };
+            const handlePointerLeave = (e: React.PointerEvent<HTMLElement>) => {
+              if (e.pointerType === "mouse") setHoveredIndex(null);
+            };
+            const handlePointerCancel = () => setHoveredIndex(null);
             const inner = (
               <>
                 <span className="fdn-icon" aria-hidden="true">
@@ -58,8 +72,9 @@ export function FloatingDockNav({
                     aria-label={item.label}
                     title={item.label}
                     aria-current={item.active ? "page" : undefined}
-                    onMouseEnter={() => setHoveredIndex(index)}
-                    onMouseLeave={() => setHoveredIndex(null)}
+                    onPointerEnter={handlePointerEnter}
+                    onPointerLeave={handlePointerLeave}
+                    onPointerCancel={handlePointerCancel}
                     onClick={() => {
                       setHoveredIndex(null);
                       item.onClick?.();
@@ -78,8 +93,9 @@ export function FloatingDockNav({
                   aria-label={item.label}
                   title={item.label}
                   aria-current={item.active ? "page" : undefined}
-                  onMouseEnter={() => setHoveredIndex(index)}
-                  onMouseLeave={() => setHoveredIndex(null)}
+                  onPointerEnter={handlePointerEnter}
+                  onPointerLeave={handlePointerLeave}
+                  onPointerCancel={handlePointerCancel}
                   onClick={() => {
                     setHoveredIndex(null);
                     item.onClick?.();
@@ -99,8 +115,9 @@ export function FloatingDockNav({
                 aria-label={item.label}
                 title={item.label}
                 aria-pressed={item.active}
-                onMouseEnter={() => setHoveredIndex(index)}
-                onMouseLeave={() => setHoveredIndex(null)}
+                onPointerEnter={handlePointerEnter}
+                onPointerLeave={handlePointerLeave}
+                onPointerCancel={handlePointerCancel}
                 onClick={() => {
                   setHoveredIndex(null);
                   item.onClick?.();
@@ -116,4 +133,6 @@ export function FloatingDockNav({
       </div>
     </nav>
   );
+
+  return createPortal(dock, document.body);
 }
