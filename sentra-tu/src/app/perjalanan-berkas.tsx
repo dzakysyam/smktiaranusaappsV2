@@ -5,6 +5,7 @@ import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { RobotBackdrop } from "@/components/robot/RobotBackdrop";
+import { LandingSkeletonOverlay } from "@/components/landing-skeleton";
 import type { RobotExpression, RobotStamp } from "@/components/robot/robot-types";
 import { WordStaggerHeading } from "@/components/motion/TextMotion";
 import TextType from "@/components/bits/text-type";
@@ -286,6 +287,7 @@ export function PerjalananBerkasLanding({ showDevPreview }: { showDevPreview: bo
 
   return (
     <div className="landing-shell sentra-landing">
+      <LandingSkeletonOverlay label="Memuat pratinjau SENTRA TU" />
       <RobotBackdrop
         expressions={{ hero: ctaHovered ? "point" : "wave", journey: journeyExpression, summary: "celebrate" }}
         greetings={{

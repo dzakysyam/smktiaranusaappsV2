@@ -6,6 +6,7 @@ import { EkosistemMarquee } from '@/components/ekosistem-marquee';
 import { SchoolFooter } from '@/components/school-footer';
 import { NavbarLogoSticker } from '@/components/sticker-peel';
 import { FloatingDockNav } from '@/components/ui/floating-dock-navigation';
+import { LandingSkeletonOverlay } from '@/components/ui/landing-skeleton';
 import FadeContent from '@/components/bits/fade-content';
 import ScrollExpand from '@/components/bits/scroll-expand';
 import { SKALA_PREDIKAT } from '@/domain/points';
@@ -120,6 +121,7 @@ export function EpointLandingPage({
 
   return (
     <div className="ep-land">
+      <LandingSkeletonOverlay label="Memuat pratinjau E-Point" />
       {/* Top Header */}
       <header className="ep-nav-bar">
         <div className="ep-container ep-nav-inner">

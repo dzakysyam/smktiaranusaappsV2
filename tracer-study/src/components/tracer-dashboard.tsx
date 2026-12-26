@@ -1,6 +1,7 @@
 'use client';
 
 import { TracerLandingPage } from '@/components/tracer-landing';
+import { LandingSkeletonOverlay } from '@/components/landing-skeleton';
 import Link from 'next/link';
 import { useState } from 'react';
 import ActivityRibbon from '@/components/bits/activity-ribbon';
@@ -29,10 +30,13 @@ export function TracerLoginGate({
   oidcConfigured?: boolean;
 }) {
   return (
-    <TracerLandingPage
-      humanisPortalUrl={humanisPortalUrl}
-      oidcConfigured={oidcConfigured}
-    />
+    <>
+      <LandingSkeletonOverlay label="Memuat pratinjau Tracer Study" />
+      <TracerLandingPage
+        humanisPortalUrl={humanisPortalUrl}
+        oidcConfigured={oidcConfigured}
+      />
+    </>
   );
 }
 

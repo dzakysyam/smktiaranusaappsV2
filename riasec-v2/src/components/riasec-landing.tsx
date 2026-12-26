@@ -9,6 +9,7 @@ import StickerPeel from "@/components/sticker-peel";
 import { EkosistemMarquee } from "@/components/ekosistem-marquee";
 import { SchoolFooter } from "@/components/school-footer";
 import { FloatingDockNav } from "@/components/ui/floating-dock-navigation";
+import { LandingSkeletonOverlay } from "@/components/landing-skeleton";
 import { RIASEC_META, type RiasecCode } from "@/lib/riasec-instrument";
 
 const PARTS = [
@@ -124,6 +125,7 @@ export function RiasecLanding({
 
   return (
     <div id="beranda" className="min-h-screen bg-[#F7F6F1] pb-24 text-[#182820] lg:pb-0">
+      <LandingSkeletonOverlay label="Memuat pratinjau RIASEC" />
       {/* Header navigasi PillNav responsif + tombol Masuk SSO berwarna berbeda */}
       <header className="sticky top-0 z-40 border-b border-[#D9E1D9]/80 bg-[#F7F6F1]/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">

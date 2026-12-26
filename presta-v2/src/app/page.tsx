@@ -5,6 +5,7 @@ import { NavbarLogoSticker } from "@/components/bits/sticker-peel";
 import { EkosistemMarquee } from "@/components/ekosistem-marquee";
 import { SchoolFooter } from "@/components/school-footer";
 import { PrestaLandingDock } from "@/components/presta-landing-dock";
+import { LandingSkeletonOverlay } from "@/components/landing-skeleton";
 import { IkonAnalitik, IkonCentang, IkonGuru, IkonJam, IkonKelas, IkonKunci, IkonLaporan, IkonPanah, IkonPengajuan, IkonPengaturan, IkonPindai, IkonQr, IkonSiswa } from "@/components/ikon";
 import { aktorDariSesi, bolehMasuk } from "@/lib/aktor";
 import { readOidcConfig } from "@/lib/oidc";
@@ -65,6 +66,7 @@ export default async function Beranda() {
   const cta = punyaSesiSah ? { href: "/dasbor", label: "Buka Dasbor" } : { href: ssoHref, label: "Masuk lewat SSO Humanis" };
   return (
     <div className="beranda">
+      <LandingSkeletonOverlay label="Memuat pratinjau PRESTA" />
       <BerandaReveal />
       <header className="b-nav" id="beranda">
         <div className="b-nav-inner">
