@@ -54,7 +54,7 @@ export function TracerShellSkeleton({
             <Bone style={{ width: 112, height: 34, borderRadius: 999 }} />
           </div>
         </header>
-        <main className="main-content">{children}</main>
+        <main className="container">{children}</main>
       </div>
     </div>
   );
