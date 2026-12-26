@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, FileUp, Plus, Trash2 } from "lucide-react";
+import { Download, FileUp, Pencil, Plus, Trash2 } from "lucide-react";
 import type { JadwalPelajaran } from "@/lib/store/types";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -74,6 +74,7 @@ export function HalamanJadwal() {
   const { data, galat, memuat, diperbarui, gagalSinkron, muatUlang } = useApi<DataJadwal>(url, { intervalMs: 30_000 });
 
   const [bukaForm, setBukaForm] = React.useState(false);
+  const [editId, setEditId] = React.useState<string | null>(null);
   const [kelasNama, setKelasNama] = React.useState("");
   const [hari, setHari] = React.useState<string>("Senin");
   const [jamMulai, setJamMulai] = React.useState("07:00");
@@ -100,18 +101,41 @@ export function HalamanJadwal() {
     setPesan(null);
     try {
       await panggil("/api/v1/jadwal", {
-        method: "POST",
-        body: JSON.stringify({ kelasNama, hari, jamMulai, jamSelesai, mapelNama, guruNama, ruang }),
+        method: editId ? "PATCH" : "POST",
+        body: JSON.stringify({
+          ...(editId ? { id: editId } : {}),
+          kelasNama,
+          hari,
+          jamMulai,
+          jamSelesai,
+          mapelNama,
+          guruNama,
+          ruang,
+        }),
       });
+      setEditId(null);
       setMapelNama("");
       setRuang("");
-      setPesan({ ok: true, teks: "Jadwal pelajaran berhasil ditambahkan" });
+      setPesan({ ok: true, teks: editId ? "Jadwal pelajaran berhasil diperbarui" : "Jadwal pelajaran berhasil ditambahkan" });
       await muatUlang(false);
     } catch (err) {
       setPesan({ ok: false, teks: err instanceof GalatApi ? err.message : "Gagal menyimpan jadwal" });
     } finally {
       setKirim(false);
     }
+  }
+
+  function mulaiUbah(r: JadwalPelajaran) {
+    setEditId(r.id);
+    setKelasNama(r.kelasNama);
+    setHari(r.hari);
+    setJamMulai(r.jamMulai);
+    setJamSelesai(r.jamSelesai);
+    setMapelNama(r.mapelNama);
+    setGuruNama(r.guruNama);
+    setRuang(r.ruang ?? "");
+    setPesan(null);
+    setBukaForm(true);
   }
 
   async function unggahCsv(file: File | undefined) {
@@ -175,7 +199,7 @@ export function HalamanJadwal() {
                 <Download className="mr-1.5 size-4" aria-hidden="true" /> Unduh PDF
               </Button>
               {data.bisaKelola ? (
-                <Button onClick={() => setBukaForm((v) => !v)}>
+                <Button onClick={() => { setEditId(null); setBukaForm((v) => !v); }}>
                   <Plus className="mr-1.5 size-4" aria-hidden="true" /> {bukaForm ? "Tutup form" : "Unggah / tambah jadwal"}
                 </Button>
               ) : null}
@@ -198,7 +222,7 @@ export function HalamanJadwal() {
         {data.bisaKelola && bukaForm ? (
           <Card className="mb-5">
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <CardTitle>Tambah atau unggah jadwal pelajaran</CardTitle>
+              <CardTitle>{editId ? "Ubah jadwal pelajaran" : "Tambah atau unggah jadwal pelajaran"}</CardTitle>
               <div className="flex flex-wrap gap-2">
                 <input
                   ref={csvRef}
@@ -304,10 +328,15 @@ export function HalamanJadwal() {
                     className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
                   />
                 </label>
-                <div className="flex items-end">
-                  <Button type="submit" disabled={kirim} className="w-full">
-                    {kirim ? "Menyimpan…" : "Simpan jadwal"}
+                <div className="flex items-end gap-2">
+                  <Button type="submit" disabled={kirim} className="flex-1">
+                    {kirim ? "Menyimpan…" : editId ? "Simpan perubahan" : "Simpan jadwal"}
                   </Button>
+                  {editId ? (
+                    <Button type="button" varian="garis" onClick={() => { setEditId(null); setBukaForm(false); }}>
+                      Batal
+                    </Button>
+                  ) : null}
                 </div>
               </form>
             </CardContent>
@@ -377,15 +406,26 @@ export function HalamanJadwal() {
                         <td className="px-3 py-2.5 text-muted-foreground">{r.ruang || "–"}</td>
                         {data.bisaKelola ? (
                           <td className="no-print px-3 py-2.5 text-right">
-                            <button
-                              type="button"
-                              disabled={kirim}
-                              onClick={() => void hapusItem(r.id)}
-                              aria-label={`Hapus jadwal ${r.mapelNama}`}
-                              className="inline-flex size-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
-                            >
-                              <Trash2 className="size-4" aria-hidden="true" />
-                            </button>
+                            <div className="inline-flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={kirim}
+                                onClick={() => mulaiUbah(r)}
+                                aria-label={`Ubah jadwal ${r.mapelNama}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-muted"
+                              >
+                                <Pencil className="size-4" aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={kirim}
+                                onClick={() => void hapusItem(r.id)}
+                                aria-label={`Hapus jadwal ${r.mapelNama}`}
+                                className="inline-flex size-8 items-center justify-center rounded-lg text-red-500 transition-colors hover:bg-red-500/10"
+                              >
+                                <Trash2 className="size-4" aria-hidden="true" />
+                              </button>
+                            </div>
                           </td>
                         ) : null}
                       </tr>

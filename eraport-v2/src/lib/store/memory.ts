@@ -321,6 +321,12 @@ export class MemoryStore implements ErapStore {
     if (items.length) this.tulis();
     return items.length;
   }
+  async ubahJadwal(item: JadwalPelajaran) {
+    if (!this.jadwal.has(item.id)) return false;
+    this.jadwal.set(item.id, item);
+    this.tulis();
+    return true;
+  }
   async hapusJadwal(id: string) {
     const ok = this.jadwal.delete(id);
     if (ok) this.tulis();

@@ -185,6 +185,7 @@ export interface ErapStore {
 
   daftarJadwal(periodeId?: string): Promise<JadwalPelajaran[]>;
   simpanJadwal(items: readonly JadwalPelajaran[]): Promise<number>;
+  ubahJadwal(item: JadwalPelajaran): Promise<boolean>;
   hapusJadwal(id: string): Promise<boolean>;
 
   simpanPeriode(p: Periode): Promise<void>;

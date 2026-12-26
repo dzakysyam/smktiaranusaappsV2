@@ -130,6 +130,50 @@ export async function POST(req: NextRequest) {
   }
 }
 
+export async function PATCH(req: NextRequest) {
+  const h = await aktorDariRequest(req, { ubah: true });
+  if (!h.ok) return h.res;
+  if (h.aktor.peran !== "GURU" && h.aktor.peran !== "KEPALA_SEKOLAH" && h.aktor.peran !== "ADMIN_IT") {
+    return galat(403, "Hanya guru, kepala sekolah, atau admin yang dapat mengubah jadwal pelajaran.");
+  }
+  const b = await bacaJson(req);
+  if (!b) return galat(400, "Data jadwal tidak terbaca.");
+  const id = str(b.id).trim();
+  const kelasNama = str(b.kelasNama).trim();
+  const hari = normHari(str(b.hari));
+  const jamMulai = normJam(str(b.jamMulai));
+  const jamSelesai = normJam(str(b.jamSelesai));
+  const mapelNama = str(b.mapelNama).trim();
+  const guruNama = str(b.guruNama).trim() || h.aktor.nama;
+  const ruang = str(b.ruang).trim() || null;
+
+  if (!id || !kelasNama || !hari || !jamMulai || !jamSelesai || !mapelNama) {
+    return galat(400, "Data jadwal belum lengkap (wajib: id, kelas, hari Senin–Sabtu, jam mulai/selesai HH:MM, dan mata pelajaran).");
+  }
+  if (jamSelesai <= jamMulai) {
+    return galat(400, "Jam selesai harus setelah jam mulai pada hari yang sama.");
+  }
+  try {
+    const ok = await h.store.ubahJadwal({
+      id,
+      periodeId: "",
+      kelasNama,
+      hari,
+      jamMulai,
+      jamSelesai,
+      mapelNama,
+      guruNama,
+      ruang,
+      diunggahOleh: h.aktor.nama,
+      dibuatPada: new Date().toISOString(),
+    });
+    if (!ok) return galat(404, "Jadwal tidak ditemukan.");
+    return NextResponse.json({ diperbarui: true });
+  } catch (e) {
+    return tanganiGalat(e);
+  }
+}
+
 export async function DELETE(req: NextRequest) {
   const h = await aktorDariRequest(req, { ubah: true });
   if (!h.ok) return h.res;

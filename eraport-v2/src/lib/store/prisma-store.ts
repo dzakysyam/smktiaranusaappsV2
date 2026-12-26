@@ -400,6 +400,22 @@ export class PrismaStore implements ErapStore {
     if (res.count > 0) await this.naikkanVersi();
     return res.count;
   }
+  async ubahJadwal(item: import("./types").JadwalPelajaran): Promise<boolean> {
+    const res = await this.db.jadwalPelajaran.updateMany({
+      where: { id: item.id },
+      data: {
+        kelasNama: item.kelasNama,
+        hari: item.hari,
+        jamMulai: item.jamMulai,
+        jamSelesai: item.jamSelesai,
+        mapelNama: item.mapelNama,
+        guruNama: item.guruNama,
+        ruang: item.ruang,
+      },
+    });
+    if (res.count > 0) await this.naikkanVersi();
+    return res.count > 0;
+  }
   async hapusJadwal(id: string): Promise<boolean> {
     const res = await this.db.jadwalPelajaran.deleteMany({ where: { id } });
     if (res.count > 0) await this.naikkanVersi();
