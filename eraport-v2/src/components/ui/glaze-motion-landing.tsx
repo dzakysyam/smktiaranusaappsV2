@@ -822,7 +822,7 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
           isPlayingRef.current = false;
           setIsPaused(true);
         }
-      }, 900);
+      }, 350);
     };
 
     const masukHalaman = () => {
@@ -862,7 +862,7 @@ export function GlazeLanding({ hrefMasuk = "/api/auth/login", children }: GlazeL
     const minTimer = window.setTimeout(() => {
       minTimeReady = true;
       keluarLoader();
-    }, 900);
+    }, 350);
     const failsafe = window.setTimeout(() => {
       sceneReady = true;
       minTimeReady = true;

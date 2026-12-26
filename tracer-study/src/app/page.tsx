@@ -8,7 +8,6 @@ import { getReadyTracerStore, persistTracerRecords } from '@/lib/tracer-store';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const store = await getReadyTracerStore();
   const actor = await getCurrentActor();
   const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || process.env.OIDC_ISSUER?.trim() || 'https://humanis-insight-smktn.vercel.app';
 
@@ -22,6 +21,8 @@ export default async function HomePage() {
       />
     );
   }
+
+  const store = await getReadyTracerStore();
 
   // Siswa / Alumni selalu diarahkan ke formulir miliknya sendiri, tidak pernah ke dashboard sekolah.
   if (actor.role === 'SISWA') {
