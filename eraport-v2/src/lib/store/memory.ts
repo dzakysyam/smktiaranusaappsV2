@@ -223,6 +223,21 @@ export class MemoryStore implements ErapStore {
   async daftarAgenda() {
     return [...this.agenda];
   }
+  async simpanAgenda(a: Agenda) {
+    const idx = this.agenda.findIndex((x) => x.id === a.id);
+    if (idx >= 0) this.agenda[idx] = a;
+    else this.agenda.push(a);
+    this.tulis();
+  }
+  async hapusAgenda(id: string) {
+    const awal = this.agenda.length;
+    this.agenda = this.agenda.filter((x) => x.id !== id);
+    if (this.agenda.length !== awal) {
+      this.tulis();
+      return true;
+    }
+    return false;
+  }
 
   async daftarRaporKelas(periodeId: string) {
     return [...this.rapor.values()].filter((r) => r.periodeId === periodeId);

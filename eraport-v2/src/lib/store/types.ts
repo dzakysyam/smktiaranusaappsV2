@@ -164,6 +164,8 @@ export interface ErapStore {
   riwayatTindakLanjut(id: string): Promise<RiwayatTindakLanjut[]>;
 
   daftarAgenda(): Promise<Agenda[]>;
+  simpanAgenda(a: Agenda): Promise<void>;
+  hapusAgenda(id: string): Promise<boolean>;
 
   daftarRaporKelas(periodeId: string): Promise<RaporKelas[]>;
   daftarAnggotaRapor(periodeId: string, siswaId?: string): Promise<AnggotaRapor[]>;

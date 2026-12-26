@@ -695,9 +695,52 @@ export async function kalender(store: ErapStore, a: Aktor, opsi: { tahun: number
     bulan: opsi.bulan,
     hariIni,
     kategori,
+    bisaKelola: punyaIzin(a, "kalender:kelola"),
     agenda: agendaDalamBulan(terfilter, opsi.tahun, opsi.bulan),
     mendatang: terfilter.filter((x) => x.selesai >= hariIni).sort((x, y) => x.mulai.localeCompare(y.mulai)).slice(0, 5),
   };
+}
+
+const TANGGAL_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export async function simpanAgendaKalender(
+  store: ErapStore,
+  a: Aktor,
+  input: { id?: string; judul: string; kategori: string; mulai: string; selesai?: string; keterangan?: string | null },
+) {
+  wajibIzin(a, "kalender:kelola");
+  const judul = input.judul.trim();
+  if (judul.length < 2 || judul.length > 140) throw new GalatLayanan(400, "Judul agenda harus 2–140 karakter.");
+  if (!KATEGORI_AGENDA.includes(input.kategori as KategoriAgenda)) throw new GalatLayanan(400, "Kategori agenda tidak sah.");
+  const mulai = input.mulai.trim();
+  const selesai = (input.selesai?.trim() || mulai);
+  if (!TANGGAL_RE.test(mulai) || !TANGGAL_RE.test(selesai)) throw new GalatLayanan(400, "Format tanggal harus YYYY-MM-DD.");
+  if (selesai < mulai) throw new GalatLayanan(400, "Tanggal selesai tidak boleh lebih awal dari tanggal mulai.");
+  const aktif = (await store.daftarPeriode()).find((p) => p.aktif);
+  const periodeId = aktif?.id ?? "aktif";
+  const id = input.id?.trim() || `ag_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  const agenda = {
+    id,
+    periodeId,
+    judul,
+    kategori: input.kategori as KategoriAgenda,
+    mulai,
+    selesai,
+    keterangan: input.keterangan?.trim() ? input.keterangan.trim() : null,
+    dibatalkan: false,
+    sumber: `eRapor (${a.nama})`,
+  };
+  await store.simpanAgenda(agenda);
+  return agenda;
+}
+
+export async function hapusAgendaKalender(store: ErapStore, a: Aktor, id: string) {
+  wajibIzin(a, "kalender:kelola");
+  const bersih = id.trim();
+  if (!bersih) throw new GalatLayanan(400, "ID agenda wajib diisi.");
+  const ok = await store.hapusAgenda(bersih);
+  if (!ok) throw new GalatLayanan(404, "Agenda tidak ditemukan.");
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------ nilai */

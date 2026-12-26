@@ -191,6 +191,41 @@ export class PrismaStore implements ErapStore {
   async daftarAgenda(): Promise<Agenda[]> {
     return this.db.agenda.findMany({ orderBy: { mulai: "asc" } });
   }
+  async simpanAgenda(a: Agenda): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      await tx.agenda.upsert({
+        where: { id: a.id },
+        create: {
+          id: a.id,
+          periodeId: a.periodeId,
+          judul: a.judul,
+          kategori: a.kategori,
+          mulai: a.mulai,
+          selesai: a.selesai,
+          keterangan: a.keterangan,
+          dibatalkan: a.dibatalkan,
+          sumber: a.sumber,
+        },
+        update: {
+          judul: a.judul,
+          kategori: a.kategori,
+          mulai: a.mulai,
+          selesai: a.selesai,
+          keterangan: a.keterangan,
+          dibatalkan: a.dibatalkan,
+          sumber: a.sumber,
+        },
+      });
+      await this.naikkanVersi(tx);
+    });
+  }
+  async hapusAgenda(id: string): Promise<boolean> {
+    return this.db.$transaction(async (tx) => {
+      const res = await tx.agenda.deleteMany({ where: { id } });
+      if (res.count > 0) await this.naikkanVersi(tx);
+      return res.count > 0;
+    });
+  }
 
   async daftarRaporKelas(periodeId: string): Promise<RaporKelas[]> {
     return (await this.db.raporKelas.findMany({ where: { periodeId } })).map((r) => ({ ...r, diperbaruiPada: iso(r.diperbaruiPada) }));

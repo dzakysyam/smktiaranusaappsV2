@@ -74,6 +74,7 @@ export type Izin =
   | "rapor:tinjau"
   | "klasemen:lihat"
   | "kalender:lihat"
+  | "kalender:kelola"
   | "ambang:atur"
   | "nilai_saya:lihat"
   | "feedback:lihat"
@@ -132,6 +133,7 @@ export function punyaIzin(a: Aktor, izin: Izin): boolean {
       return a.peran !== "SISWA";
     case "kelas:kelola":
     case "penugasan:kelola":
+    case "kalender:kelola":
       return a.peran === "ADMIN_IT" || a.peran === "KEPALA_SEKOLAH";
   }
 }
