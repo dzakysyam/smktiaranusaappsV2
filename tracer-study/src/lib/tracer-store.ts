@@ -332,8 +332,14 @@ function getPgPool(): Pool | null {
 async function ensureTracerTables(pool: Pool): Promise<void> {
   if (!globalStore.__tracerDbReady) {
     globalStore.__tracerDbReady = (async () => {
-      await pool.query('CREATE SCHEMA IF NOT EXISTS tracer').catch(() => {});
-      await pool.query(`
+      const catalog = await pool.query<{
+        has_schema: boolean; has_alumni: boolean; has_logs: boolean;
+      }>(`SELECT to_regnamespace('tracer') IS NOT NULL AS has_schema,
+                to_regclass('tracer.alumni_records') IS NOT NULL AS has_alumni,
+                to_regclass('tracer.report_push_logs') IS NOT NULL AS has_logs`);
+      const state = catalog.rows[0]!;
+      if (!state.has_schema) await pool.query('CREATE SCHEMA tracer');
+      if (!state.has_alumni) await pool.query(`
         CREATE TABLE IF NOT EXISTS tracer.alumni_records (
           alumni_id TEXT PRIMARY KEY,
           update_token TEXT UNIQUE NOT NULL,
@@ -341,7 +347,7 @@ async function ensureTracerTables(pool: Pool): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         )
       `);
-      await pool.query(`
+      if (!state.has_logs) await pool.query(`
         CREATE TABLE IF NOT EXISTS tracer.report_push_logs (
           id SERIAL PRIMARY KEY,
           version INTEGER NOT NULL,
