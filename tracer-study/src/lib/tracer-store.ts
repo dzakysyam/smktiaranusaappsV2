@@ -403,6 +403,9 @@ export async function getReadyTracerStore(): Promise<TracerStore> {
   }
   const pool = getPgPool();
   if (!pool) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('DATABASE_URL belum dikonfigurasi pada lingkungan produksi Tracer Study.');
+    }
     return getTracerStore();
   }
   await ensureTracerTables(pool);
