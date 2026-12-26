@@ -1,9 +1,9 @@
-import { DashboardSkeleton } from "@/app/skeletons";
+import { DashboardSkeleton, SentraShellSkeleton } from "@/app/skeletons";
 
 export default function Loading() {
   return (
-    <div className="app-page">
+    <SentraShellSkeleton title="Beranda">
       <DashboardSkeleton />
-    </div>
+    </SentraShellSkeleton>
   );
 }

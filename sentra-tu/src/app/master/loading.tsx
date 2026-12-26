@@ -1,9 +1,9 @@
-﻿import { TablePageSkeleton } from "@/app/skeletons";
+import { SentraShellSkeleton, TablePageSkeleton } from "@/app/skeletons";
 
 export default function Loading() {
   return (
-    <div className="app-page">
-      <TablePageSkeleton label="Memuat halaman master" />
-    </div>
+    <SentraShellSkeleton title="Data Master">
+      <TablePageSkeleton label="Memuat data master" />
+    </SentraShellSkeleton>
   );
 }

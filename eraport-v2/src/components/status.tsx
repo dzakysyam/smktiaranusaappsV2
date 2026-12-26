@@ -20,13 +20,48 @@ export function KepalaHalaman({ judul, deskripsi, aksi, children }: { judul: str
   );
 }
 
-export function Memuat({ label = "Memuat data…" }: { label?: string }) {
+export function Memuat({
+  label = "Memuat data…",
+  varian = "default",
+}: {
+  label?: string;
+  varian?: "default" | "dasbor" | "tabel" | "kartu";
+}) {
   return (
-    <div role="status" className="space-y-3" aria-live="polite">
+    <div role="status" className="space-y-4" aria-live="polite" aria-busy="true">
       <span className="sr-only">{label}</span>
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
-      ))}
+      {varian === "kartu" ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="rounded-2xl border bg-card p-4 space-y-3">
+              <div className="h-4 w-32 animate-pulse rounded bg-muted" />
+              <div className="h-3 w-48 max-w-full animate-pulse rounded bg-muted/70" />
+              <div className="h-9 w-full animate-pulse rounded-lg bg-muted/80" />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="rounded-2xl border bg-card p-4 space-y-2.5">
+                <div className="h-3 w-24 animate-pulse rounded bg-muted/80" />
+                <div className="h-7 w-20 animate-pulse rounded bg-muted" />
+                <div className="h-3 w-32 animate-pulse rounded bg-muted/60" />
+              </div>
+            ))}
+          </div>
+          <div className="rounded-2xl border bg-card p-4 space-y-3">
+            <div className="flex flex-wrap gap-2">
+              <div className="h-9 flex-1 min-w-[180px] animate-pulse rounded-lg bg-muted/80" />
+              <div className="h-9 w-36 animate-pulse rounded-lg bg-muted/80" />
+            </div>
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-12 w-full animate-pulse rounded-xl bg-muted/70" />
+            ))}
+          </div>
+        </>
+      )}
     </div>
   );
 }
