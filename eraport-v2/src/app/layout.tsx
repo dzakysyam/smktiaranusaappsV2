@@ -9,7 +9,6 @@ export const metadata: Metadata = {
   title: "eRapor | SMK Tiara Nusa One",
   description: "Nilai, rapor, klasemen, kalender akademik, dan tindak lanjut akademik SMK Tiara Nusa One. Masuk melalui Humanis Insight.",
   robots: { index: false, follow: false },
-  icons: { icon: "/logo-tiara-nusa.jpg" },
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
