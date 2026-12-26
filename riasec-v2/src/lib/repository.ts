@@ -496,12 +496,17 @@ export async function listAssessments(periodLabel = DEFAULT_PERIOD_LABEL): Promi
   }
   await ensureTable("master_students");
   await ensureTable("assessments");
+  // Skema lama tanpa kolom status tetap dapat dibaca oleh role yang tidak berhak ALTER.
+  // Gunakan aturan yang sama dengan listMasterStudents agar dasbor tidak gagal 42703.
+  const inactiveStudentFilter = masterHasStatusColumn
+    ? `AND NOT EXISTS (
+        SELECT 1 FROM riasec.master_students m
+        WHERE m.nis = a.nis AND m.periode = a.period_label AND m.status IS DISTINCT FROM 'AKTIF'
+      )`
+    : "";
   const res = await pool.query(
     `SELECT a.* FROM riasec.assessments a
-     WHERE a.period_label = $1 AND NOT EXISTS (
-       SELECT 1 FROM riasec.master_students m
-       WHERE m.nis = a.nis AND m.periode = a.period_label AND m.status IS DISTINCT FROM 'AKTIF'
-     )
+     WHERE a.period_label = $1 ${inactiveStudentFilter}
      ORDER BY a.created_at DESC`,
     [periodLabel],
   );
