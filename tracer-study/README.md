@@ -22,7 +22,7 @@ Buka `http://localhost:3200` di browser.
 
 Masuk hanya lewat SSO Humanis Insight (`OIDC_ISSUER`, `OIDC_CLIENT_ID`). Akses cepat per peran (Mode Demo) sudah dihapus dan `POST /api/v1/auth/session` menjawab `410`.
 
-**Penting sebelum produksi:** data alumni dan foto profil masih disimpan di memori proses (`tracer-store.ts`, `profile-photo.ts`) sehingga hilang saat server dimulai ulang. Aplikasi mulai kosong (tanpa data contoh); data masuk lewat Impor Lulusan Resmi. Pindahkan ke basis data sebelum dipakai sekolah.
+**Penting sebelum produksi:** konfigurasi `DATABASE_URL` PostgreSQL wajib tersedia di Vercel. Data alumni, token pembaruan, verifikasi, dan log pengiriman laporan disimpan pada skema `tracer` (`alumni_records` dan `report_push_logs`) serta dibaca ulang pada setiap permintaan. Akun database memerlukan hak `USAGE` pada skema dan hak `SELECT`, `INSERT`, `UPDATE` pada tabel; pembuatan pertama tabel harus dijalankan oleh akun yang memiliki hak `CREATE`. Tanpa URL database, aplikasi produksi menolak permintaan alih-alih menyimpan data sementara. Data lama yang hanya pernah berada di memori proses tidak dapat dipulihkan dari source; impor ulang berkas lulusan resmi bila perlu. Foto profil masih disimpan di memori proses (`profile-photo.ts`) dan belum persisten.
 
 ## Pengujian
 
