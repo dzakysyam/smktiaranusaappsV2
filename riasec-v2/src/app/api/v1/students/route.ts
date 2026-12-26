@@ -47,11 +47,16 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    const saved = [];
-    for (const item of bulk.data.items) {
-      saved.push(await upsertMasterStudent(item));
+    try {
+      const saved = [];
+      for (const item of bulk.data.items) {
+        saved.push(await upsertMasterStudent(item));
+      }
+      return NextResponse.json({ data: { count: saved.length, students: saved } }, { status: 201 });
+    } catch (err) {
+      console.error("[riasec] gagal impor siswa master:", err instanceof Error ? err.message : err);
+      return NextResponse.json({ error: "Gagal menyimpan data siswa ke basis data." }, { status: 503 });
     }
-    return NextResponse.json({ data: { count: saved.length, students: saved } }, { status: 201 });
   }
 
   const parsed = StudentSchema.safeParse(raw);
@@ -61,8 +66,13 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
   }
-  const student = await upsertMasterStudent(parsed.data);
-  return NextResponse.json({ data: { student } }, { status: 201 });
+  try {
+    const student = await upsertMasterStudent(parsed.data);
+    return NextResponse.json({ data: { student } }, { status: 201 });
+  } catch (err) {
+    console.error("[riasec] gagal simpan siswa master:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Gagal menyimpan data siswa ke basis data." }, { status: 503 });
+  }
 }
 
 export async function DELETE(request: NextRequest) {
@@ -76,9 +86,14 @@ export async function DELETE(request: NextRequest) {
   if (!id) {
     return NextResponse.json({ error: "Parameter id diperlukan." }, { status: 400 });
   }
-  const deleted = await deleteMasterStudent(id);
-  if (!deleted) {
-    return NextResponse.json({ error: "Siswa tidak ditemukan." }, { status: 404 });
+  try {
+    const deleted = await deleteMasterStudent(id);
+    if (!deleted) {
+      return NextResponse.json({ error: "Siswa tidak ditemukan." }, { status: 404 });
+    }
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[riasec] gagal hapus siswa master:", err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: "Gagal menghapus data siswa dari basis data." }, { status: 503 });
   }
-  return NextResponse.json({ ok: true });
 }

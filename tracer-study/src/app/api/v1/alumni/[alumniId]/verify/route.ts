@@ -6,7 +6,7 @@ import {
   verifySessionToken,
 } from '@/lib/auth';
 import { ACTIVITY_STATUSES, MAJOR_RELEVANCE_VALUES, canManageTracer } from '@/lib/tracer-domain';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore, persistTracerRecords } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,7 +71,8 @@ export async function PATCH(
   }
 
   const { alumniId } = await context.params;
-  const updated = getTracerStore().verifyOrCorrect({
+  const store = await getReadyTracerStore();
+  const updated = store.verifyOrCorrect({
     alumniId: decodeURIComponent(alumniId),
     ...parsed.data,
     actorName: actor.displayName,
@@ -83,6 +84,7 @@ export async function PATCH(
       { status: 404 },
     );
   }
+  await persistTracerRecords([updated]);
 
   return NextResponse.json({ data: updated });
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { ACTIVITY_STATUSES, MAJOR_RELEVANCE_VALUES } from '@/lib/tracer-domain';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore, persistTracerRecords } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,7 +39,8 @@ export async function GET(
   context: { params: Promise<{ token: string }> },
 ) {
   const { token } = await context.params;
-  const record = getTracerStore().findByToken(token);
+  const store = await getReadyTracerStore();
+  const record = store.findByToken(token);
   if (!record) {
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'Tautan pembaruan tidak valid atau kedaluwarsa.' } },
@@ -92,7 +93,8 @@ export async function POST(
     );
   }
 
-  const updated = getTracerStore().submitAlumniUpdate(token, {
+  const store = await getReadyTracerStore();
+  const updated = store.submitAlumniUpdate(token, {
     graduationYear: parsed.data.graduationYear,
     activityStatus: parsed.data.activityStatus,
     company: parsed.data.company || null,
@@ -110,6 +112,7 @@ export async function POST(
       { status: 404 },
     );
   }
+  await persistTracerRecords([updated]);
 
   return NextResponse.json({
     data: {

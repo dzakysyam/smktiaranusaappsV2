@@ -3,12 +3,12 @@ import { TracerDashboardView, TracerLoginGate } from '@/components/tracer-dashbo
 import { TracerShell } from '@/components/tracer-shell';
 import { ReminderBanner } from '@/components/report-reminder';
 import { getCurrentActor } from '@/lib/auth';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore, persistTracerRecords } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const store = getTracerStore();
+  const store = await getReadyTracerStore();
   const actor = await getCurrentActor();
   const humanisPortalUrl = process.env.HUMANIS_API_URL?.trim() || process.env.OIDC_ISSUER?.trim() || 'https://humanis-insight-smktn.vercel.app';
 
@@ -30,7 +30,11 @@ export default async function HomePage() {
         <TracerLoginGate humanisPortalUrl={humanisPortalUrl} oidcConfigured={oidcConfigured} />
       );
     }
+    const existed = Boolean(store.findById(actor.alumniId.trim().toUpperCase()));
     const ownRecord = store.ensureStudentRecord(actor.alumniId, actor.displayName);
+    if (!existed) {
+      await persistTracerRecords([ownRecord]);
+    }
     return <StudentBiodataPage initialRecord={ownRecord} />;
   }
 

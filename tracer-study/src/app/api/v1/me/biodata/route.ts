@@ -6,7 +6,7 @@ import {
   verifySessionToken,
 } from '@/lib/auth';
 import { ACTIVITY_STATUSES, MAJOR_RELEVANCE_VALUES } from '@/lib/tracer-domain';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore, persistTracerRecords } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,13 +54,16 @@ export async function GET(request: Request) {
     );
   }
 
-  const record = getTracerStore().ensureStudentRecord(actor.alumniId, actor.displayName);
+  const store = await getReadyTracerStore();
+  const existed = Boolean(store.findById(actor.alumniId.trim().toUpperCase()));
+  const record = store.ensureStudentRecord(actor.alumniId, actor.displayName);
   if (!record) {
     return NextResponse.json(
       { error: { code: 'NOT_FOUND', message: 'Biodata Anda belum terdaftar.' } },
       { status: 404 },
     );
   }
+  if (!existed) await persistTracerRecords([record]);
 
   return NextResponse.json({ data: record }, { headers: { 'cache-control': 'no-store' } });
 }
@@ -105,7 +108,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const store = getTracerStore();
+  const store = await getReadyTracerStore();
   const current = store.ensureStudentRecord(actor.alumniId, actor.displayName);
   if (!current) {
     return NextResponse.json(
@@ -126,5 +129,6 @@ export async function POST(request: Request) {
     consentGiven: parsed.data.consentGiven,
   });
 
+  if (updated) await persistTracerRecords([updated]);
   return NextResponse.json({ data: updated });
 }

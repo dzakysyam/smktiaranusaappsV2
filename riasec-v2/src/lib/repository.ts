@@ -164,6 +164,7 @@ const tableDefinitions = {
 
 type TableName = keyof typeof tableDefinitions;
 const ready = new Map<TableName, Promise<void>>();
+let masterHasStatusColumn = false;
 
 async function prepareTable(table: TableName): Promise<void> {
   const pool = getPgPool();
@@ -181,9 +182,18 @@ async function prepareTable(table: TableName): Promise<void> {
   if (!state.has_schema) await pool.query("CREATE SCHEMA IF NOT EXISTS riasec");
   if (!state.has_table) {
     await pool.query(tableDefinitions[table]);
-  } else if (table === "master_students" && !state.has_status) {
-    // Pertahankan migrasi untuk instalasi lama, tanpa mengabaikan siswa nonaktif.
-    await pool.query("ALTER TABLE riasec.master_students ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF'");
+    if (table === "master_students") masterHasStatusColumn = true;
+  } else if (table === "master_students") {
+    masterHasStatusColumn = state.has_status;
+    if (!state.has_status) {
+      try {
+        await pool.query("ALTER TABLE riasec.master_students ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'AKTIF'");
+        masterHasStatusColumn = true;
+      } catch {
+        // Role database mungkin tidak memiliki hak ALTER TABLE pada tabel milik role lain
+        masterHasStatusColumn = false;
+      }
+    }
   }
 }
 
@@ -213,6 +223,7 @@ export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Pr
       .sort((a, b) => a.kelas.localeCompare(b.kelas, "id") || a.nama.localeCompare(b.nama, "id"));
   }
   await ensureTable("master_students");
+  const whereClause = masterHasStatusColumn ? "WHERE periode = $1 AND status = 'AKTIF'" : "WHERE periode = $1";
   const res = await pool.query<{
     id: string;
     nis: string;
@@ -224,7 +235,7 @@ export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Pr
   }>(
     `SELECT id, nis, nama, kelas, jenis_kelamin, periode, created_at
      FROM riasec.master_students
-     WHERE periode = $1 AND status = 'AKTIF'
+     ${whereClause}
      ORDER BY kelas ASC, nama ASC`,
     [periodLabel],
   );

@@ -6,7 +6,7 @@ import {
   verifySessionToken,
 } from '@/lib/auth';
 import { canManageTracer } from '@/lib/tracer-domain';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore, persistTracerRecords } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,7 +40,8 @@ export async function GET(request: Request) {
     );
   }
 
-  const records = getTracerStore().listAll();
+  const store = await getReadyTracerStore();
+  const records = store.listAll();
   // Kepala Sekolah bersifat baca saja; jangan ekspos token ubah mandiri alumni
   const sanitized =
     actor.role === 'KEPALA_SEKOLAH'
@@ -97,6 +98,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = getTracerStore().importGraduates(parsed.data.graduates, actor.displayName);
+  const store = await getReadyTracerStore();
+  const result = store.importGraduates(parsed.data.graduates, actor.displayName);
+  await persistTracerRecords(result.records);
   return NextResponse.json({ data: result }, { status: 201 });
 }

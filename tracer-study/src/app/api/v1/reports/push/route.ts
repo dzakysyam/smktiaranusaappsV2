@@ -7,7 +7,7 @@ import {
 } from '@/lib/auth';
 import { signTracerServiceJwt } from '@/lib/oidc';
 import { canManageTracer } from '@/lib/tracer-domain';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore, persistTracerPushLog } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const store = getTracerStore();
+  const store = await getReadyTracerStore();
   const summary = store.getSummary();
   const version = store.nextReportVersion();
   const period = process.env.TRACER_REPORT_PERIOD?.trim() || 'annual:2026/2027';
@@ -79,6 +79,7 @@ export async function POST(request: Request) {
       pushedBy: actor.displayName,
     };
     store.recordPush(entry);
+    await persistTracerPushLog(entry);
     return NextResponse.json({ data: { entry, payload } }, { status: 202 });
   }
 
@@ -114,6 +115,7 @@ export async function POST(request: Request) {
           pushedBy: actor.displayName,
         };
         store.recordPush(entry);
+    await persistTracerPushLog(entry);
         return NextResponse.json({ data: { entry, payload } }, { status: 200 });
       }
     }
@@ -127,6 +129,7 @@ export async function POST(request: Request) {
       pushedBy: actor.displayName,
     };
     store.recordPush(entry);
+    await persistTracerPushLog(entry);
     return NextResponse.json({ data: { entry, payload } }, { status: 502 });
   } catch {
     const entry = {
@@ -138,6 +141,7 @@ export async function POST(request: Request) {
       pushedBy: actor.displayName,
     };
     store.recordPush(entry);
+    await persistTracerPushLog(entry);
     return NextResponse.json({ data: { entry, payload } }, { status: 502 });
   }
 }

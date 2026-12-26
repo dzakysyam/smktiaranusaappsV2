@@ -1,18 +1,19 @@
 export default function Loading() {
   return (
     <div
-      className="flex min-h-[50dvh] items-center justify-center p-6"
+      className="mx-auto grid w-full max-w-6xl gap-4 p-6 animate-pulse"
       role="status"
-      aria-live="polite"
-      aria-label="Memuat halaman"
+      aria-busy="true"
+      aria-label="Memuat halaman eRapor"
     >
-      <div className="flex items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-sm text-muted-foreground shadow-xs">
-        <span
-          className="inline-block size-4 animate-spin rounded-full border-2 border-zinc-300 border-t-[#123568]"
-          aria-hidden="true"
-        />
-        <span>Memuat halaman eRapor…</span>
+      <div className="h-7 w-56 rounded-xl bg-zinc-200/80 dark:bg-zinc-800" />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <div className="h-24 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/80" />
+        <div className="h-24 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/80" />
+        <div className="h-24 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/80" />
+        <div className="h-24 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/80" />
       </div>
+      <div className="h-64 rounded-2xl bg-zinc-200/60 dark:bg-zinc-800/70" />
     </div>
   );
 }

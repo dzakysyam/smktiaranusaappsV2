@@ -1,4 +1,5 @@
 import { randomBytes } from 'node:crypto';
+import { Pool } from 'pg';
 import { createDemoSeeds } from './demo-lokal';
 import {
   computeTracerSummary,
@@ -303,7 +304,86 @@ export class TracerStore {
   }
 }
 
-const globalStore = globalThis as typeof globalThis & { __tracerStore?: TracerStore };
+const globalStore = globalThis as typeof globalThis & {
+  __tracerStore?: TracerStore;
+  __tracerPgPool?: Pool | null;
+  __tracerDbReady?: Promise<void>;
+};
+
+function getPgPool(): Pool | null {
+  if (globalStore.__tracerPgPool !== undefined) {
+    return globalStore.__tracerPgPool;
+  }
+  const raw = process.env.DATABASE_URL?.trim() || process.env.DIRECT_URL?.trim();
+  if (!raw) {
+    globalStore.__tracerPgPool = null;
+    return null;
+  }
+  const clean = raw.replace(/([?&])schema=[^&]+(&|$)/, (_, p1: string, p2: string) => (p2 === '&' ? p1 : '')).replace(/\?$/, '');
+  const isRemote = !/127\.0\.0\.1|localhost/i.test(clean);
+  globalStore.__tracerPgPool = new Pool({
+    connectionString: clean,
+    max: 5,
+    ssl: isRemote ? { rejectUnauthorized: false } : undefined,
+  });
+  return globalStore.__tracerPgPool;
+}
+
+async function ensureTracerTables(pool: Pool): Promise<void> {
+  if (!globalStore.__tracerDbReady) {
+    globalStore.__tracerDbReady = (async () => {
+      await pool.query('CREATE SCHEMA IF NOT EXISTS tracer').catch(() => {});
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS tracer.alumni_records (
+          alumni_id TEXT PRIMARY KEY,
+          update_token TEXT UNIQUE NOT NULL,
+          record_json JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS tracer.report_push_logs (
+          id SERIAL PRIMARY KEY,
+          version INTEGER NOT NULL,
+          payload JSONB NOT NULL,
+          pushed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
+    })().catch((err) => {
+      globalStore.__tracerDbReady = undefined;
+      throw err;
+    });
+  }
+  await globalStore.__tracerDbReady;
+}
+
+export async function persistTracerRecords(records: readonly AlumniRecord[]): Promise<void> {
+  if (records.length === 0) return;
+  const pool = getPgPool();
+  if (!pool) return;
+  await ensureTracerTables(pool);
+  for (const r of records) {
+    await pool.query(
+      `INSERT INTO tracer.alumni_records (alumni_id, update_token, record_json, updated_at)
+       VALUES ($1, $2, $3::jsonb, NOW())
+       ON CONFLICT (alumni_id) DO UPDATE SET
+         update_token = EXCLUDED.update_token,
+         record_json = EXCLUDED.record_json,
+         updated_at = NOW()`,
+      [r.alumniId, r.updateToken, JSON.stringify(r)],
+    );
+  }
+}
+
+export async function persistTracerPushLog(entry: ReportPushRecord): Promise<void> {
+  const pool = getPgPool();
+  if (!pool) return;
+  await ensureTracerTables(pool);
+  await pool.query(
+    `INSERT INTO tracer.report_push_logs (version, payload, pushed_at) VALUES ($1, $2::jsonb, NOW())`,
+    [entry.version, JSON.stringify(entry)],
+  );
+}
 
 export function getTracerStore(): TracerStore {
   if (!globalStore.__tracerStore) {
@@ -311,4 +391,33 @@ export function getTracerStore(): TracerStore {
     globalStore.__tracerStore = new TracerStore(useDemo ? createDemoSeeds() : []);
   }
   return globalStore.__tracerStore;
+}
+
+/**
+ * Mengembalikan store yang tersinkron dengan PostgreSQL (Neon) bila DATABASE_URL tersedia.
+ * Memastikan data impor lulusan, pembaruan alumni, dan verifikasi tidak hilang antar-lambda Vercel.
+ */
+export async function getReadyTracerStore(): Promise<TracerStore> {
+  if (globalStore.__tracerStore && process.env.NODE_ENV === 'test') {
+    return globalStore.__tracerStore;
+  }
+  const pool = getPgPool();
+  if (!pool) {
+    return getTracerStore();
+  }
+  await ensureTracerTables(pool);
+  const [recRes, logRes] = await Promise.all([
+    pool.query<{ record_json: AlumniRecord }>('SELECT record_json FROM tracer.alumni_records'),
+    pool.query<{ payload: ReportPushRecord }>(
+      'SELECT payload FROM tracer.report_push_logs ORDER BY version DESC, id DESC LIMIT 20',
+    ),
+  ]);
+  const store = new TracerStore(recRes.rows.map((r) => r.record_json));
+  for (const row of [...logRes.rows].reverse()) {
+    store.recordPush(row.payload);
+  }
+  const maxVer = logRes.rows.reduce((m, r) => Math.max(m, r.payload?.version ?? 0), 0);
+  for (let i = 0; i < maxVer; i++) store.nextReportVersion();
+  globalStore.__tracerStore = store;
+  return store;
 }

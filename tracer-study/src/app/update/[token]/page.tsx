@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { AlumniUpdateForm } from '@/components/alumni-update-form';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,8 @@ export default async function AlumniUpdatePage({
   params: Promise<{ token: string }>;
 }) {
   const { token } = await params;
-  const record = getTracerStore().findByToken(token);
+  const store = await getReadyTracerStore();
+  const record = store.findByToken(token);
 
   if (!record) {
     return (

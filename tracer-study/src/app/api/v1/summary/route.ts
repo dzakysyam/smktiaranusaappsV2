@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getTracerStore } from '@/lib/tracer-store';
+import { getReadyTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,6 +16,7 @@ export async function GET(request: Request) {
     yearParam && yearParam !== 'ALL' && /^\d{4}$/.test(yearParam) ? Number(yearParam) : 'ALL';
   const major = majorParam && majorParam !== 'ALL' ? majorParam.trim().toUpperCase() : 'ALL';
 
-  const summary = getTracerStore().getSummary({ graduationYear, major });
+  const store = await getReadyTracerStore();
+  const summary = store.getSummary({ graduationYear, major });
   return NextResponse.json({ data: summary }, { headers: { 'cache-control': 'no-store' } });
 }
