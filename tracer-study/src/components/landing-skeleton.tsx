@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-export function LandingSkeletonOverlay({ label = "Memuat pratinjau aplikasi" }: { label?: string }) {
+export function LandingSkeletonOverlay({ label = "Memuat pratinjau Tracer Study" }: { label?: string }) {
   const [phase, setPhase] = useState<"visible" | "fading" | "hidden">("visible");
 
   useEffect(() => {
     const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t1 = window.setTimeout(() => setPhase("fading"), reduce ? 250 : 650);
-    const t2 = window.setTimeout(() => setPhase("hidden"), reduce ? 400 : 950);
+    const t1 = window.setTimeout(() => setPhase("fading"), reduce ? 200 : 550);
+    const t2 = window.setTimeout(() => setPhase("hidden"), reduce ? 350 : 850);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -26,54 +26,68 @@ export function LandingSkeletonOverlay({ label = "Memuat pratinjau aplikasi" }: 
         position: "fixed",
         inset: 0,
         zIndex: 70,
-        background: "linear-gradient(180deg, #e7edf6 0%, #f5f7fb 100%)",
-        padding: "clamp(14px, 3vw, 32px) clamp(16px, 5vw, 72px)",
+        background: "#0c1310",
+        padding: "16px clamp(16px, 5vw, 64px) 28px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         gap: 24,
         opacity: phase === "fading" ? 0 : 1,
         pointerEvents: phase === "fading" ? "none" : "auto",
-        transition: "opacity 280ms ease-out",
+        transition: "opacity 260ms ease-out",
         overflow: "hidden",
       }}
     >
       <style>{`
-        @keyframes tn-skel-shimmer { to { background-position-x: -220%; } }
-        .tn-skel-box {
-          background: linear-gradient(105deg, #cbd5e1 25%, #f8fafc 45%, #cbd5e1 65%);
+        @keyframes tracer-shimmer { to { background-position-x: -220%; } }
+        .tr-sk-dark {
+          background: linear-gradient(105deg, #16231d 25%, #243b30 45%, #16231d 65%);
           background-size: 220% 100%;
-          animation: tn-skel-shimmer 1.5s ease-in-out infinite;
+          animation: tracer-shimmer 1.5s ease-in-out infinite;
+        }
+        .tr-sk-mint {
+          background: linear-gradient(105deg, #1d4a35 25%, #2f7554 45%, #1d4a35 65%);
+          background-size: 220% 100%;
+          animation: tracer-shimmer 1.5s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .tn-skel-box { animation: none; background: #cbd5e1; }
+          .tr-sk-dark { animation: none; background: #16231d; }
+          .tr-sk-mint { animation: none; background: #1d4a35; }
         }
       `}</style>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderRadius: 16, background: "rgba(255,255,255,0.78)" }}>
-          <div className="tn-skel-box" style={{ width: 34, height: 34, borderRadius: 10 }} />
-          <div className="tn-skel-box" style={{ width: 96, height: 18, borderRadius: 6 }} />
-          <div className="tn-skel-box" style={{ width: 52, height: 12, borderRadius: 5 }} />
-          <div className="tn-skel-box" style={{ width: 52, height: 12, borderRadius: 5 }} />
+
+      {/* Top navbar */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: 1120, width: "100%", margin: "0 auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="tr-sk-dark" style={{ width: 36, height: 36, borderRadius: 10 }} />
+          <div className="tr-sk-dark" style={{ width: 120, height: 16, borderRadius: 6 }} />
         </div>
-        <div className="tn-skel-box" style={{ width: 112, height: 38, borderRadius: 12 }} />
+        <div style={{ display: "flex", gap: 10 }}>
+          <div className="tr-sk-dark" style={{ width: 160, height: 32, borderRadius: 999 }} />
+          <div className="tr-sk-mint" style={{ width: 130, height: 38, borderRadius: 999 }} />
+        </div>
       </div>
 
-      <div style={{ display: "grid", gap: 18, maxWidth: 960, width: "100%", margin: "0 auto" }}>
-        <div className="tn-skel-box" style={{ width: 148, height: 26, borderRadius: 999 }} />
-        <div className="tn-skel-box" style={{ width: "min(620px, 88%)", height: 48, borderRadius: 14 }} />
-        <div className="tn-skel-box" style={{ width: "min(460px, 76%)", height: 18, borderRadius: 7 }} />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 8 }}>
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
+      {/* Split hero matching HalftoneReveal + graduate career copy */}
+      <div style={{ maxWidth: 1120, width: "100%", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", alignItems: "center", gap: 28 }}>
+        <div style={{ display: "grid", gap: 14 }}>
+          <div className="tr-sk-mint" style={{ width: 164, height: 24, borderRadius: 999 }} />
+          <div className="tr-sk-dark" style={{ width: "min(480px, 90%)", height: 48, borderRadius: 14 }} />
+          <div className="tr-sk-dark" style={{ width: "min(400px, 80%)", height: 18, borderRadius: 7 }} />
+          <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
+            <div className="tr-sk-mint" style={{ width: 150, height: 42, borderRadius: 999 }} />
+            <div className="tr-sk-dark" style={{ width: 130, height: 42, borderRadius: 999 }} />
+          </div>
         </div>
-        <div className="tn-skel-box" style={{ height: 140, borderRadius: 18 }} />
+        <div className="tr-sk-dark" style={{ height: 260, borderRadius: 22, border: "1px solid rgba(255,255,255,0.08)" }} />
       </div>
 
-      <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-        <div className="tn-skel-box" style={{ width: 160, height: 42, borderRadius: 12 }} />
-        <div className="tn-skel-box" style={{ width: 160, height: 42, borderRadius: 12 }} />
+      {/* 4-pillar feature cards */}
+      <div style={{ maxWidth: 1120, width: "100%", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+        <div className="tr-sk-dark" style={{ height: 84, borderRadius: 16 }} />
+        <div className="tr-sk-dark" style={{ height: 84, borderRadius: 16 }} />
+        <div className="tr-sk-dark" style={{ height: 84, borderRadius: 16 }} />
+        <div className="tr-sk-dark" style={{ height: 84, borderRadius: 16 }} />
       </div>
     </div>
   );

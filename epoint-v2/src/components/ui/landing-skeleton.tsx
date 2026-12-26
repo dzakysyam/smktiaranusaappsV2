@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-export function LandingSkeletonOverlay({ label = "Memuat pratinjau aplikasi" }: { label?: string }) {
+export function LandingSkeletonOverlay({ label = "Memuat pratinjau E-Point" }: { label?: string }) {
   const [phase, setPhase] = useState<"visible" | "fading" | "hidden">("visible");
 
   useEffect(() => {
     const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t1 = window.setTimeout(() => setPhase("fading"), reduce ? 250 : 650);
-    const t2 = window.setTimeout(() => setPhase("hidden"), reduce ? 400 : 950);
+    const t1 = window.setTimeout(() => setPhase("fading"), reduce ? 200 : 550);
+    const t2 = window.setTimeout(() => setPhase("hidden"), reduce ? 350 : 850);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -26,55 +26,64 @@ export function LandingSkeletonOverlay({ label = "Memuat pratinjau aplikasi" }: 
         position: "fixed",
         inset: 0,
         zIndex: 70,
-        background: "linear-gradient(180deg, #e7edf6 0%, #f5f7fb 100%)",
-        padding: "clamp(14px, 3vw, 32px) clamp(16px, 5vw, 72px)",
+        background: "#141c27",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        gap: 24,
+        padding: "14px clamp(16px, 5vw, 64px) 28px",
         opacity: phase === "fading" ? 0 : 1,
         pointerEvents: phase === "fading" ? "none" : "auto",
-        transition: "opacity 280ms ease-out",
+        transition: "opacity 260ms ease-out",
         overflow: "hidden",
       }}
     >
       <style>{`
-        @keyframes tn-skel-shimmer { to { background-position-x: -220%; } }
-        .tn-skel-box {
-          background: linear-gradient(105deg, #cbd5e1 25%, #f8fafc 45%, #cbd5e1 65%);
+        @keyframes epoint-shimmer { to { background-position-x: -220%; } }
+        .ep-sk-box {
+          background: linear-gradient(105deg, #1f2a3a 25%, #2e3d52 45%, #1f2a3a 65%);
           background-size: 220% 100%;
-          animation: tn-skel-shimmer 1.5s ease-in-out infinite;
+          animation: epoint-shimmer 1.5s ease-in-out infinite;
+        }
+        .ep-sk-gold {
+          background: linear-gradient(105deg, #6b5320 25%, #b58c36 45%, #6b5320 65%);
+          background-size: 220% 100%;
+          animation: epoint-shimmer 1.5s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .tn-skel-box { animation: none; background: #cbd5e1; }
+          .ep-sk-box { animation: none; background: #1f2a3a; }
+          .ep-sk-gold { animation: none; background: #6b5320; }
         }
       `}</style>
+
+      {/* Top header matching ep-nav-bar */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderRadius: 16, background: "rgba(255,255,255,0.78)" }}>
-          <div className="tn-skel-box" style={{ width: 34, height: 34, borderRadius: 10 }} />
-          <div className="tn-skel-box" style={{ width: 96, height: 18, borderRadius: 6 }} />
-          <div className="tn-skel-box" style={{ width: 52, height: 12, borderRadius: 5 }} />
-          <div className="tn-skel-box" style={{ width: 52, height: 12, borderRadius: 5 }} />
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <div className="ep-sk-box" style={{ width: 36, height: 36, borderRadius: 10 }} />
+          <div style={{ display: "grid", gap: 5 }}>
+            <div className="ep-sk-box" style={{ width: 68, height: 14, borderRadius: 5 }} />
+            <div className="ep-sk-box" style={{ width: 150, height: 10, borderRadius: 4 }} />
+          </div>
         </div>
-        <div className="tn-skel-box" style={{ width: 112, height: 38, borderRadius: 12 }} />
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div className="ep-sk-box" style={{ width: 180, height: 14, borderRadius: 6 }} />
+          <div className="ep-sk-gold" style={{ width: 136, height: 38, borderRadius: 999 }} />
+        </div>
       </div>
 
-      <div style={{ display: "grid", gap: 18, maxWidth: 960, width: "100%", margin: "0 auto" }}>
-        <div className="tn-skel-box" style={{ width: 148, height: 26, borderRadius: 999 }} />
-        <div className="tn-skel-box" style={{ width: "min(620px, 88%)", height: 48, borderRadius: 14 }} />
-        <div className="tn-skel-box" style={{ width: "min(460px, 76%)", height: 18, borderRadius: 7 }} />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 8 }}>
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
+      {/* Centered ScrollExpand media frame + centered title & formula bar */}
+      <div style={{ display: "grid", justifyItems: "center", gap: 16, maxWidth: 820, width: "100%", margin: "0 auto" }}>
+        <div className="ep-sk-box" style={{ width: "min(420px, 78vw)", height: "min(240px, 32vh)", borderRadius: 24, border: "1px solid rgba(255,255,255,0.08)" }} />
+        <div className="ep-sk-gold" style={{ width: 200, height: 24, borderRadius: 999 }} />
+        <div className="ep-sk-box" style={{ width: "min(600px, 88%)", height: 44, borderRadius: 12 }} />
+        <div className="ep-sk-box" style={{ width: "min(480px, 76%)", height: 16, borderRadius: 6 }} />
+        <div style={{ display: "flex", gap: 12 }}>
+          <div className="ep-sk-gold" style={{ width: 150, height: 42, borderRadius: 999 }} />
+          <div className="ep-sk-box" style={{ width: 140, height: 42, borderRadius: 999 }} />
         </div>
-        <div className="tn-skel-box" style={{ height: 140, borderRadius: 18 }} />
       </div>
 
-      <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-        <div className="tn-skel-box" style={{ width: 160, height: 42, borderRadius: 12 }} />
-        <div className="tn-skel-box" style={{ width: 160, height: 42, borderRadius: 12 }} />
-      </div>
+      {/* Formula bar matching ep-formula-bar */}
+      <div className="ep-sk-box" style={{ maxWidth: 760, width: "100%", margin: "0 auto", height: 64, borderRadius: 18, border: "1px solid rgba(255,255,255,0.08)" }} />
     </div>
   );
 }

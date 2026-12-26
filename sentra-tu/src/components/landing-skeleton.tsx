@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from "react";
 
-export function LandingSkeletonOverlay({ label = "Memuat pratinjau aplikasi" }: { label?: string }) {
+export function LandingSkeletonOverlay({ label = "Memuat pratinjau SENTRA TU" }: { label?: string }) {
   const [phase, setPhase] = useState<"visible" | "fading" | "hidden">("visible");
 
   useEffect(() => {
     const reduce = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t1 = window.setTimeout(() => setPhase("fading"), reduce ? 250 : 650);
-    const t2 = window.setTimeout(() => setPhase("hidden"), reduce ? 400 : 950);
+    const t1 = window.setTimeout(() => setPhase("fading"), reduce ? 200 : 550);
+    const t2 = window.setTimeout(() => setPhase("hidden"), reduce ? 350 : 850);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
@@ -26,54 +26,56 @@ export function LandingSkeletonOverlay({ label = "Memuat pratinjau aplikasi" }: 
         position: "fixed",
         inset: 0,
         zIndex: 70,
-        background: "linear-gradient(180deg, #e7edf6 0%, #f5f7fb 100%)",
-        padding: "clamp(14px, 3vw, 32px) clamp(16px, 5vw, 72px)",
+        background: "#F8F3E8",
+        padding: "24px clamp(16px, 5vw, 72px) 32px",
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
         gap: 24,
         opacity: phase === "fading" ? 0 : 1,
         pointerEvents: phase === "fading" ? "none" : "auto",
-        transition: "opacity 280ms ease-out",
+        transition: "opacity 260ms ease-out",
         overflow: "hidden",
       }}
     >
       <style>{`
-        @keyframes tn-skel-shimmer { to { background-position-x: -220%; } }
-        .tn-skel-box {
-          background: linear-gradient(105deg, #cbd5e1 25%, #f8fafc 45%, #cbd5e1 65%);
+        @keyframes sentra-shimmer { to { background-position-x: -220%; } }
+        .st-sk-cream {
+          background: linear-gradient(105deg, #e5dac5 25%, #fdfaf3 45%, #e5dac5 65%);
           background-size: 220% 100%;
-          animation: tn-skel-shimmer 1.5s ease-in-out infinite;
+          animation: sentra-shimmer 1.5s ease-in-out infinite;
+        }
+        .st-sk-ink {
+          background: linear-gradient(105deg, #c6bda8 25%, #ede6d7 45%, #c6bda8 65%);
+          background-size: 220% 100%;
+          animation: sentra-shimmer 1.5s ease-in-out infinite;
         }
         @media (prefers-reduced-motion: reduce) {
-          .tn-skel-box { animation: none; background: #cbd5e1; }
+          .st-sk-cream { animation: none; background: #e5dac5; }
+          .st-sk-ink { animation: none; background: #c6bda8; }
         }
       `}</style>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 14px", borderRadius: 16, background: "rgba(255,255,255,0.78)" }}>
-          <div className="tn-skel-box" style={{ width: 34, height: 34, borderRadius: 10 }} />
-          <div className="tn-skel-box" style={{ width: 96, height: 18, borderRadius: 6 }} />
-          <div className="tn-skel-box" style={{ width: 52, height: 12, borderRadius: 5 }} />
-          <div className="tn-skel-box" style={{ width: 52, height: 12, borderRadius: 5 }} />
-        </div>
-        <div className="tn-skel-box" style={{ width: 112, height: 38, borderRadius: 12 }} />
+
+      {/* Top nav on #F8F3E8 Cream */}
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", maxWidth: 1120, width: "100%", margin: "0 auto" }}>
+        <div className="st-sk-cream" style={{ width: 160, height: 38, borderRadius: 12 }} />
+        <div className="st-sk-ink" style={{ width: 120, height: 38, borderRadius: 999 }} />
       </div>
 
-      <div style={{ display: "grid", gap: 18, maxWidth: 960, width: "100%", margin: "0 auto" }}>
-        <div className="tn-skel-box" style={{ width: 148, height: 26, borderRadius: 999 }} />
-        <div className="tn-skel-box" style={{ width: "min(620px, 88%)", height: 48, borderRadius: 14 }} />
-        <div className="tn-skel-box" style={{ width: "min(460px, 76%)", height: 18, borderRadius: 7 }} />
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, marginTop: 8 }}>
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
-          <div className="tn-skel-box" style={{ height: 96, borderRadius: 16 }} />
-        </div>
-        <div className="tn-skel-box" style={{ height: 140, borderRadius: 18 }} />
+      {/* Left-aligned hero copy matching sentra-hero-copy */}
+      <div style={{ maxWidth: 1120, width: "100%", margin: "0 auto", display: "grid", gap: 16 }}>
+        <div className="st-sk-cream" style={{ width: 220, height: 18, borderRadius: 6 }} />
+        <div className="st-sk-ink" style={{ width: "min(560px, 86%)", height: 56, borderRadius: 14 }} />
+        <div className="st-sk-cream" style={{ width: "min(400px, 72%)", height: 20, borderRadius: 7 }} />
+        <div className="st-sk-ink" style={{ width: 170, height: 46, borderRadius: 999, marginTop: 6 }} />
       </div>
 
-      <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-        <div className="tn-skel-box" style={{ width: 160, height: 42, borderRadius: 12 }} />
-        <div className="tn-skel-box" style={{ width: 160, height: 42, borderRadius: 12 }} />
+      {/* 7-desk workflow preview strip */}
+      <div style={{ maxWidth: 1120, width: "100%", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 12 }}>
+        <div className="st-sk-cream" style={{ height: 84, borderRadius: 16 }} />
+        <div className="st-sk-cream" style={{ height: 84, borderRadius: 16 }} />
+        <div className="st-sk-cream" style={{ height: 84, borderRadius: 16 }} />
+        <div className="st-sk-cream" style={{ height: 84, borderRadius: 16 }} />
       </div>
     </div>
   );
