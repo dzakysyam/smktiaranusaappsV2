@@ -1,0 +1,112 @@
+name: Auto Deploy Production to Vercel
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Aplikasi yang ingin di-deploy"
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - epoint-v2
+          - eraport-v2
+          - presta-v2
+          - riasec-v2
+          - sentra-tu
+          - tracer-study
+
+concurrency:
+  group: vercel-prod-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  detect:
+    name: Detect Changed Apps
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.filter.outputs.matrix }}
+      has_changes: ${{ steps.filter.outputs.has_changes }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Determine apps to deploy
+        id: filter
+        shell: bash
+        run: |
+          node - <<'EOF'
+          const { execSync } = require("node:child_process");
+          const fs = require("node:fs");
+
+          const APPS = [
+            { dir: "epoint-v2", project: "epoint-smktn", projectId: "prj_vRMEHQq9SlSszwi17c99MvtoBuyp" },
+            { dir: "eraport-v2", project: "eraport-smktn", projectId: "prj_RRLgjeZQ4P2tJmbBLbopFQ45zegE" },
+            { dir: "presta-v2", project: "presta-smktn", projectId: "prj_SkkFdpaEp1JBzThANy9GJOlhGARY" },
+            { dir: "riasec-v2", project: "riasec-smktn", projectId: "prj_bLGxDBY2cKLbiOi8Z5UbyJ6CTA7d" },
+            { dir: "sentra-tu", project: "sentra-tu-smktn", projectId: "prj_XFto71lc6ygatS5A2AftUysENw6V" },
+            { dir: "tracer-study", project: "tracer-study-smktn", projectId: "prj_CDXqpHoH1l0IrTgKlb4hpTDY80ux" },
+          ];
+
+          const eventName = process.env.GITHUB_EVENT_NAME;
+          const manualApp = "${{ inputs.app }}";
+          let selected = [];
+
+          if (eventName === "workflow_dispatch") {
+            selected = manualApp === "all" ? APPS : APPS.filter((a) => a.dir === manualApp);
+          } else {
+            let changedFiles = [];
+            try {
+              const before = "${{ github.event.before }}";
+              const sha = "${{ github.sha }}";
+              const range = before && !/^0+$/.test(before) ? `${before}..${sha}` : "HEAD~1..HEAD";
+              const out = execSync(`git diff --name-only ${range}`, { encoding: "utf8" });
+              changedFiles = out.split(/\r?\n/).filter(Boolean);
+            } catch {
+              // Fallback for initial/shallow commits
+              selected = APPS;
+            }
+            if (selected.length === 0) {
+              selected = APPS.filter((a) => changedFiles.some((f) => f.startsWith(`${a.dir}/`)));
+            }
+          }
+
+          const outPath = process.env.GITHUB_OUTPUT;
+          fs.appendFileSync(outPath, `has_changes=${selected.length > 0 ? "true" : "false"}\n`);
+          fs.appendFileSync(outPath, `matrix=${JSON.stringify({ include: selected })}\n`);
+          console.log("Selected apps:", selected.map((a) => `${a.dir} -> ${a.project}`).join(", ") || "(none)");
+          EOF
+
+  deploy:
+    name: Deploy ${{ matrix.project }}
+    needs: detect
+    if: needs.detect.outputs.has_changes == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.detect.outputs.matrix) }}
+    env:
+      VERCEL_ORG_ID: team_k9QqUoHUSoCoFSEn49QUuLQF
+      VERCEL_PROJECT_ID: ${{ matrix.projectId }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - name: Verify VERCEL_TOKEN secret
+        shell: bash
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::error::Secret VERCEL_TOKEN belum diatur di GitHub Repository Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy ${{ matrix.dir }} to ${{ matrix.project }} (Production)
+        working-directory: ${{ matrix.dir }}
+        run: npx --yes vercel@latest deploy --prod --yes --token="$VERCEL_TOKEN"
