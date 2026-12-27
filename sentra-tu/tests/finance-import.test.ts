@@ -3,6 +3,7 @@ import test from "node:test";
 import ExcelJS from "exceljs";
 import {
   buildFinanceTemplateWorkbook,
+  parseFinanceCsv,
   parseFinanceWorkbook,
   parseRupiahStrict,
 } from "../src/lib/finance-import";
@@ -27,7 +28,7 @@ test("buildFinanceTemplateWorkbook menghasilkan 6 sheet resmi", async () => {
   assert.deepEqual(names, ["Tarif", "Tagihan", "Pembayaran", "Alokasi", "Saldo_Awal", "Panduan"]);
 });
 
-test("parseFinanceWorkbook menjaga NIS string, memvalidasi duplikat referensi dan nominal kosong", async () => {
+test("parseFinanceWorkbook menjaga NIS string, memvalidasi duplikat referensi, nominal kosong, dan anti double-counting", async () => {
   const buf = await buildFinanceTemplateWorkbook();
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength) as ArrayBuffer);
@@ -43,6 +44,9 @@ test("parseFinanceWorkbook menjaga NIS string, memvalidasi duplikat referensi da
   wsPay.addRow(["0012345", "REF-001", "KW-001", "SPP", "2026-07", 350000, "TUNAI", "2026-07-10", "VERIFIED"]);
   wsPay.addRow(["0012345", "REF-001", "KW-002", "SPP", "2026-07", 100000, "TRANSFER", "2026-07-11", "PENDING"]);
 
+  const wsSaldo = wb.getWorksheet("Saldo_Awal")!;
+  wsSaldo.addRow(["0012345", "SPP", "2026-07", "2026/2027", 350000, "duplikat tagihan"]);
+
   const out = Buffer.from(await wb.xlsx.writeBuffer());
   const parsed = await parseFinanceWorkbook(out);
 
@@ -50,7 +54,21 @@ test("parseFinanceWorkbook menjaga NIS string, memvalidasi duplikat referensi da
   assert.equal(parsed.tagihan.length, 1);
   assert.equal(parsed.tagihan[0]?.nis, "0012345");
   assert.equal(parsed.pembayaran.length, 1);
-  assert.equal(parsed.errors.length, 2);
+  assert.equal(parsed.errors.length, 3);
   assert.ok(parsed.errors.some((e) => e.sheet === "Tagihan" && e.column === "nominal"));
   assert.ok(parsed.errors.some((e) => e.sheet === "Pembayaran" && e.column === "referensi"));
+  assert.ok(parsed.errors.some((e) => e.sheet === "Saldo_Awal" && e.message.includes("double counting")));
+});
+
+test("parseFinanceCsv mendukung CSV koma dan titik-koma serta mempertahankan NIS string", async () => {
+  const csv = [
+    "nis;jenis;periode;tahun_ajaran;nominal;catatan",
+    "0098765;SPP;2026-08;2026/2027;350000;Resmi",
+    "0098766;SPP;2026-08;2026/2027;;Kosong",
+  ].join("\n");
+  const parsed = await parseFinanceCsv(csv, "Tagihan");
+  assert.equal(parsed.tagihan.length, 1);
+  assert.equal(parsed.tagihan[0]?.nis, "0098765");
+  assert.equal(parsed.errors.length, 1);
+  assert.equal(parsed.errors[0]?.column, "nominal");
 });

@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { NextRequest } from "next/server";
-import { parseFinanceWorkbook, type ImportRowError } from "@/lib/finance-import";
+import {
+  parseFinanceCsv,
+  parseFinanceWorkbook,
+  type FinanceSheetName,
+  type ImportRowError,
+} from "@/lib/finance-import";
 import { prisma } from "@/lib/prisma";
 import { actor, csrf, guard } from "@/lib/request";
 import { DomainError, isTuHeadRole } from "@/lib/workflow";
 
 const MAX_BYTES = 5 * 1024 * 1024;
+const VALID_CSV_SHEETS = new Set<FinanceSheetName>(["Tarif", "Tagihan", "Pembayaran", "Alokasi", "Saldo_Awal"]);
 
 function kindFromJenis(jenis: "PANGKAL" | "SPP" | "KEGIATAN"): "SPMB" | "SPP" | "TAHUNAN" {
   if (jenis === "PANGKAL") return "SPMB";
@@ -13,32 +19,99 @@ function kindFromJenis(jenis: "PANGKAL" | "SPP" | "KEGIATAN"): "SPMB" | "SPP" | 
   return "SPP";
 }
 
+export async function GET(req: NextRequest) {
+  return guard(req, async () => {
+    const user = actor(req);
+    const canView = user.role === "principal" || user.role === "tu_staff" || isTuHeadRole(user.role);
+    if (!canView) {
+      throw new DomainError(403, "Akses ditolak");
+    }
+    const history = await prisma.financeAudit.findMany({
+      where: {
+        action: {
+          in: ["FINANCE_IMPORT_SUBMITTED", "FINANCE_IMPORT_COMMITTED", "FINANCE_IMPORT_REJECTED"],
+        },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 30,
+    });
+    return {
+      role: user.role,
+      permissions: {
+        canDownloadTemplate: true,
+        canUploadPreview: user.role === "tu_staff" || isTuHeadRole(user.role),
+        canSubmitApproval: user.role === "tu_staff" || isTuHeadRole(user.role),
+        canApproveCommit: isTuHeadRole(user.role),
+      },
+      history: history.map((h) => ({
+        id: h.id,
+        batchId: h.targetId,
+        action: h.action,
+        actorId: h.actorId,
+        createdAt: h.createdAt.toISOString(),
+      })),
+    };
+  });
+}
+
 export async function POST(req: NextRequest) {
   return guard(req, async () => {
     csrf(req);
     const user = actor(req);
-    if (user.role !== "tu_staff" && !isTuHeadRole(user.role)) {
-      throw new DomainError(403, "Hanya Staff TU atau Kepala TU yang berwenang mengimpor data keuangan");
+    if (user.role === "principal") {
+      throw new DomainError(403, "Kepala Sekolah memiliki akses monitoring read-only dan tidak dapat mengimpor transaksi");
     }
+    if (user.role !== "tu_staff" && !isTuHeadRole(user.role)) {
+      throw new DomainError(403, "Hanya Staff TU atau Kepala TU yang berwenang memproses impor data keuangan");
+    }
+
     const form = await req.formData();
-    const mode = String(form.get("mode") ?? "preview") === "commit" ? "commit" : "preview";
+    const rawMode = String(form.get("mode") ?? "preview");
+    const mode =
+      rawMode === "commit" || rawMode === "submit" || rawMode === "reject" ? rawMode : "preview";
+
+    if ((mode === "commit" || mode === "reject") && !isTuHeadRole(user.role)) {
+      throw new DomainError(403, "Hanya Kepala TU / Verifikator TU yang berwenang menyetujui atau menolak impor keuangan");
+    }
+
+    if (mode === "reject") {
+      const batchId = String(form.get("batchId") ?? `FIN-REJ-${randomUUID().slice(0, 8).toUpperCase()}`).trim();
+      await prisma.financeAudit.create({
+        data: {
+          targetId: batchId,
+          action: "FINANCE_IMPORT_REJECTED",
+          actorId: user.subject,
+        },
+      });
+      return { mode: "reject", batchId };
+    }
+
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) {
-      throw new DomainError(400, "File Excel (.xlsx) wajib diunggah");
+      throw new DomainError(400, "File Excel (.xlsx) atau CSV (.csv) wajib diunggah");
     }
     if (file.size > MAX_BYTES) {
       throw new DomainError(400, "Ukuran file maksimal 5 MB");
     }
     const lowerName = file.name.toLowerCase();
-    if (!lowerName.endsWith(".xlsx")) {
-      throw new DomainError(400, "Gunakan template resmi berformat .xlsx");
+    const isXlsx = lowerName.endsWith(".xlsx");
+    const isCsv = lowerName.endsWith(".csv");
+    if (!isXlsx && !isCsv) {
+      throw new DomainError(400, "Format file harus .xlsx atau .csv");
     }
 
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    const parsed = await parseFinanceWorkbook(bytes);
+    const parsed = isXlsx
+      ? await parseFinanceWorkbook(new Uint8Array(await file.arrayBuffer()))
+      : await parseFinanceCsv(
+          await file.text(),
+          VALID_CSV_SHEETS.has(String(form.get("csvSheet") ?? "") as FinanceSheetName)
+            ? (String(form.get("csvSheet")) as FinanceSheetName)
+            : "Tagihan",
+        );
+
     const errors: ImportRowError[] = [...parsed.errors];
 
-    // Collect all NIS referenced across sheets and verify against official master siswa (NEVER auto-create!).
+    // Verify all referenced NIS against official master siswa (NEVER auto-create students!).
     const allNis = Array.from(
       new Set([
         ...parsed.tagihan.map((r) => r.nis),
@@ -76,7 +149,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Check existing payment references & receipts in DB to guarantee idempotency & never overwrite verified rows.
+    // Check existing payment references in DB to guarantee idempotency & never overwrite verified rows.
     const refs = parsed.pembayaran.map((r) => r.reference);
     const existingPayments = refs.length
       ? await prisma.studentPayment.findMany({
@@ -112,6 +185,18 @@ export async function POST(req: NextRequest) {
     }
 
     const batchId = `FIN-IMP-${randomUUID().slice(0, 8).toUpperCase()}`;
+
+    if (mode === "submit") {
+      await prisma.financeAudit.create({
+        data: {
+          targetId: batchId,
+          action: "FINANCE_IMPORT_SUBMITTED",
+          actorId: user.subject,
+        },
+      });
+      return { mode: "submit", batchId, summary };
+    }
+
     const imported = await prisma.$transaction(async (tx) => {
       let tarifSaved = 0;
       let tagihanSaved = 0;

@@ -7,9 +7,10 @@ export const dynamic = "force-dynamic";
 
 export default async function FinanceImportPage() {
   const actor = await requireWorkspaceActor("/keuangan");
+  const clientActor = toClientActor(actor);
   return (
-    <AppShell title="Impor Data Keuangan" actor={toClientActor(actor)}>
-      <FinanceImportClient />
+    <AppShell title="Impor Data Keuangan" actor={clientActor}>
+      <FinanceImportClient role={clientActor.role} />
     </AppShell>
   );
 }

@@ -6,7 +6,8 @@ import { isTuHeadRole } from "@/lib/workflow";
 export async function GET(req: NextRequest) {
   try {
     const user = actor(req);
-    if (user.role !== "tu_staff" && !isTuHeadRole(user.role)) {
+    const allowed = user.role === "principal" || user.role === "tu_staff" || isTuHeadRole(user.role);
+    if (!allowed) {
       return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
     }
     const buf = await buildFinanceTemplateWorkbook();

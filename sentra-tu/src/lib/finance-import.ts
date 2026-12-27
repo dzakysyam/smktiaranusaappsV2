@@ -421,5 +421,72 @@ export async function parseFinanceWorkbook(buffer: Buffer | Uint8Array): Promise
     });
   }
 
+  // Guard against double counting between Tagihan and Saldo_Awal for the same (nis, jenis, period).
+  const tagihanKeys = new Set(result.tagihan.map((r) => `${r.nis}|${r.jenis}|${r.period}`));
+  for (const s of result.saldoAwal) {
+    const key = `${s.nis}|${s.jenis}|${s.period}`;
+    if (tagihanKeys.has(key)) {
+      result.errors.push({
+        sheet: "Saldo_Awal",
+        row: s.row,
+        column: "periode",
+        message: `Potensi double counting: NIS ${s.nis} (${s.jenis} ${s.period}) sudah ada di sheet Tagihan.`,
+      });
+    }
+  }
+
   return result;
+}
+
+function splitCsvLine(line: string, delimiter: string): string[] {
+  const cols: string[] = [];
+  let cur = "";
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i]!;
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      cols.push(cur.trim());
+      cur = "";
+    } else {
+      cur += ch;
+    }
+  }
+  cols.push(cur.trim());
+  return cols;
+}
+
+/** Parse and validate single-sheet CSV upload into the same ParsedFinanceWorkbook contract. */
+export async function parseFinanceCsv(text: string, sheet: FinanceSheetName): Promise<ParsedFinanceWorkbook> {
+  const cleaned = text.replace(/^\uFEFF/, "");
+  const lines = cleaned.split(/\r\n?|\n/).filter((l) => l.trim().length > 0);
+  if (lines.length === 0) {
+    return {
+      tarif: [],
+      tagihan: [],
+      pembayaran: [],
+      alokasi: [],
+      saldoAwal: [],
+      errors: [{ sheet, row: 1, column: "file", message: "File CSV kosong." }],
+    };
+  }
+  const firstLine = lines[0]!;
+  const delimiter = firstLine.includes(";") && !firstLine.includes(",") ? ";" : ",";
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(sheet);
+  for (const line of lines) {
+    ws.addRow(splitCsvLine(line, delimiter));
+  }
+  const buf = Buffer.from(await wb.xlsx.writeBuffer());
+  return parseFinanceWorkbook(buf);
 }
