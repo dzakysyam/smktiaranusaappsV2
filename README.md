@@ -582,7 +582,7 @@ Setiap release perlu memastikan:
 
 <div align="center">
 
-## SMK TIARA NUSA ONE
+## SMK TIARA NUSA ONe
 
 **Integrated School Management System**
 
