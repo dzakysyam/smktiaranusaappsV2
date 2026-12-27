@@ -52,22 +52,48 @@ export async function GET(req: NextRequest) {
       submittedLetters,
       totalReports,
       totalStudents,
-      chargeAgg,
-      paidAgg,
+      officialChargeAgg,
+      officialPaidAgg,
       pendingPayments,
+      demoChargesCount,
+      demoPaymentsCount,
     ] = await Promise.all([
       prisma.outgoingLetter.count(),
       prisma.outgoingLetter.count({ where: { status: "VERIFIED" } }),
       prisma.outgoingLetter.count({ where: { status: "SUBMITTED" } }),
       prisma.tuReport.count(),
-      prisma.student.count({ where: { status: "AKTIF", deletedAt: null } }),
-      prisma.studentCharge.aggregate({ _sum: { amount: true }, _count: true }),
-      prisma.studentPayment.aggregate({ where: { status: "VERIFIED" }, _sum: { amount: true }, _count: true }),
-      prisma.studentPayment.count({ where: { status: "PENDING" } }),
+      prisma.student.count({
+        where: {
+          status: "AKTIF",
+          deletedAt: null,
+          NOT: { studentRef: { startsWith: "DEMO-" } },
+        },
+      }),
+      prisma.studentCharge.aggregate({
+        where: { NOT: { studentRef: { startsWith: "DEMO-" } } },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      prisma.studentPayment.aggregate({
+        where: {
+          status: { in: ["VERIFIED", "DITERIMA"] },
+          NOT: { reference: { startsWith: "DEMO-" } },
+        },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      prisma.studentPayment.count({
+        where: {
+          status: "PENDING",
+          NOT: { reference: { startsWith: "DEMO-" } },
+        },
+      }),
+      prisma.studentCharge.count({ where: { studentRef: { startsWith: "DEMO-" } } }),
+      prisma.studentPayment.count({ where: { reference: { startsWith: "DEMO-" } } }),
     ]);
 
-    const totalBilled = chargeAgg._sum.amount ?? 0;
-    const totalPaid = paidAgg._sum.amount ?? 0;
+    const totalBilled = officialChargeAgg._sum.amount ?? 0;
+    const totalPaid = officialPaidAgg._sum.amount ?? 0;
     const totalArrears = Math.max(0, totalBilled - totalPaid);
     const paidPercent = totalBilled > 0 ? Math.round((totalPaid / totalBilled) * 1000) / 10 : 0;
 
@@ -79,12 +105,16 @@ export async function GET(req: NextRequest) {
           submittedLetters,
           totalReports,
           totalStudents,
-          totalChargesCount: chargeAgg._count,
+          totalChargesCount: officialChargeAgg._count,
           totalBilled,
           totalPaid,
           totalArrears,
           paidPercent,
           pendingPayments,
+          hasOfficialFinanceData: officialChargeAgg._count > 0 || officialPaidAgg._count > 0,
+          demoDataPresent: demoChargesCount > 0 || demoPaymentsCount > 0,
+          demoChargesCount,
+          demoPaymentsCount,
           generatedAt: new Date().toISOString(),
         },
       },
