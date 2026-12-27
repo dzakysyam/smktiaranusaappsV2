@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { buatDataUjiRiasec } from "./demo-lokal";
 import { getPgPool } from "./pg-pool";
+import { StorageReadError } from "./storage-diagnostics";
 import {
   computeRiasecResult,
   DEFAULT_PERIOD_LABEL,
@@ -522,8 +523,8 @@ export async function getBkDashboardData(options?: {
   const kelasFilter = options?.kelas?.trim() || "";
 
   const [students, allAssessments] = await Promise.all([
-    listMasterStudents(periodLabel),
-    listAssessments(periodLabel),
+    listMasterStudents(periodLabel).catch((cause) => { throw new StorageReadError('master_students', cause); }),
+    listAssessments(periodLabel).catch((cause) => { throw new StorageReadError('assessments', cause); }),
   ]);
 
   // Gabungkan populasi unik berdasarkan NIS agar Total = Sudah + Belum selalu konsisten.

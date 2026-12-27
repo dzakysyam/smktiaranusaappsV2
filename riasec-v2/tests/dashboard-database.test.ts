@@ -29,7 +29,8 @@ test("dasbor membaca skema siap pakai tanpa DDL dan bisa pulih setelah kesalahan
     },
   };
   Object.defineProperty(globalThis, "riasecPgPool", { value: pool, configurable: true });
-  await assert.rejects(getBkDashboardData(), /offline/);
+  await assert.rejects(getBkDashboardData(), (error: unknown) =>
+    error instanceof Error && error.cause instanceof Error && error.cause.message === 'offline');
   offline = false;
   const dashboards = await Promise.all([getBkDashboardData(), getBkDashboardData()]);
   assert.deepEqual(dashboards.map((d) => [d.totalSiswa, d.belumAsesmen]), [[1, 1], [1, 1]]);

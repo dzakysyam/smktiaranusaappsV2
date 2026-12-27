@@ -14,6 +14,7 @@ import {
   submitAssessment,
 } from "@/lib/repository";
 import { getSession, isSameOriginRequest } from "@/lib/session";
+import { storageFailureDetails } from "@/lib/storage-diagnostics";
 
 export const dynamic = "force-dynamic";
 
@@ -73,10 +74,15 @@ export async function GET(request: NextRequest) {
       { data: { existing, profileUnlinked: false } },
       { headers: { "cache-control": "no-store" } },
     );
-  } catch {
+  } catch (error) {
+    const diagnostic = storageFailureDetails(error);
+    console.error('[riasec] assessments GET failed', diagnostic);
     return NextResponse.json(
-      { error: "Data RIASEC sedang tidak dapat dibaca. Coba muat ulang beberapa saat lagi." },
-      { status: 503 },
+      {
+        error: "Data RIASEC sedang tidak dapat dibaca. Coba muat ulang beberapa saat lagi.",
+        ...(session.role === 'ADMIN_IT' || session.role === 'KEPALA_SEKOLAH' ? { diagnostic } : {}),
+      },
+      { status: 503, headers: { 'cache-control': 'no-store' } },
     );
   }
 }
