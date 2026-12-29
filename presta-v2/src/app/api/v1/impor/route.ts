@@ -20,26 +20,53 @@ export const maxDuration = 60;
 const TEMPLATE_TYPES = new Set<JenisTemplateCsv>(["siswa", "petugas", "kelas"]);
 const MAX_IMPORT_BYTES = 4_500_000;
 
-async function xlsxSiswaKeCsv(base64: string): Promise<string> {
+function cellToText(cellValue: ExcelJS.CellValue): string {
+  if (cellValue === null || cellValue === undefined) return "";
+  if (typeof cellValue === "string") return cellValue.trim();
+  if (typeof cellValue === "number" || typeof cellValue === "boolean") return String(cellValue).trim();
+  if (cellValue instanceof Date) return cellValue.toISOString().slice(0, 10);
+  if (typeof cellValue === "object") {
+    if ("richText" in cellValue && Array.isArray(cellValue.richText)) {
+      return cellValue.richText.map((r) => r.text ?? "").join("").trim();
+    }
+    if ("text" in cellValue) return String((cellValue as { text: unknown }).text ?? "").trim();
+    if ("result" in cellValue) return String((cellValue as { result: unknown }).result ?? "").trim();
+  }
+  return String(cellValue).trim();
+}
+
+async function xlsxKeCsv(base64: string, colCount: number, defaultHeader: string, headerHint: string): Promise<string> {
   const wb = new ExcelJS.Workbook();
   const buf = Buffer.from(base64, "base64");
   await wb.xlsx.load(buf as unknown as ArrayBuffer);
   const ws = wb.worksheets[0];
   if (!ws) return "";
   const lines: string[] = [];
-  ws.eachRow((row, rowNumber) => {
-    const vals = [1, 2, 3, 4, 5].map((col) => {
-      const cell = row.getCell(col).value;
-      const text = cell && typeof cell === "object" && "text" in cell ? String((cell as { text: unknown }).text ?? "") : String(cell ?? "");
-      return text.replace(/;/g, ",").trim();
-    });
+  let firstNonEmpty = true;
+  ws.eachRow((row) => {
+    const vals = Array.from({ length: colCount }, (_, idx) => cellToText(row.getCell(idx + 1).value).replace(/;/g, ","));
     if (vals.every((v) => !v)) return;
-    if (rowNumber === 1 && !vals[0].toLowerCase().includes("nis")) {
-      lines.push("NIS;Nama Lengkap;Kelas;Jenis Kelamin;Status");
+    if (firstNonEmpty) {
+      firstNonEmpty = false;
+      const firstJoined = vals.join(" ").toLowerCase();
+      if (!firstJoined.includes(headerHint)) {
+        lines.push(defaultHeader);
+      }
     }
     lines.push(vals.join(";"));
   });
   return lines.join("\n");
+}
+
+function styleTemplateSheet(ws: ExcelJS.Worksheet, headers: string[], widths: number[], textCols: number[] = []) {
+  const hRow = ws.addRow(headers);
+  hRow.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+  hRow.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F2547" } };
+  hRow.height = 24;
+  ws.columns = widths.map((width) => ({ width }));
+  for (const colIdx of textCols) {
+    ws.getColumn(colIdx).numFmt = "@";
+  }
 }
 
 export const GET = rute(async ({ aktor, request }) => {
@@ -47,14 +74,22 @@ export const GET = rute(async ({ aktor, request }) => {
     return jsonGalat(403, "AKSES_DITOLAK", "Peran Anda tidak diizinkan mengunduh template impor.");
   }
   const rawTpl = (param(request, "template") ?? "").trim();
+
   if (rawTpl === "siswa-xlsx") {
     const wb = new ExcelJS.Workbook();
     const ws = wb.addWorksheet("Data Siswa");
-    ws.addRow(["NIS", "Nama Siswa", "Kelas"]);
-    ws.getRow(1).font = { bold: true };
-    ws.columns = [{ width: 22 }, { width: 34 }, { width: 16 }];
+    styleTemplateSheet(
+      ws,
+      ["NIS", "Nama Lengkap", "Jenis Kelamin (L/P)", "Kelas", "Status"],
+      [22, 34, 22, 18, 18],
+      [1],
+    );
+    ws.addRow(["2627.10.001", "Ahmad Fauzi (Contoh — hapus/ganti)", "L", "X TJKT 1", "AKTIF"]);
+    ws.addRow(["2627.10.002", "Siti Rahmawati (Contoh — hapus/ganti)", "P", "X MPLB 1", "AKTIF"]);
+    ws.getRow(2).getCell(1).numFmt = "@";
+    ws.getRow(3).getCell(1).numFmt = "@";
     const buf = await wb.xlsx.writeBuffer();
-    return new Response(buf, {
+    return new Response(new Uint8Array(buf), {
       status: 200,
       headers: {
         "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -63,6 +98,51 @@ export const GET = rute(async ({ aktor, request }) => {
       },
     });
   }
+
+  if (rawTpl === "petugas-xlsx") {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Data Petugas");
+    styleTemplateSheet(
+      ws,
+      ["Username Humanis", "Nama Lengkap", "Peran (ADMIN/PIKET/SEKRETARIS/GURU)", "Sekretaris Kelas", "Aktif (YA/TIDAK)"],
+      [24, 32, 36, 20, 18],
+      [1],
+    );
+    ws.addRow(["guru.piket", "Budi Santoso, S.Pd (Contoh)", "PIKET", "", "YA"]);
+    ws.addRow(["sekre.xtjkt1", "Nadia Putri (Contoh)", "SEKRETARIS", "X TJKT 1", "YA"]);
+    const buf = await wb.xlsx.writeBuffer();
+    return new Response(new Uint8Array(buf), {
+      status: 200,
+      headers: {
+        "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-disposition": 'attachment; filename="template-impor-petugas-presta.xlsx"',
+        "cache-control": "no-store",
+      },
+    });
+  }
+
+  if (rawTpl === "kelas-xlsx") {
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet("Data Kelas");
+    styleTemplateSheet(
+      ws,
+      ["Nama Kelas", "Username Wali Kelas", "Aktif (YA/TIDAK)"],
+      [22, 28, 18],
+      [1, 2],
+    );
+    ws.addRow(["X TJKT 1", "wali.xtjkt1", "YA"]);
+    ws.addRow(["X MPLB 1", "wali.xmplb1", "YA"]);
+    const buf = await wb.xlsx.writeBuffer();
+    return new Response(new Uint8Array(buf), {
+      status: 200,
+      headers: {
+        "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "content-disposition": 'attachment; filename="template-impor-kelas-presta.xlsx"',
+        "cache-control": "no-store",
+      },
+    });
+  }
+
   const tpl = rawTpl as JenisTemplateCsv;
   if (!TEMPLATE_TYPES.has(tpl)) {
     return jsonGalat(400, "TEMPLATE_TIDAK_VALID", "Jenis template tidak valid.");
@@ -87,12 +167,14 @@ const PayloadSchema = z.discriminatedUnion("jenis", [
   }),
   z.object({
     jenis: z.literal("petugas"),
-    csvText: z.string().min(1, "Berkas CSV masih kosong.").max(MAX_IMPORT_BYTES),
+    csvText: z.string().max(MAX_IMPORT_BYTES).optional(),
+    xlsxBase64: z.string().max(MAX_IMPORT_BYTES).optional(),
     terapkan: z.boolean().default(false),
   }),
   z.object({
     jenis: z.literal("kelas"),
-    csvText: z.string().min(1, "Berkas CSV masih kosong.").max(MAX_IMPORT_BYTES),
+    csvText: z.string().max(MAX_IMPORT_BYTES).optional(),
+    xlsxBase64: z.string().max(MAX_IMPORT_BYTES).optional(),
     terapkan: z.boolean().default(false),
   }),
   z.object({
@@ -123,11 +205,13 @@ export const POST = rute(async ({ aktor, store, request }) => {
 
   if (body.jenis === "siswa") {
     if (!bolehSiswa && !bolehPengaturan) {
-      return jsonGalat(403, "AKSES_DITOLAK", "Hanya Admin Presta yang dapat mengimpor data siswa.");
+      return jsonGalat(403, "AKSES_DITOLAK", "Hanya Admin Presta atau Kepala Sekolah yang dapat mengimpor data siswa.");
     }
-    const rawCsv = body.xlsxBase64 ? await xlsxSiswaKeCsv(body.xlsxBase64) : (body.csvText ?? "");
+    const rawCsv = body.xlsxBase64
+      ? await xlsxKeCsv(body.xlsxBase64, 5, "NIS;Nama Lengkap;Jenis Kelamin (L/P);Kelas;Status", "nis")
+      : (body.csvText ?? "");
     if (!rawCsv.trim()) {
-      return jsonGalat(400, "BERKAS_KOSONG", "Berkas CSV atau Excel masih kosong.");
+      return jsonGalat(400, "BERKAS_KOSONG", "Berkas Excel atau CSV masih kosong.");
     }
     const rencana = rencanakanImporSiswaCsv(rawCsv);
     const kelasSekarang = await store.daftarKelas();
@@ -208,11 +292,17 @@ export const POST = rute(async ({ aktor, store, request }) => {
   }
 
   if (!bolehPengaturan) {
-    return jsonGalat(403, "AKSES_DITOLAK", "Hanya Admin Presta yang dapat melakukan impor ini.");
+    return jsonGalat(403, "AKSES_DITOLAK", "Hanya Admin Presta atau Kepala Sekolah yang dapat melakukan impor ini.");
   }
 
   if (body.jenis === "kelas") {
-    const rencana = rencanakanImporKelasCsv(body.csvText);
+    const rawCsv = body.xlsxBase64
+      ? await xlsxKeCsv(body.xlsxBase64, 3, "Nama Kelas;Username Wali Kelas;Aktif (YA/TIDAK)", "kelas")
+      : (body.csvText ?? "");
+    if (!rawCsv.trim()) {
+      return jsonGalat(400, "BERKAS_KOSONG", "Berkas Excel atau CSV masih kosong.");
+    }
+    const rencana = rencanakanImporKelasCsv(rawCsv);
     const eksisting = await store.daftarKelas();
     const byName = new Map(eksisting.map((k) => [k.nama.toUpperCase(), k]));
 
@@ -247,7 +337,13 @@ export const POST = rute(async ({ aktor, store, request }) => {
   }
 
   if (body.jenis === "petugas") {
-    const rencana = rencanakanImporPetugasCsv(body.csvText);
+    const rawCsv = body.xlsxBase64
+      ? await xlsxKeCsv(body.xlsxBase64, 5, "Username Humanis;Nama Lengkap;Peran (ADMIN/PIKET/SEKRETARIS/GURU);Sekretaris Kelas;Aktif (YA/TIDAK)", "username")
+      : (body.csvText ?? "");
+    if (!rawCsv.trim()) {
+      return jsonGalat(400, "BERKAS_KOSONG", "Berkas Excel atau CSV masih kosong.");
+    }
+    const rencana = rencanakanImporPetugasCsv(rawCsv);
     const kelasList = await store.daftarKelas();
     const kelasByName = new Map(kelasList.map((k) => [k.nama.toUpperCase(), k.id]));
 
@@ -393,6 +489,7 @@ export const POST = rute(async ({ aktor, store, request }) => {
       petugas: rencana.petugas.length,
       presensi: rencana.presensi.length,
       libur: rencana.libur.length,
+      kartuQrDiterbitkan: kartuSqlDibuat,
       peringatan: rencana.peringatan.length,
     },
     peringatan: rencana.peringatan.slice(0, 20),

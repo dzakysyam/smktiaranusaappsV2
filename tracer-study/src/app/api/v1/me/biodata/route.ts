@@ -117,7 +117,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const updated = store.submitAlumniUpdate(current.updateToken, {
+  const result = store.submitAlumniUpdateChecked(current.updateToken, {
     graduationYear: parsed.data.graduationYear,
     activityStatus: parsed.data.activityStatus,
     company: parsed.data.company || null,
@@ -129,6 +129,15 @@ export async function POST(request: Request) {
     consentGiven: parsed.data.consentGiven,
   });
 
-  if (updated) await persistTracerRecords([updated]);
-  return NextResponse.json({ data: updated });
+  if (!result.ok) {
+    const status =
+      result.code === 'ALREADY_SUBMITTED' ? 409 : result.code === 'ACCOUNT_INACTIVE' ? 403 : 404;
+    return NextResponse.json(
+      { error: { code: result.code, message: result.message } },
+      { status },
+    );
+  }
+
+  await persistTracerRecords([result.record]);
+  return NextResponse.json({ data: result.record });
 }

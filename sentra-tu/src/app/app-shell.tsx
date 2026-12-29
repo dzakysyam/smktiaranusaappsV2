@@ -114,7 +114,7 @@ export function AppShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const isAdmin = !preview && actor.role === "admin";
-  const canSeeMaster = !preview && (actor.role === "admin" || isTuHead(actor.role));
+  const canSeeMaster = !preview && (actor.role === "admin" || isTuHead(actor.role) || actor.role === "principal");
   const items = preview
     ? previewPages
     : workspacePages.filter(item => item.key !== "master" || canSeeMaster);

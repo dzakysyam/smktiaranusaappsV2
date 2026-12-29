@@ -29,7 +29,9 @@ export default async function LaporanPage({
   ]);
 
   const canExport = hasPermission(session.role, "epoint.reports.export");
-  const exportUrl = `/api/v1/reports?export=csv&jurusan=${encodeURIComponent(filter.jurusan)}&kelasId=${filter.kelasId}&urut=${filter.urut}`;
+  const filterQuery = `jurusan=${encodeURIComponent(filter.jurusan)}&kelasId=${filter.kelasId}&urut=${filter.urut}`;
+  const exportXlsxUrl = `/api/v1/reports?export=xlsx&${filterQuery}`;
+  const exportCsvUrl = `/api/v1/reports?export=csv&${filterQuery}`;
 
   return (
     <EpointShell
@@ -83,10 +85,18 @@ export default async function LaporanPage({
           </button>
 
           {canExport && (
-            <a href={exportUrl} className="btn-secondary">
-              Unduh CSV
-            </a>
+            <>
+              <a href={exportXlsxUrl} className="btn-primary">
+                Unduh Excel (.xlsx)
+              </a>
+              <a href={exportCsvUrl} className="btn-secondary">
+                Unduh CSV
+              </a>
+            </>
           )}
+          <a href="/api/v1/dashboard/export-pptx" className="btn-secondary">
+            Unduh PowerPoint (.pptx)
+          </a>
         </form>
       </section>
 

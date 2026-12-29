@@ -233,8 +233,9 @@ function PetugasPanel({ petugas, kelas, kirim, onRefresh }: { petugas: Petugas[]
           <p className="card-sub">Tugas yang tidak ada di Humanis: Admin Presta, Guru Piket, dan Sekretaris Kelas. Isi dengan nama pengguna Humanis. Wali kelas diatur di tab Kelas & wali.</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <a className="btn btn-secondary" href="/api/v1/impor?template=petugas">Download Template</a>
-          <button type="button" className="btn btn-secondary" onClick={() => setImporBuka(true)}>Import Data</button>
+          <a className="btn btn-secondary" href="/api/v1/impor?template=petugas-xlsx">Template Excel (.xlsx)</a>
+          <a className="btn btn-ghost" href="/api/v1/impor?template=petugas">Template CSV</a>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporBuka(true)}>Import Excel / CSV</button>
           <button type="button" className="btn btn-primary" onClick={() => setEdit({ username: "", nama: "", admin: false, piket: true, sekretarisKelasId: null, aktif: true })}>Tambah petugas</button>
         </div>
       </div>
@@ -308,8 +309,9 @@ function KelasPanel({ kelas, kirim, onRefresh }: { kelas: KelasP[]; kirim: Kirim
           <p className="card-sub">Wali kelas diisi nama pengguna Humanis. Wali kelas melihat dan memverifikasi kelas binaannya.</p>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <a className="btn btn-secondary" href="/api/v1/impor?template=kelas">Download Template</a>
-          <button type="button" className="btn btn-secondary" onClick={() => setImporBuka(true)}>Import Data</button>
+          <a className="btn btn-secondary" href="/api/v1/impor?template=kelas-xlsx">Template Excel (.xlsx)</a>
+          <a className="btn btn-ghost" href="/api/v1/impor?template=kelas">Template CSV</a>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporBuka(true)}>Import Excel / CSV</button>
           <button type="button" className="btn btn-primary" onClick={() => setEdit({ nama: "", waliUsername: null, aktif: true })}>Tambah kelas</button>
         </div>
       </div>
@@ -362,29 +364,36 @@ function ImporSekolahPanel({ onRefresh }: { onRefresh: () => Promise<void> }) {
     <section className="card">
       <div className="card-head">
         <div>
-          <h2 className="card-title">Impor Data Langsung (CSV &amp; Backup SQL PRESTA Lama)</h2>
-          <p className="card-sub">Unggah data asli SMK Tiara Nusa One dari presta.smktiaranusa.sch.id tanpa data demo atau sintetis.</p>
+          <h2 className="card-title">Impor Data Langsung (Excel, CSV &amp; Backup SQL PRESTA Lama)</h2>
+          <p className="card-sub">Unggah data asli SMK Tiara Nusa One dalam format Excel (.xlsx — direkomendasikan), CSV, atau dump SQL presta.smktiaranusa.sch.id.</p>
         </div>
       </div>
       <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button type="button" className="btn btn-primary" onClick={() => setImporJenis("sql-lama")}>
-            Import Dump MySQL (.sql)
-          </button>
-          <button type="button" className="btn btn-secondary" onClick={() => setImporJenis("siswa")}>
-            Import Siswa (CSV)
+          <button type="button" className="btn btn-primary" onClick={() => setImporJenis("siswa")}>
+            Import Siswa (Excel / CSV)
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setImporJenis("petugas")}>
-            Import Guru &amp; Petugas (CSV)
+            Import Guru &amp; Petugas (Excel / CSV)
           </button>
           <button type="button" className="btn btn-secondary" onClick={() => setImporJenis("kelas")}>
-            Import Kelas &amp; Wali (CSV)
+            Import Kelas &amp; Wali (Excel / CSV)
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => setImporJenis("sql-lama")}>
+            Import Dump MySQL (.sql)
           </button>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=siswa">Template Siswa</a>
-          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=petugas">Template Petugas</a>
-          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=kelas">Template Kelas</a>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <span className="hint" style={{ marginRight: 4 }}>Template Excel (Direkomendasikan):</span>
+          <a className="btn btn-secondary btn-sm" href="/api/v1/impor?template=siswa-xlsx">Siswa (.xlsx)</a>
+          <a className="btn btn-secondary btn-sm" href="/api/v1/impor?template=petugas-xlsx">Petugas (.xlsx)</a>
+          <a className="btn btn-secondary btn-sm" href="/api/v1/impor?template=kelas-xlsx">Kelas (.xlsx)</a>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+          <span className="hint" style={{ marginRight: 4 }}>Template CSV:</span>
+          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=siswa">Siswa (.csv)</a>
+          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=petugas">Petugas (.csv)</a>
+          <a className="btn btn-ghost btn-sm" href="/api/v1/impor?template=kelas">Kelas (.csv)</a>
         </div>
       </div>
       {imporJenis ? (

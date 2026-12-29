@@ -53,7 +53,7 @@ export default async function DashboardPage({
 
       {!canCreate && (
         <div className="notice-banner is-warning" role="status">
-          Mode pemantauan Kepala Sekolah aktif: Anda dapat meninjau seluruh statistik poin, riwayat siswa, serta mengunduh laporan rekap tanpa melakukan pengubahan poin.
+          Mode pemantauan aktif: peran Anda dapat meninjau seluruh statistik poin, riwayat siswa, serta mengunduh ringkasan presentasi dan laporan rekap.
         </div>
       )}
 
@@ -199,6 +199,9 @@ export default async function DashboardPage({
             <Link href="/laporan" className="btn-secondary">
               Lihat Laporan Rekap
             </Link>
+            <a href="/api/v1/dashboard/export-pptx" className="btn-secondary">
+              Unduh PowerPoint (.pptx)
+            </a>
           </div>
         </article>
       </section>

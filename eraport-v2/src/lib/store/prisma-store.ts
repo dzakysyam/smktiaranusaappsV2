@@ -446,6 +446,26 @@ export class PrismaStore implements ErapStore {
     });
   }
 
+  async ubahStatusSiswa(siswaId: string, status: Siswa["status"]): Promise<Siswa | null> {
+    return this.db.$transaction(async (tx) => {
+      const lama = await tx.siswa.findUnique({ where: { id: siswaId } });
+      if (!lama) return null;
+      const updated = await tx.siswa.update({
+        where: { id: siswaId },
+        data: { status },
+      });
+      if (lama.status !== status) await this.naikkanVersi(tx);
+      return {
+        id: updated.id,
+        nis: updated.nis,
+        nisn: updated.nisn,
+        nama: updated.nama,
+        kelasId: updated.kelasId,
+        status: updated.status,
+      };
+    });
+  }
+
   async pindahSiswaKelas(input: {
     periodeId: string;
     siswaId: string;

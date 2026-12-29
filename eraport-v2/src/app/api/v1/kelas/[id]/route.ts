@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { aktorDariRequest, bacaJson, galat, str, tanganiGalat } from "@/lib/api";
-import { detailRuangKelas, pindahkanSiswa, simpanRuangKelas, tetapkanWaliKelas } from "@/lib/layanan";
+import { detailRuangKelas, pindahkanSiswa, simpanRuangKelas, tetapkanWaliKelas, ubahStatusSiswa } from "@/lib/layanan";
 
 export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {
   const h = await aktorDariRequest(req);
@@ -50,6 +50,13 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<{ id: strin
         alasan: body.alasan,
       });
       return NextResponse.json({ riwayat });
+    }
+    if (aksi === "ubah_status_siswa") {
+      const siswa = await ubahStatusSiswa(h.store, h.aktor, {
+        siswaId: body.siswaId,
+        status: body.status,
+      });
+      return NextResponse.json({ siswa });
     }
     return galat(400, "Aksi tidak dikenal.");
   } catch (e) {

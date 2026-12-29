@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AlumniUpdateForm } from '@/components/alumni-update-form';
+import { isAlumniActive, isAlumniSubmitted } from '@/lib/tracer-domain';
 import { getReadyTracerStore } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +49,10 @@ export default async function AlumniUpdatePage({
         majorRelevance: record.majorRelevance,
         profileUrl: record.profileUrl,
         consentGiven: record.consentGiven,
+        verificationStatus: record.verificationStatus,
+        submittedAt: record.submittedAt ?? null,
+        alreadySubmitted: isAlumniSubmitted(record),
+        isActive: isAlumniActive(record),
       }}
     />
   );

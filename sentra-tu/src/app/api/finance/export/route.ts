@@ -28,13 +28,27 @@ function stampWibNow(): string {
   return `${g("year")}${g("month")}${g("day")}-${g("hour")}${g("minute")}`;
 }
 
+function csvCell(value: unknown): string {
+  let s = value === null || value === undefined ? "" : String(value);
+  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
+}
+
+function toCsv(rows: readonly (readonly unknown[])[]): string {
+  return `\uFEFF${rows.map(r => r.map(csvCell).join(",")).join("\r\n")}\r\n`;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const user = actor(req);
     const sp = req.nextUrl.searchParams;
     const scope = sp.get("scope") ?? "report";
-    let filename = "Laporan-SENTRA.xlsx";
-    let buffer: Buffer;
+    const format = (sp.get("format") ?? "xlsx").toLowerCase();
+    const isCsv = format === "csv";
+    let filename = isCsv ? "Laporan-SENTRA.csv" : "Laporan-SENTRA.xlsx";
+    let csvPayload: string | null = null;
+    let binPayload: Buffer | null = null;
 
     if (scope === "arrears") {
       const jenisRaw = sp.get("jenis");
@@ -45,38 +59,94 @@ export async function GET(req: NextRequest) {
             : undefined,
         tahunAjaran: sp.get("tahunAjaran") ?? undefined,
       });
-      const built = await buildArrearsExcel(data.rows, user.subject);
-      filename = built.filename;
-      buffer = built.buffer;
+      if (isCsv) {
+        filename = `Rekap-Tunggakan-SENTRA_${stampWibNow()}.csv`;
+        csvPayload = toCsv([
+          ["NIS", "Nama Murid", "Rombel", "Status", "Pangkal", "SPP (Bulan)", "SPP (Nominal)", "Kegiatan", "Total Tunggakan"],
+          ...data.rows.map(r => [
+            r.nis,
+            r.nama,
+            r.rombel,
+            r.status,
+            r.pangkalArrears,
+            r.sppMonthsDue,
+            r.sppArrears,
+            r.kegiatanArrears,
+            r.totalArrears,
+          ]),
+        ]);
+      } else {
+        const built = await buildArrearsExcel(data.rows, user.subject);
+        filename = built.filename;
+        binPayload = built.buffer;
+      }
     } else if (scope === "student") {
       const studentId = sp.get("studentId");
       if (!studentId) throw new DomainError(400, "studentId wajib diisi");
       const { recap } = await loadStudentRecapFromDb(user, studentId);
-      const built = await buildSingleStudentExcel(recap, user.subject);
-      filename = built.filename;
-      buffer = built.buffer;
+      if (isCsv) {
+        filename = `Rekap-Murid-${recap.student.nis}_${stampWibNow()}.csv`;
+        csvPayload = toCsv([
+          ["NIS", "Nama Murid", "Rombel", "Pembiayaan", "Tagihan", "Dibayar", "Tunggakan", "Status"],
+          ...recap.byJenis.map(j => [
+            recap.student.nis,
+            recap.student.nama,
+            recap.student.rombel,
+            j.jenis,
+            j.billed,
+            j.paid,
+            j.remaining,
+            j.status,
+          ]),
+        ]);
+      } else {
+        const built = await buildSingleStudentExcel(recap, user.subject);
+        filename = built.filename;
+        binPayload = built.buffer;
+      }
     } else {
       const report = await loadPeriodFinanceReportFromDb(user, parseReportFilter(sp));
-      buffer = await buildPeriodReportExcel(report, user.subject);
-      filename = `${report.fileSlug}_${stampWibNow()}.xlsx`;
+      if (isCsv) {
+        filename = `${report.fileSlug}_${stampWibNow()}.csv`;
+        csvPayload = toCsv([
+          ["NIS", "Nama Murid", "Rombel", "Ditagihkan", "Diterima", "Tunggakan", "Realisasi", "Status"],
+          ...report.studentDetails.map(st => [
+            st.nis,
+            st.nama,
+            st.rombel,
+            st.billed,
+            st.received,
+            st.arrears,
+            st.percentText,
+            st.status,
+          ]),
+        ]);
+      } else {
+        binPayload = await buildPeriodReportExcel(report, user.subject);
+        filename = `${report.fileSlug}_${stampWibNow()}.xlsx`;
+      }
     }
 
     await prisma.financeAudit.create({
       data: {
         targetId: filename,
-        action: "EXCEL_EXPORTED",
+        action: isCsv ? "CSV_EXPORTED" : "EXCEL_EXPORTED",
         actorId: user.subject,
       },
     });
 
-    return new NextResponse(new Uint8Array(buffer), {
-      status: 200,
-      headers: {
-        "content-type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "content-disposition": `attachment; filename="${filename}"`,
-        "cache-control": "no-store",
-      },
-    });
+    const headers = {
+      "content-type": isCsv
+        ? "text/csv; charset=utf-8"
+        : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "content-disposition": `attachment; filename="${filename}"`,
+      "cache-control": "no-store",
+    };
+
+    if (csvPayload !== null) {
+      return new NextResponse(csvPayload, { status: 200, headers });
+    }
+    return new NextResponse(new Uint8Array(binPayload ?? Buffer.alloc(0)), { status: 200, headers });
   } catch (e) {
     return respond(e);
   }

@@ -77,6 +77,20 @@ test("Data murid: CRUD, soft status KELUAR/PINDAH wajib alasan, dan tolak hapus 
   });
   assert.equal(moved.status, "PINDAH");
 
+  // Principal boleh mengatur aktif/nonaktif (reaktivasi dan nonaktifkan kembali)
+  const reactivated = await updateStudent(db, principal, s1.id, {
+    status: "AKTIF",
+    statusReason: null,
+  });
+  assert.equal(reactivated.status, "AKTIF");
+  assert.equal(reactivated.statusDate, null);
+
+  const deactivatedByPrincipal = await updateStudent(db, principal, s1.id, {
+    status: "PINDAH",
+    statusReason: "Dikonfirmasi pindah oleh Kepala Sekolah",
+  });
+  assert.equal(deactivatedByPrincipal.status, "PINDAH");
+
   // Murid dengan transaksi ditolak saat dihapus (409)
   db.studentsWithTx.add(s1.id);
   await assert.rejects(

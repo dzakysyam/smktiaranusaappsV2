@@ -175,7 +175,7 @@ test("Label peran resmi (Staff TU, Kepala TU) dan kompatibilitas tu_head/tu_veri
     };
 
     assert.equal((await assignmentPost(makeReq("tu_staff"))).status, 403);
-    assert.equal((await assignmentPost(makeReq("principal"))).status, 403);
+    assert.equal((await assignmentPost(makeReq("principal", "abc"))).status, 400);
     assert.equal((await assignmentPost(makeReq("admin", "abc"))).status, 400);
     assert.equal((await assignmentPost(makeReq("tu_head", "abc"))).status, 400);
   } finally {

@@ -30,7 +30,7 @@ export default async function MasterPage() {
   const actor = await requireMasterDataActor();
   const assignments = await listStaffAssignments();
   const isAdmin = actor.role === "admin";
-  const canEdit = isAdmin || isTuHead(actor.role);
+  const canEdit = isAdmin || isTuHead(actor.role) || actor.role === "principal";
   const serialized = assignments.map(row => ({
     ...row,
     createdAt: row.createdAt.toISOString(),

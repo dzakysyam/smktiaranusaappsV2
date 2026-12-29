@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { MasterStudentsClient } from "@/components/master-students-client";
 import { RiasecShell } from "@/components/riasec-shell";
 import { hasPermission, isBkStaff } from "@/lib/rbac";
+import { DEFAULT_PERIOD_LABEL } from "@/lib/riasec-instrument";
 import { listMasterStudents } from "@/lib/repository";
 import { getSession } from "@/lib/session";
 
@@ -22,7 +23,7 @@ export default async function BkMasterStudentsPage() {
     process.env.NEXT_PUBLIC_HUMANIS_URL?.trim() ||
     "https://humanis-insight-smktn.vercel.app";
 
-  const students = await listMasterStudents().catch(() => null);
+  const students = await listMasterStudents(DEFAULT_PERIOD_LABEL, { includeInactive: true }).catch(() => null);
 
   return (
     <RiasecShell

@@ -12,6 +12,7 @@ import type { StudentRecord } from "../src/lib/students";
 import type { Actor } from "../src/lib/workflow";
 
 const head: Actor = { subject: "head-1", role: "tu_head" };
+const principal: Actor = { subject: "kepsek-1", role: "principal" };
 const staff: Actor = { subject: "staff-1", role: "tu_staff" };
 
 function makeStudent(over: Partial<StudentRecord>): StudentRecord {
@@ -152,6 +153,16 @@ test("Tarif beda per angkatan, idempoten generate, murid KELUAR dilewati, ubah t
   await saveTariffRule(db, head, { jenis: "KEGIATAN", angkatan: 2026, tingkat: 10, tahunAjaran: "2026/2027", nominal: 600_000 });
   const kegRes = await generateChargesFromTariffs(db, head, { jenis: "KEGIATAN", angkatan: 2026, tingkat: 10, tahunAjaran: "2026/2027", mode: "commit" });
   assert.equal(kegRes.createdCount, 1);
+
+  // Kepala Sekolah juga diperbolehkan mengatur tarif (sesuai /pengaturan)
+  const principalTariff = await saveTariffRule(db, principal, {
+    jenis: "KEGIATAN",
+    angkatan: 2025,
+    tingkat: 11,
+    tahunAjaran: "2026/2027",
+    nominal: 550_000,
+  });
+  assert.equal(principalTariff.rule.nominal, 550_000);
 
   // Koreksi tagihan oleh Kepala TU wajib alasan
   const targetCharge = db.charges.find(c => c.jenis === "PANGKAL")!;

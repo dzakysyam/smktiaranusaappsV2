@@ -5,6 +5,9 @@ import { useState } from 'react';
 import {
   ACTIVITY_STATUSES,
   ACTIVITY_STATUS_LABELS,
+  canToggleAlumniStatus,
+  isAlumniActive,
+  isAlumniSubmitted,
   MAJOR_RELEVANCE_LABELS,
   MAJOR_RELEVANCE_VALUES,
   VERIFICATION_STATUS_LABELS,
@@ -41,6 +44,32 @@ export function VerificationView({
   const [editCampus, setEditCampus] = useState('');
 
   const isBk = actor.role === 'BK' || actor.role === 'TATA_USAHA' || actor.role === 'ADMIN_IT';
+  const canToggleStatus = canToggleAlumniStatus(actor.role);
+
+  async function toggleAlumniStatus(
+    alumniId: string,
+    payload: { isActive?: boolean; submissionLocked?: boolean },
+    successMessage: string,
+  ) {
+    setBusy(true);
+    setFeedback(null);
+    try {
+      const res = await fetch(`/api/v1/alumni/${encodeURIComponent(alumniId)}/status`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+      if (!res.ok) {
+        setFeedback({ tone: 'error', message: body?.error?.message ?? 'Gagal memperbarui status.' });
+        return;
+      }
+      setFeedback({ tone: 'ok', message: successMessage });
+      await reload();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function reload() {
     const res = await fetch('/api/v1/alumni');
@@ -110,6 +139,12 @@ export function VerificationView({
         </div>
 
         <div className="row">
+          <a href="/api/v1/alumni/export?format=xlsx" className="btn btn-secondary">
+            Unduh Excel (.xlsx)
+          </a>
+          <a href="/api/v1/alumni/export?format=csv" className="btn btn-secondary">
+            Unduh CSV
+          </a>
           <select
             aria-label="Filter status verifikasi"
             className="select"
@@ -149,6 +184,7 @@ export function VerificationView({
                 <th>Angkatan / Jurusan</th>
                 <th>Status Kegiatan</th>
                 <th>Status Verifikasi</th>
+                <th>Status Data</th>
                 <th>Kesesuaian Jurusan</th>
                 {isBk ? <th>Tautan HP</th> : null}
                 <th>Aksi</th>
@@ -194,6 +230,16 @@ export function VerificationView({
                     </span>
                   </td>
                   <td>
+                    <span className={`badge ${isAlumniActive(rec) ? 'badge-green' : ''}`}>
+                      {isAlumniActive(rec) ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                    {isAlumniSubmitted(rec) ? (
+                      <div className="muted" style={{ marginTop: '0.2rem', fontSize: '11px' }}>
+                        Form 1x terkunci
+                      </div>
+                    ) : null}
+                  </td>
+                  <td>
                     <span className="badge badge-lavender">
                       {MAJOR_RELEVANCE_LABELS[rec.majorRelevance]}
                     </span>
@@ -215,22 +261,61 @@ export function VerificationView({
                     </td>
                   ) : null}
                   <td>
-                    <button
-                      type="button"
-                      className={isBk ? 'btn btn-primary' : 'btn btn-secondary'}
-                      style={{ padding: '0.35rem 0.65rem', fontSize: '12px' }}
-                      onClick={() => {
-                        setSelected(rec);
-                        setEditActivity(rec.activityStatus);
-                        setEditRelevance(rec.majorRelevance);
-                        setEditReason(rec.relevanceReason ?? '');
-                        setEditCompany(rec.company ?? '');
-                        setEditPosition(rec.position ?? '');
-                        setEditCampus(rec.campus ?? '');
-                      }}
-                    >
-                      {isBk ? 'Verifikasi' : 'Lihat Detail'}
-                    </button>
+                    <div className="row" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className={isBk ? 'btn btn-primary' : 'btn btn-secondary'}
+                        style={{ padding: '0.35rem 0.65rem', fontSize: '12px' }}
+                        onClick={() => {
+                          setSelected(rec);
+                          setEditActivity(rec.activityStatus);
+                          setEditRelevance(rec.majorRelevance);
+                          setEditReason(rec.relevanceReason ?? '');
+                          setEditCompany(rec.company ?? '');
+                          setEditPosition(rec.position ?? '');
+                          setEditCampus(rec.campus ?? '');
+                        }}
+                      >
+                        {isBk ? 'Verifikasi' : 'Lihat Detail'}
+                      </button>
+                      {canToggleStatus ? (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: '0.35rem 0.65rem', fontSize: '12px' }}
+                          disabled={busy}
+                          onClick={() => {
+                            const nextActive = !isAlumniActive(rec);
+                            void toggleAlumniStatus(
+                              rec.alumniId,
+                              { isActive: nextActive },
+                              nextActive
+                                ? `Data ${rec.fullName} diaktifkan kembali.`
+                                : `Data ${rec.fullName} dinonaktifkan.`,
+                            );
+                          }}
+                        >
+                          {isAlumniActive(rec) ? 'Nonaktifkan' : 'Aktifkan'}
+                        </button>
+                      ) : null}
+                      {canToggleStatus && isAlumniSubmitted(rec) ? (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: '0.35rem 0.65rem', fontSize: '12px' }}
+                          disabled={busy}
+                          onClick={() =>
+                            void toggleAlumniStatus(
+                              rec.alumniId,
+                              { submissionLocked: false },
+                              `Kunci pengisian formulir untuk ${rec.fullName} dibuka untuk revisi 1 kali.`,
+                            )
+                          }
+                        >
+                          Buka Kunci Form
+                        </button>
+                      ) : null}
+                    </div>
                   </td>
                 </tr>
               ))}

@@ -176,6 +176,27 @@ export function TracerDashboardView({
             ))}
           </select>
 
+          <a
+            href={`/api/v1/summary/export-pptx?year=${encodeURIComponent(yearFilter)}&major=${encodeURIComponent(majorFilter)}`}
+            className="btn btn-secondary"
+          >
+            Unduh PowerPoint (.pptx)
+          </a>
+
+          <a
+            href={`/api/v1/alumni/export?format=xlsx&year=${encodeURIComponent(yearFilter)}&major=${encodeURIComponent(majorFilter)}`}
+            className="btn btn-secondary"
+          >
+            Unduh Excel (.xlsx)
+          </a>
+
+          <a
+            href={`/api/v1/alumni/export?format=csv&year=${encodeURIComponent(yearFilter)}&major=${encodeURIComponent(majorFilter)}`}
+            className="btn btn-secondary"
+          >
+            Unduh CSV
+          </a>
+
           {actor.role === 'BK' || actor.role === 'TATA_USAHA' || actor.role === 'ADMIN_IT' ? (
             <button
               type="button"

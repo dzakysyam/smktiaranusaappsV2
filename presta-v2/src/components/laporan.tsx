@@ -137,21 +137,29 @@ export function Laporan({ awal, kelas, bisaUnduh, hariIni }: { awal: Data; kelas
           <span className="chip">{r.dari === r.sampai ? r.dari : `${r.dari} s.d. ${r.sampai}`} · {data.hariEfektif.length} hari efektif</span>
           {memuat ? <span className="hint">Memuat...</span> : null}
           <span style={{ marginLeft: "auto", display: "flex", gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
-              <IkonCetak size={18} /> Cetak / PDF
-            </button>
+            {bisaUnduh ? (
+              <a className="btn btn-primary" href={`/api/v1/laporan?${query}&format=xlsx&jenis=rekap`}>
+                <IkonUnduh size={18} /> Unduh Rekap Excel (.xlsx)
+              </a>
+            ) : null}
+            <a className="btn btn-secondary" href={`/api/v1/dasbor/export-pptx?${query}`}>
+              <IkonUnduh size={18} /> Unduh PowerPoint (.pptx)
+            </a>
             {bisaUnduh ? (
               <>
                 <a className="btn btn-secondary" href={`/api/v1/laporan?${query}&format=csv&jenis=rekap`}>
-                  <IkonUnduh size={18} /> Unduh rekap (CSV)
+                  <IkonUnduh size={18} /> Unduh Rekap CSV
                 </a>
                 {status ? (
                   <a className="btn btn-secondary" href={`/api/v1/laporan?${query}&format=csv&jenis=rincian`}>
-                    <IkonUnduh size={18} /> Unduh rincian
+                    <IkonUnduh size={18} /> Unduh Rincian CSV
                   </a>
                 ) : null}
               </>
             ) : null}
+            <button type="button" className="btn btn-secondary" onClick={() => window.print()}>
+              <IkonCetak size={18} /> Cetak / PDF
+            </button>
           </span>
         </div>
         <p className="hint" style={{ marginTop: 10, marginBottom: 0 }}>

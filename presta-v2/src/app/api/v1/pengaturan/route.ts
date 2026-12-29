@@ -7,7 +7,7 @@ import { aturWaliKelas, GalatLayanan, simpanJadwal, simpanKelas, simpanLibur, si
 export const dynamic = "force-dynamic";
 
 export const GET = rute(async ({ aktor, store }) => {
-  if (!punyaIzin(aktor, "pengaturan")) return jsonGalat(403, "AKSES_DITOLAK", "Hanya Admin Presta yang bisa membuka pengaturan.");
+  if (!punyaIzin(aktor, "pengaturan")) return jsonGalat(403, "AKSES_DITOLAK", "Hanya Admin Presta atau Kepala Sekolah yang bisa membuka pengaturan.");
   const hariIni = waktuSekolah(new Date()).tanggal;
   const [jadwal, libur, petugas, kelas, tahunAjaran, siswa] = await Promise.all([
     store.daftarJadwal(),
@@ -63,7 +63,7 @@ export const POST = rute(async ({ aktor, store, request }) => {
       await simpanLibur(store, aktor, body);
       return jsonOk({ ok: true });
     case "hapus-libur":
-      if (!punyaIzin(aktor, "pengaturan")) throw new GalatLayanan(403, "AKSES_DITOLAK", "Hanya Admin Presta.");
+      if (!punyaIzin(aktor, "pengaturan")) throw new GalatLayanan(403, "AKSES_DITOLAK", "Hanya Admin Presta atau Kepala Sekolah.");
       await store.hapusLibur(body.tanggal);
       return jsonOk({ ok: true });
     case "petugas":
@@ -74,7 +74,7 @@ export const POST = rute(async ({ aktor, store, request }) => {
     case "kelas":
       return jsonOk(await simpanKelas(store, aktor, body));
     case "tahun-ajaran": {
-      if (!punyaIzin(aktor, "pengaturan")) throw new GalatLayanan(403, "AKSES_DITOLAK", "Hanya Admin Presta.");
+      if (!punyaIzin(aktor, "pengaturan")) throw new GalatLayanan(403, "AKSES_DITOLAK", "Hanya Admin Presta atau Kepala Sekolah.");
       if (!/^\d{4}-\d{2}-\d{2}$/.test(body.mulai) || !/^\d{4}-\d{2}-\d{2}$/.test(body.selesai) || body.mulai >= body.selesai) {
         throw new GalatLayanan(400, "TANGGAL_TIDAK_VALID", "Tanggal mulai harus sebelum tanggal selesai.");
       }

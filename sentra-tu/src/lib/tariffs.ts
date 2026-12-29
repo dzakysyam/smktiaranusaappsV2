@@ -200,8 +200,8 @@ function assertReadable(actor: Actor) {
 }
 
 function assertTuHead(actor: Actor) {
-  if (!isTuHeadRole(actor.role)) {
-    throw new DomainError(403, "Pengaturan tarif dan penerbitan tagihan khusus Kepala TU");
+  if (!isTuHeadRole(actor.role) && actor.role !== "principal") {
+    throw new DomainError(403, "Pengaturan tarif dan penerbitan tagihan khusus Kepala TU atau Kepala Sekolah");
   }
 }
 

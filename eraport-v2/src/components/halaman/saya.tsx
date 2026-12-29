@@ -6,7 +6,7 @@
  */
 import * as React from "react";
 import Link from "next/link";
-import { BarChart3, CalendarClock, Download, FileText } from "lucide-react";
+import { BarChart3, CalendarClock, Download, FileText, Presentation } from "lucide-react";
 import { LABEL_KETUNTASAN, type StatusKetuntasan } from "@/domain/nilai";
 import type { nilaiSaya } from "@/lib/layanan";
 import { cn, formatNilai, inisial } from "@/lib/utils";
@@ -203,13 +203,22 @@ export function HalamanSaya() {
     <>
       <div className="no-print mb-3 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-[22px] font-semibold tracking-tight sm:text-2xl">Dasbor &amp; Rapor Saya</h1>
-        <Link
-          href="/jadwal"
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
-        >
-          <CalendarClock className="size-4" aria-hidden="true" />
-          <span>Halaman Jadwal</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={dipilih ? `/api/v1/saya/export-pptx?periodeId=${encodeURIComponent(dipilih.periode.id)}` : "/api/v1/saya/export-pptx"}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-zinc-800"
+          >
+            <Presentation className="size-4" aria-hidden="true" />
+            <span>Unduh PowerPoint (.pptx)</span>
+          </a>
+          <Link
+            href="/jadwal"
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+          >
+            <CalendarClock className="size-4" aria-hidden="true" />
+            <span>Halaman Jadwal</span>
+          </Link>
+        </div>
       </div>
       <div className="no-print">
         <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />

@@ -836,7 +836,7 @@ export async function detailKelas(store: PrestaStore, aktor: Aktor, kelasId: str
       finalisasi: punyaIzin(aktor, "finalisasi"),
       koreksi: punyaIzin(aktor, "koreksi"),
       manual: punyaIzin(aktor, "catat.manual"),
-      cetakKartu: punyaIzin(aktor, "kartu.cetak") && dalamCakupan(aktor.admin ? null : aktor.waliKelasIds, kelas.id),
+      cetakKartu: punyaIzin(aktor, "kartu.cetak") && dalamCakupan(aktor.admin || aktor.kepalaSekolah ? null : aktor.waliKelasIds, kelas.id),
     },
   };
 }

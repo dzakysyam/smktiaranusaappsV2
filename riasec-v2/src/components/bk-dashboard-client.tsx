@@ -6,12 +6,14 @@ import {
   ArrowUpRight,
   ClipboardCheck,
   Download,
+  FileSpreadsheet,
+  Presentation,
   Search,
   Sparkles,
   Users,
 } from "lucide-react";
 import ActivityRibbon from "@/components/bits/activity-ribbon";
-import { escapeCsvCell, RIASEC_META, type RiasecCode } from "@/lib/riasec-instrument";
+import { RIASEC_META, type RiasecCode } from "@/lib/riasec-instrument";
 import type { BkDashboardData } from "@/lib/repository";
 
 const CODES: readonly RiasecCode[] = ["R", "I", "A", "S", "E", "C"];
@@ -89,7 +91,6 @@ export function BkDashboardClient({
   const [hoveredBar, setHoveredBar] = useState<number | null>(null);
   const [loadingFilter, setLoadingFilter] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [csvNote, setCsvNote] = useState<string | null>(null);
 
   const animTotal = useCountUp(data.totalSiswa);
   const animSudah = useCountUp(data.sudahAsesmen);
@@ -141,58 +142,20 @@ export function BkDashboardClient({
     return best ? { code: best, count: bestCount, meta: RIASEC_META[best] } : null;
   }, [data.typeCounts]);
 
-  function handleExportCsv() {
-    const headers = [
-      "Periode",
-      "NIS",
-      "Nama Siswa",
-      "Kelas",
-      "JK",
-      "Kode Holland",
-      "Tipe Dominan",
-      "R",
-      "I",
-      "A",
-      "S",
-      "E",
-      "C",
-      "Bakat Utama",
-      "Tanggal",
-    ];
-    const rows = filteredAssessments.map((r) => [
-      r.periodLabel,
-      r.nis,
-      r.nama,
-      r.kelas,
-      r.jenisKelamin,
-      r.hollandCode,
-      RIASEC_META[r.dominant].name,
-      r.riasecScores.R,
-      r.riasecScores.I,
-      r.riasecScores.A,
-      r.riasecScores.S,
-      r.riasecScores.E,
-      r.riasecScores.C,
-      r.topTalents.join(" | "),
-      new Date(r.createdAt).toLocaleString("id-ID"),
-    ]);
-    const csv = [headers, ...rows]
-      .map((line) => line.map((cell) => escapeCsvCell(cell)).join(","))
-      .join("\n");
-    const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `riasec-${selectedPeriod.replace("/", "-")}${selectedClass ? `-${selectedClass.replace(/\s+/g, "_")}` : ""}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setCsvNote(
-      filteredAssessments.length > 0
-        ? `Berhasil mengunduh ${filteredAssessments.length} data asesmen CSV.`
-        : "Berkas CSV template (0 data pada filter aktif) berhasil diunduh.",
-    );
-    window.setTimeout(() => setCsvNote(null), 4000);
-  }
+  const exportQuery = useMemo(() => {
+    const qs = new URLSearchParams();
+    qs.set("period", selectedPeriod);
+    if (selectedClass) qs.set("kelas", selectedClass);
+    if (filterType !== "ALL") qs.set("type", filterType);
+    return qs.toString();
+  }, [selectedPeriod, selectedClass, filterType]);
+
+  const pptxQuery = useMemo(() => {
+    const qs = new URLSearchParams();
+    qs.set("period", selectedPeriod);
+    if (selectedClass) qs.set("kelas", selectedClass);
+    return qs.toString();
+  }, [selectedPeriod, selectedClass]);
 
   const belumPct =
     data.totalSiswa > 0 ? Math.round((data.belumAsesmen / data.totalSiswa) * 1000) / 10 : 0;
@@ -288,26 +251,32 @@ export function BkDashboardClient({
             </Link>
           ) : null}
           {canExportCsv ? (
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="fy-primary"
-            >
-              <Download size={16} aria-hidden="true" />
-              <span>Unduh CSV ({filteredAssessments.length})</span>
-            </button>
+            <>
+              <a
+                href={`/api/v1/assessments/export?format=xlsx&${exportQuery}`}
+                className="fy-primary no-underline"
+              >
+                <FileSpreadsheet size={16} aria-hidden="true" />
+                <span>Unduh Excel (.xlsx)</span>
+              </a>
+              <a
+                href={`/api/v1/assessments/export?format=csv&${exportQuery}`}
+                className="fy-ghost no-underline"
+              >
+                <Download size={16} aria-hidden="true" />
+                <span>Unduh CSV</span>
+              </a>
+            </>
           ) : null}
+          <a
+            href={`/api/v1/assessments/export-pptx?${pptxQuery}`}
+            className="fy-ghost no-underline"
+          >
+            <Presentation size={16} aria-hidden="true" />
+            <span>Unduh PowerPoint (.pptx)</span>
+          </a>
         </div>
       </section>
-
-      {csvNote ? (
-        <div
-          role="status"
-          className="rounded-2xl border border-[#b7e4c7] bg-[#eef7f1] px-4 py-3 text-xs font-semibold text-[#145534]"
-        >
-          {csvNote}
-        </div>
-      ) : null}
 
       {errorMsg ? (
         <div

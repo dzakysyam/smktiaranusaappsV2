@@ -128,7 +128,7 @@ test("RBAC route: admin ditolak dari ruang kerja TU, sesi tanpa role dikenal dit
     assert.equal(masterDataActor(req("tu_head"), "write").role, "tu_head");
     assert.equal(masterDataActor(req("tu_verifier"), "write").role, "tu_verifier");
     assert.throws(() => masterDataActor(req("tu_staff"), "write"), (e: { status?: number }) => e.status === 403);
-    assert.throws(() => masterDataActor(req("principal"), "write"), (e: { status?: number }) => e.status === 403);
+    assert.equal(masterDataActor(req("principal"), "write").role, "principal");
     assert.equal(masterDataActor(req("principal"), "read").role, "principal");
   } finally {
     if (prevKey === undefined) delete process.env.SESSION_KEY;

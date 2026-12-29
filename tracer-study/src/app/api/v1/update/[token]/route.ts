@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { ACTIVITY_STATUSES, MAJOR_RELEVANCE_VALUES } from '@/lib/tracer-domain';
+import {
+  ACTIVITY_STATUSES,
+  isAlumniActive,
+  isAlumniSubmitted,
+  MAJOR_RELEVANCE_VALUES,
+} from '@/lib/tracer-domain';
 import { getReadyTracerStore, persistTracerRecords } from '@/lib/tracer-store';
 
 export const dynamic = 'force-dynamic';
@@ -64,6 +69,9 @@ export async function GET(
       profileUrl: record.profileUrl,
       consentGiven: record.consentGiven,
       updatedAt: record.updatedAt,
+      submittedAt: record.submittedAt ?? null,
+      alreadySubmitted: isAlumniSubmitted(record),
+      isActive: isAlumniActive(record),
     },
   });
 }
@@ -94,7 +102,7 @@ export async function POST(
   }
 
   const store = await getReadyTracerStore();
-  const updated = store.submitAlumniUpdate(token, {
+  const result = store.submitAlumniUpdateChecked(token, {
     graduationYear: parsed.data.graduationYear,
     activityStatus: parsed.data.activityStatus,
     company: parsed.data.company || null,
@@ -106,20 +114,24 @@ export async function POST(
     consentGiven: parsed.data.consentGiven,
   });
 
-  if (!updated) {
+  if (!result.ok) {
+    const status =
+      result.code === 'ALREADY_SUBMITTED' ? 409 : result.code === 'ACCOUNT_INACTIVE' ? 403 : 404;
     return NextResponse.json(
-      { error: { code: 'NOT_FOUND', message: 'Tautan pembaruan tidak valid atau kedaluwarsa.' } },
-      { status: 404 },
+      { error: { code: result.code, message: result.message } },
+      { status },
     );
   }
-  await persistTracerRecords([updated]);
+  await persistTracerRecords([result.record]);
 
   return NextResponse.json({
     data: {
-      alumniId: updated.alumniId,
-      activityStatus: updated.activityStatus,
-      verificationStatus: updated.verificationStatus,
-      updatedAt: updated.updatedAt,
+      alumniId: result.record.alumniId,
+      activityStatus: result.record.activityStatus,
+      verificationStatus: result.record.verificationStatus,
+      updatedAt: result.record.updatedAt,
+      submittedAt: result.record.submittedAt ?? null,
+      alreadySubmitted: true,
     },
   });
 }

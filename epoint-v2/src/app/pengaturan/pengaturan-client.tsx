@@ -55,7 +55,7 @@ export function EpointSettingsStack({
           <h3 className="sn-detail-title">Matriks Akses E-Point</h3>
           <p className="sn-detail-sub">Kewenangan ditetapkan secara otomatis dari role SSO Humanis Insight.</p>
           <ul style={{ margin: 0, paddingLeft: 18, display: 'grid', gap: 8, fontSize: 13.5 }}>
-            <li><strong>Kepala Sekolah:</strong> Memantau statistik seluruh jurusan, riwayat siswa, dan mengunduh laporan rekap.</li>
+            <li><strong>Kepala Sekolah:</strong> Akses penuh lintas modul termasuk pengelolaan status siswa (aktif/nonaktif), pencatatan poin, pemantauan statistik jurusan, dan unduh laporan rekap.</li>
             <li><strong>BK / Kesiswaan / Admin:</strong> Mencatat pelanggaran multi-kategori, penghargaan prestasi, dan pembaruan skor.</li>
             <li><strong>Wali Kelas / Guru:</strong> Memantau perkembangan poin siswa binaan secara real-time.</li>
           </ul>

@@ -32,6 +32,7 @@ export function MuridPanel({
   initialStudents: SerializedStudent[];
 }) {
   const canEdit = actor.role === "tu_staff" || isTuHead(actor.role);
+  const canManageStatus = canEdit || actor.role === "principal";
   const isHead = isTuHead(actor.role);
   const [students, setStudents] = useState<SerializedStudent[]>(initialStudents);
   const [error, setError] = useState("");
@@ -150,6 +151,28 @@ export function MuridPanel({
       setBusy(false);
     }
   }
+
+  const handleReactivate = useCallback(async (s: SerializedStudent) => {
+    setError("");
+    setNotice("");
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/students/${s.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ status: "AKTIF", statusReason: null }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json?.error || "Status murid gagal diaktifkan kembali");
+        return;
+      }
+      setNotice(`Status ${s.nama} diaktifkan kembali`);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   const handleDelete = useCallback(async (s: SerializedStudent) => {
     setError("");
@@ -276,7 +299,7 @@ export function MuridPanel({
           return <span className={`badge ${meta.cls}`}>{meta.label}</span>;
         },
       },
-      ...(canEdit
+      ...(canManageStatus
         ? [
             {
               key: "actions",
@@ -285,33 +308,45 @@ export function MuridPanel({
               sticky: "right" as const,
               render: (s: SerializedStudent) => (
                 <div className="action-group">
-                  <button
-                    type="button"
-                    className="button-secondary dt-touch-btn"
-                    onClick={() => {
-                      setEditingId(s.id);
-                      setNis(s.nis);
-                      setNisn(s.nisn ?? "");
-                      setNama(s.nama);
-                      setJenisKelamin(s.jenisKelamin);
-                      setAngkatan(String(s.angkatan));
-                      setJurusan(s.jurusan);
-                      setTingkat(String(s.tingkat));
-                      setRombel(s.rombel);
-                      setKontakWali(s.kontakWali ?? "");
-                    }}
-                  >
-                    Ubah
-                  </button>
+                  {canEdit ? (
+                    <button
+                      type="button"
+                      className="button-secondary dt-touch-btn"
+                      onClick={() => {
+                        setEditingId(s.id);
+                        setNis(s.nis);
+                        setNisn(s.nisn ?? "");
+                        setNama(s.nama);
+                        setJenisKelamin(s.jenisKelamin);
+                        setAngkatan(String(s.angkatan));
+                        setJurusan(s.jurusan);
+                        setTingkat(String(s.tingkat));
+                        setRombel(s.rombel);
+                        setKontakWali(s.kontakWali ?? "");
+                      }}
+                    >
+                      Ubah
+                    </button>
+                  ) : null}
                   {s.status === "AKTIF" ? (
                     <button
                       type="button"
                       className="button-secondary dt-touch-btn"
+                      disabled={busy}
                       onClick={() => setStatusTarget(s)}
                     >
                       Keluar/Pindah
                     </button>
-                  ) : null}
+                  ) : (
+                    <button
+                      type="button"
+                      className="button button-sm dt-touch-btn"
+                      disabled={busy}
+                      onClick={() => void handleReactivate(s)}
+                    >
+                      Aktifkan Kembali
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="button-danger dt-touch-btn"
@@ -326,7 +361,7 @@ export function MuridPanel({
           ]
         : []),
     ],
-    [canEdit, busy],
+    [canEdit, canManageStatus, busy, handleReactivate],
   );
 
   const filters: DataTableFilter<SerializedStudent>[] = useMemo(
@@ -478,9 +513,87 @@ export function MuridPanel({
 
       {canEdit ? (
         <>
+          <section id="impor-murid" className="card">
+            <div className="card-head">
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+                  <h2>Impor Massal Excel (.xlsx) / CSV</h2>
+                  <span className="badge badge-info">Direkomendasikan</span>
+                </div>
+                <p className="sub-meta-line">
+                  Cara tercepat memasukkan banyak murid sekaligus dengan pratinjau validasi otomatis sebelum disimpan
+                </p>
+              </div>
+              <div className="action-group">
+                <a
+                  href="/api/students/template"
+                  download="Template-Impor-Murid-SENTRA.xlsx"
+                  className="button dt-touch-btn"
+                >
+                  <DownloadSimple size={15} weight="regular" aria-hidden="true" />
+                  <span>Unduh Template Excel (.xlsx)</span>
+                </a>
+                <a
+                  href="/api/students/template?format=csv"
+                  download="Template-Impor-Murid-SENTRA.csv"
+                  className="button-secondary dt-touch-btn"
+                >
+                  <DownloadSimple size={15} weight="regular" aria-hidden="true" />
+                  <span>Unduh Template CSV</span>
+                </a>
+              </div>
+            </div>
+            <div className="form-grid">
+              <label>
+                Pilih berkas Excel (.xlsx) atau CSV
+                <input
+                  type="file"
+                  accept=".xlsx,.csv"
+                  onChange={e => setImportFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              <label style={{ gridColumn: "1 / -1" }}>
+                Atau tempel isi CSV (header: nis,nama,jenisKelamin,angkatan,jurusan,tingkat,rombel)
+                <textarea
+                  rows={3}
+                  value={csvText}
+                  onChange={e => setCsvText(e.target.value)}
+                  placeholder="nis,nama,jenisKelamin,angkatan,jurusan,tingkat,rombel"
+                />
+              </label>
+              <div className="form-actions">
+                <button type="button" className="button-secondary" disabled={busy} onClick={() => void runImport("preview")}>
+                  Pratinjau impor
+                </button>
+                {importPreview && importPreview.validRows.length > 0 ? (
+                  <button type="button" disabled={busy} onClick={() => void runImport("commit")}>
+                    Simpan {importPreview.validRows.length} baris valid
+                  </button>
+                ) : null}
+              </div>
+            </div>
+
+            {importPreview ? (
+              <div style={{ marginTop: "1rem" }}>
+                <p className="muted">
+                  Baris valid: {importPreview.validRows.length} · Baris gagal: {importPreview.errors.length}
+                </p>
+                {importPreview.errors.length > 0 ? (
+                  <ul className="audit-list">
+                    {importPreview.errors.map((err, i) => (
+                      <li key={`${err.rowNumber}-${i}`}>
+                        Baris {err.rowNumber} ({err.nis}): {err.reason}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+
           <section id="form-murid" className="card">
             <div className="card-head">
-              <h2>{editingId ? "Ubah data murid" : "Tambah murid baru"}</h2>
+              <h2>{editingId ? "Ubah data murid" : "Tambah murid satuan"}</h2>
               {editingId ? (
                 <button type="button" className="button-secondary button-sm" onClick={resetForm}>
                   Batal ubah
@@ -575,66 +688,6 @@ export function MuridPanel({
                 </button>
               </div>
             </form>
-          </section>
-
-          <section className="card">
-            <div className="card-head">
-              <h2>Impor massal murid</h2>
-              <a
-                href="/api/students/template"
-                download="Contoh-Impor-Murid-SENTRA.xlsx"
-                className="button-secondary dt-touch-btn"
-              >
-                <DownloadSimple size={15} weight="regular" aria-hidden="true" />
-                <span>Unduh contoh Excel</span>
-              </a>
-            </div>
-            <div className="form-grid">
-              <label>
-                Pilih berkas XLSX atau CSV
-                <input
-                  type="file"
-                  accept=".xlsx,.csv"
-                  onChange={e => setImportFile(e.target.files?.[0] ?? null)}
-                />
-              </label>
-              <label style={{ gridColumn: "1 / -1" }}>
-                Atau tempel isi CSV (header: nis,nama,jenisKelamin,angkatan,jurusan,tingkat,rombel)
-                <textarea
-                  rows={3}
-                  value={csvText}
-                  onChange={e => setCsvText(e.target.value)}
-                  placeholder="nis,nama,jenisKelamin,angkatan,jurusan,tingkat,rombel"
-                />
-              </label>
-              <div className="form-actions">
-                <button type="button" className="button-secondary" disabled={busy} onClick={() => void runImport("preview")}>
-                  Pratinjau impor
-                </button>
-                {importPreview && importPreview.validRows.length > 0 ? (
-                  <button type="button" disabled={busy} onClick={() => void runImport("commit")}>
-                    Simpan {importPreview.validRows.length} baris valid
-                  </button>
-                ) : null}
-              </div>
-            </div>
-
-            {importPreview ? (
-              <div style={{ marginTop: "1rem" }}>
-                <p className="muted">
-                  Baris valid: {importPreview.validRows.length} · Baris gagal: {importPreview.errors.length}
-                </p>
-                {importPreview.errors.length > 0 ? (
-                  <ul className="audit-list">
-                    {importPreview.errors.map((err, i) => (
-                      <li key={`${err.rowNumber}-${i}`}>
-                        Baris {err.rowNumber} ({err.nis}): {err.reason}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-              </div>
-            ) : null}
           </section>
         </>
       ) : null}

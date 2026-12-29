@@ -8,6 +8,7 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
+  Presentation,
   Users,
 } from "lucide-react";
 import { LABEL_STATUS_FEEDBACK } from "@/domain/feedback";
@@ -669,12 +670,25 @@ export function HalamanDasbor() {
   const notifCount = "notifikasiBelumDibaca" in data ? data.notifikasiBelumDibaca : 0;
   const cakupan = "cakupanLabel" in data ? data.cakupanLabel : "-";
   const bisaFilter = "capaian" in data && (data.opsiPeriode.length > 0 || data.opsiKelas.length > 0);
+  const pptxParams = new URLSearchParams();
+  if (periodeId || data.periode.id) pptxParams.set("periodeId", periodeId || data.periode.id);
+  if (kelasId) pptxParams.set("kelasId", kelasId);
+  const pptxUrl = `/api/v1/ringkasan/export-pptx?${pptxParams.toString()}`;
 
   return (
     <>
       <KepalaHalaman
         judul="Dasbor akademik"
         deskripsi={`${data.periode.label} · Cakupan: ${cakupan} · diperbarui ${formatJam(data.diperbarui)}`}
+        aksi={
+          <a
+            href={pptxUrl}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-zinc-800"
+          >
+            <Presentation className="size-4" aria-hidden="true" />
+            <span>Unduh PowerPoint (.pptx)</span>
+          </a>
+        }
       >
         {data.isDataUji ? (
           <Badge nada="peringatan">Data Uji</Badge>

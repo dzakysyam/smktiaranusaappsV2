@@ -440,7 +440,7 @@ export function SiswaManager({
               {canImport ? (
                 <button
                   type="button"
-                  className="btn-secondary"
+                  className="btn-primary"
                   onClick={() => {
                     setPreview(null);
                     setCommitResult(null);
@@ -448,12 +448,12 @@ export function SiswaManager({
                     setImportOpen(true);
                   }}
                 >
-                  Impor CSV / XLSX
+                  Impor Excel (.xlsx) / CSV (Direkomendasikan)
                 </button>
               ) : null}
               {canManage ? (
-                <button type="button" className="btn-primary" onClick={openCreate}>
-                  + Tambah Siswa
+                <button type="button" className="btn-secondary" onClick={openCreate}>
+                  + Tambah Siswa Satuan
                 </button>
               ) : null}
             </div>
@@ -731,8 +731,8 @@ export function SiswaManager({
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 14 }}>
-              <a href="/api/v1/students/import/template?format=xlsx" className="btn-secondary">
-                Unduh Template XLSX
+              <a href="/api/v1/students/import/template?format=xlsx" className="btn-primary">
+                Unduh Template Excel (.xlsx) — Direkomendasikan
               </a>
               <a href="/api/v1/students/import/template?format=csv" className="btn-secondary">
                 Unduh Template CSV

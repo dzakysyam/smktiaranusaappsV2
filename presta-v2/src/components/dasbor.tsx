@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Ringkasan, BarisKelas } from "@/lib/layanan";
 import type { TitikTren } from "@/domain/rekap";
-import { IkonPindai } from "./ikon";
+import { IkonPindai, IkonUnduh } from "./ikon";
 import { Angka, api, formatPersen } from "./ui";
 import ActivityRibbon from "./bits/activity-ribbon";
 
@@ -124,6 +124,9 @@ export function Dasbor({ awal, nama, bisaPindai }: { awal: Ringkasan; nama: stri
                   <IkonPindai size={18} /> Buka pemindai
                 </Link>
               ) : null}
+              <a className="btn btn-secondary" href={`/api/v1/dasbor/export-pptx?tanggal=${encodeURIComponent(tanggal)}`}>
+                <IkonUnduh size={18} /> Unduh PowerPoint (.pptx)
+              </a>
             </div>
           </div>
           <div className="ring" style={{ ["--p" as string]: data.tingkat ?? 0 }} role="img" aria-label={`Tingkat kehadiran ${formatPersen(data.tingkat)}`}>

@@ -24,6 +24,10 @@ export function canManageTracer(role: TracerRole): boolean {
   return role === 'BK' || role === 'TATA_USAHA' || role === 'ADMIN_IT';
 }
 
+export function canToggleAlumniStatus(role: TracerRole): boolean {
+  return role === 'KEPALA_SEKOLAH' || canManageTracer(role);
+}
+
 export type TracerActor = {
   readonly id: string;
   readonly displayName: string;
@@ -84,7 +88,7 @@ export const MAJOR_RELEVANCE_LABELS: Readonly<Record<MajorRelevance, string>> = 
 export type AlumniChangeEvent = {
   readonly at: string;
   readonly actor: string;
-  readonly source: 'IMPOR_SEKOLAH' | 'FORM_ALUMNI' | 'KANDIDAT_PETUGAS' | 'VERIFIKASI_PETUGAS';
+  readonly source: 'IMPOR_SEKOLAH' | 'FORM_ALUMNI' | 'KANDIDAT_PETUGAS' | 'VERIFIKASI_PETUGAS' | 'STATUS_AKTIF';
   readonly summary: string;
 };
 
@@ -109,9 +113,24 @@ export type AlumniRecord = {
   readonly updatedAt: string;
   readonly verifiedBy: string | null;
   readonly verifiedAt: string | null;
+  readonly isActive?: boolean;
+  readonly submittedAt?: string | null;
+  readonly submissionLocked?: boolean;
   readonly history: readonly AlumniChangeEvent[];
   readonly isDemo: boolean;
 };
+
+export function isAlumniActive(record: Pick<AlumniRecord, 'isActive'>): boolean {
+  return record.isActive !== false;
+}
+
+export function isAlumniSubmitted(
+  record: Pick<AlumniRecord, 'submissionLocked' | 'submittedAt' | 'dataSource' | 'verificationStatus'>,
+): boolean {
+  if (record.submissionLocked === false) return false;
+  if (record.submissionLocked === true || Boolean(record.submittedAt)) return true;
+  return record.dataSource === 'FORM_ALUMNI' || record.verificationStatus === 'TERVERIFIKASI';
+}
 
 export type PublicAlumniSummaryItem = {
   readonly alumniId: string;

@@ -14,20 +14,20 @@ type HasilImpor = {
 
 const LABEL_MAP: Record<JenisImporUi, { judul: string; sub: string; template?: "siswa" | "petugas" | "kelas"; placeholder: string }> = {
   siswa: {
-    judul: "Import Data Siswa (CSV / Excel)",
-    sub: "Unduh template CSV, isi di Excel (kolom NIS;Nama Lengkap;L/P;Kelas;Status), lalu unggah berkasnya di sini. Kelas yang belum ada otomatis dibuatkan.",
+    judul: "Import Data Siswa (Excel / CSV)",
+    sub: "Unduh Template Excel (.xlsx) yang direkomendasikan (kolom NIS, Nama Lengkap, Jenis Kelamin, Kelas, Status), lalu unggah berkasnya di sini. Kelas yang belum ada otomatis dibuatkan.",
     template: "siswa",
     placeholder: "NIS;Nama Lengkap;Jenis Kelamin (L/P);Kelas;Status (AKTIF/LULUS/KELUAR)",
   },
   petugas: {
-    judul: "Import Data Guru & Petugas (CSV)",
-    sub: "Gunakan username Humanis Insight untuk setiap petugas (admin, piket, atau sekretaris kelas).",
+    judul: "Import Data Guru & Petugas (Excel / CSV)",
+    sub: "Gunakan username Humanis Insight untuk setiap petugas (admin, piket, atau sekretaris kelas). Mendukung file Excel (.xlsx) maupun CSV.",
     template: "petugas",
     placeholder: "Username Humanis;Nama Lengkap;Peran (ADMIN/PIKET/SEKRETARIS/GURU);Sekretaris Kelas;Aktif (YA/TIDAK)",
   },
   kelas: {
-    judul: "Import Data Kelas & Wali Kelas (CSV)",
-    sub: "Unggah daftar kelas dan username Humanis wali kelas untuk memetakan rombel secara massal.",
+    judul: "Import Data Kelas & Wali Kelas (Excel / CSV)",
+    sub: "Unggah daftar kelas dan username Humanis wali kelas dalam format Excel (.xlsx) atau CSV untuk memetakan rombel secara massal.",
     template: "kelas",
     placeholder: "Nama Kelas;Username Wali Kelas;Aktif (YA/TIDAK)",
   },
@@ -78,8 +78,8 @@ export function ImporDialog({
     try {
       const payload = isSql
         ? { jenis: "sql-lama", sqlText: teks, terapkan }
-        : xlsxBase64 && jenis === "siswa"
-          ? { jenis: "siswa", xlsxBase64, terapkan }
+        : xlsxBase64
+          ? { jenis, xlsxBase64, terapkan }
           : { jenis, csvText: teks, terapkan };
       const res = await api<HasilImpor>("/api/v1/impor", { method: "POST", json: payload });
       setHasil(res);
@@ -108,23 +108,20 @@ export function ImporDialog({
 
         {info.template ? (
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            {info.template === "siswa" ? (
-              <a className="btn btn-secondary btn-sm" href="/api/v1/impor?template=siswa-xlsx">
-                Download Template Excel (.xlsx)
-              </a>
-            ) : null}
-            <a className="btn btn-secondary btn-sm" href={`/api/v1/impor?template=${info.template}`}>
-              Download Template CSV
+            <a className="btn btn-primary btn-sm" href={`/api/v1/impor?template=${info.template}-xlsx`}>
+              Template Excel (.xlsx) — Direkomendasikan
             </a>
-            <span className="hint">{info.template === "siswa" ? "Format Excel: NIS, Nama Siswa, Kelas (seperti PRESTA lama)." : "Simpan dari Excel sebagai CSV UTF-8."}</span>
+            <a className="btn btn-secondary btn-sm" href={`/api/v1/impor?template=${info.template}`}>
+              Template CSV
+            </a>
           </div>
         ) : null}
 
         <label className="field">
-          <span>{isSql ? "Pilih berkas .sql PRESTA lama" : jenis === "siswa" ? "Pilih berkas .xlsx atau .csv" : "Pilih berkas .csv"}</span>
+          <span>{isSql ? "Pilih berkas .sql PRESTA lama" : "Pilih berkas Excel (.xlsx) atau CSV (.csv)"}</span>
           <input
             type="file"
-            accept={isSql ? ".sql,.txt" : jenis === "siswa" ? ".xlsx,.csv,.tsv,.txt" : ".csv,.tsv,.txt"}
+            accept={isSql ? ".sql,.txt" : ".xlsx,.csv,.tsv,.txt"}
             className="input"
             onChange={async (e) => {
               const file = e.target.files?.[0];
@@ -132,7 +129,7 @@ export function ImporDialog({
               setNamaBerkas(file.name);
               setHasil(null);
               setGalat(null);
-              if (jenis === "siswa" && /\.xlsx$/i.test(file.name)) {
+              if (!isSql && /\.xlsx$/i.test(file.name)) {
                 const buf = await file.arrayBuffer();
                 let bin = "";
                 const bytes = new Uint8Array(buf);

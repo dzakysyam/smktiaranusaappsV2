@@ -190,6 +190,7 @@ export interface ErapStore {
 
   simpanPeriode(p: Periode): Promise<void>;
   simpanKelas(k: Omit<Kelas, "id"> & { id?: string }): Promise<Kelas>;
+  ubahStatusSiswa(siswaId: string, status: Siswa["status"]): Promise<Siswa | null>;
   pindahSiswaKelas(input: {
     periodeId: string;
     siswaId: string;

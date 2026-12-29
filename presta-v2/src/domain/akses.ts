@@ -133,7 +133,7 @@ export function bolehLihatKelas(a: Aktor, kelasId: string): boolean {
 
 /** Kelas yang boleh dibuatkan pengajuan izin/sakit oleh aktor ini. null = semua. */
 export function kelasPengajuan(a: Aktor): readonly string[] | null {
-  if (a.admin || a.piket) return null;
+  if (a.admin || a.kepalaSekolah || a.piket) return null;
   const out = [...a.waliKelasIds];
   if (a.sekretarisKelasId) out.push(a.sekretarisKelasId);
   return out;

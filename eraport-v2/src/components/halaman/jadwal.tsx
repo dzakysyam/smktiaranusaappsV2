@@ -138,22 +138,34 @@ export function HalamanJadwal() {
     setBukaForm(true);
   }
 
-  async function unggahCsv(file: File | undefined) {
+  async function unggahSpreadsheet(file: File | undefined) {
     if (!file) return;
     setKirim(true);
     setPesan(null);
     try {
-      const teks = await file.text();
-      const items = parseCsvJadwal(teks);
-      if (items.length === 0) throw new Error("File CSV kosong atau format kolom belum sesuai.");
-      const res = await panggil<{ tersimpan: number }>("/api/v1/jadwal", {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/v1/jadwal/impor", {
         method: "POST",
-        body: JSON.stringify({ items }),
+        credentials: "same-origin",
+        body: fd,
       });
-      setPesan({ ok: true, teks: `${res.tersimpan} baris jadwal berhasil diunggah` });
+      const body = (await res.json().catch(() => ({}))) as {
+        tersimpan?: number;
+        diperbarui?: number;
+        total?: number;
+        error?: string;
+      };
+      if (!res.ok) throw new Error(body.error ?? "Gagal mengimpor file jadwal.");
+      const baru = body.tersimpan ?? 0;
+      const ubah = body.diperbarui ?? 0;
+      setPesan({
+        ok: true,
+        teks: `Impor jadwal selesai: ${baru} baris ditambahkan${ubah > 0 ? `, ${ubah} baris diperbarui` : ""}.`,
+      });
       await muatUlang(false);
     } catch (err) {
-      setPesan({ ok: false, teks: err instanceof Error ? err.message : "Gagal mengunggah CSV jadwal" });
+      setPesan({ ok: false, teks: err instanceof Error ? err.message : "Gagal mengunggah file jadwal" });
     } finally {
       setKirim(false);
     }
@@ -171,20 +183,6 @@ export function HalamanJadwal() {
     } finally {
       setKirim(false);
     }
-  }
-
-  function unduhTemplateCsv() {
-    const isi = [
-      "kelas,hari,jam_mulai,jam_selesai,mata_pelajaran,guru,ruang",
-      "X TKJ 1,Senin,07:00,08:30,Matematika,Budi Santoso,R.101",
-      "X TKJ 1,Senin,08:30,10:00,Bahasa Indonesia,Siti Aminah,R.101",
-    ].join("\n");
-    const blob = new Blob([isi], { type: "text/csv;charset=utf-8;" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "template-jadwal-pelajaran-smktn.csv";
-    a.click();
-    URL.revokeObjectURL(a.href);
   }
 
   return (
@@ -227,18 +225,27 @@ export function HalamanJadwal() {
                 <input
                   ref={csvRef}
                   type="file"
-                  accept=".csv,text/csv"
+                  accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
                   className="hidden"
                   onChange={(e) => {
-                    void unggahCsv(e.target.files?.[0]);
+                    void unggahSpreadsheet(e.target.files?.[0]);
                     e.target.value = "";
                   }}
                 />
-                <Button varian="garis" type="button" onClick={unduhTemplateCsv} className="min-h-9 px-3 text-xs">
-                  Template CSV
-                </Button>
+                <a
+                  href="/api/v1/jadwal/template?format=xlsx"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-zinc-800"
+                >
+                  <Download className="size-3.5" aria-hidden="true" /> Template Excel (.xlsx)
+                </a>
+                <a
+                  href="/api/v1/jadwal/template?format=csv"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+                >
+                  <Download className="size-3.5" aria-hidden="true" /> Template CSV
+                </a>
                 <Button varian="garis" type="button" disabled={kirim} onClick={() => csvRef.current?.click()} className="min-h-9 px-3 text-xs">
-                  <FileUp className="mr-1.5 size-3.5" aria-hidden="true" /> Impor CSV
+                  <FileUp className="mr-1.5 size-3.5" aria-hidden="true" /> Impor Excel / CSV
                 </Button>
               </div>
             </CardHeader>
@@ -372,7 +379,7 @@ export function HalamanJadwal() {
       {kelompokHari.length === 0 ? (
         <Kosong judul="Belum ada jadwal pelajaran">
           {data.bisaKelola
-            ? "Klik tombol 'Unggah / tambah jadwal' di atas untuk memasukkan jadwal pelajaran secara manual atau lewat file CSV."
+            ? "Klik tombol 'Unggah / tambah jadwal' di atas untuk memasukkan jadwal pelajaran secara manual atau lewat file Excel (.xlsx) / CSV."
             : "Jadwal pelajaran belum diunggah oleh guru atau operator sekolah."}
         </Kosong>
       ) : (

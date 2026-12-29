@@ -20,6 +20,7 @@ export type DemoMasterStudent = {
   readonly kelas: string;
   readonly jenisKelamin: "L" | "P";
   readonly periode: string;
+  readonly status: "AKTIF" | "NONAKTIF";
   readonly createdAt: string;
 };
 
@@ -99,6 +100,7 @@ export function buatDataUjiRiasec(): {
     kelas: r.kelas,
     jenisKelamin: r.jk,
     periode: DEFAULT_PERIOD_LABEL,
+    status: "AKTIF",
     createdAt: new Date(Date.UTC(2026, 10, 1 + idx, 8, 0, 0)).toISOString(),
   }));
 

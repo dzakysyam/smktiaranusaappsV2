@@ -147,6 +147,12 @@ function assertStaffOrHead(actor: Actor) {
   }
 }
 
+function assertStaffHeadOrPrincipal(actor: Actor) {
+  if (actor.role !== "tu_staff" && !isTuHeadRole(actor.role) && actor.role !== "principal") {
+    throw new DomainError(403, "Akses ditolak");
+  }
+}
+
 function normalizeCreateInput(input: StudentCreateInput): {
   nis: string;
   nisn: string | null;
@@ -252,7 +258,7 @@ export async function updateStudent(
   id: string,
   patch: StudentUpdateInput,
 ): Promise<StudentRecord> {
-  assertStaffOrHead(actor);
+  assertStaffHeadOrPrincipal(actor);
   return db.transaction(async tx => {
     const existing = await tx.findById(id);
     if (!existing) throw new DomainError(404, "Murid tidak ditemukan");
@@ -314,7 +320,9 @@ export async function updateStudent(
       statusDate:
         nextStatus === "KELUAR" || nextStatus === "PINDAH"
           ? existing.statusDate ?? new Date()
-          : existing.statusDate,
+          : nextStatus === "AKTIF"
+            ? null
+            : existing.statusDate,
       kontakWali:
         patch.kontakWali !== undefined ? (patch.kontakWali?.trim() || null) : existing.kontakWali,
       studentRef:
@@ -333,7 +341,7 @@ export async function deleteStudent(
   actor: Actor,
   id: string,
 ): Promise<{ id: string; deleted: true }> {
-  assertStaffOrHead(actor);
+  assertStaffHeadOrPrincipal(actor);
   return db.transaction(async tx => {
     const existing = await tx.findById(id);
     if (!existing) throw new DomainError(404, "Murid tidak ditemukan");
@@ -446,6 +454,12 @@ export async function buildStudentTemplateWorkbook(): Promise<Buffer> {
   ]);
   ws.getRow(1).font = { bold: true };
   return Buffer.from(await wb.xlsx.writeBuffer());
+}
+
+export function buildStudentTemplateCsv(): string {
+  const header = "nis,nama,jenisKelamin,angkatan,jurusan,tingkat,rombel,nisn,kontakWali";
+  const sample = "20269001,Contoh Nama Murid,L,2026,TJKT,10,X TJKT 1,0090000001,081200000000";
+  return `\uFEFF${header}\r\n${sample}\r\n`;
 }
 
 export async function importStudents(

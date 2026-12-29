@@ -5,8 +5,11 @@ import { computeTracerSummary } from '../src/lib/tracer-domain';
 import { TracerStore } from '../src/lib/tracer-store';
 import { createDemoSeeds } from './fixtures/tracer-seeds';
 import { GET as getAlumni, POST as postAlumni } from '../src/app/api/v1/alumni/route';
+import { PATCH as patchStatus } from '../src/app/api/v1/alumni/[alumniId]/status/route';
 import { PATCH as patchVerify } from '../src/app/api/v1/alumni/[alumniId]/verify/route';
+import { GET as getExportAlumni } from '../src/app/api/v1/alumni/export/route';
 import { GET as getMeBiodata } from '../src/app/api/v1/me/biodata/route';
+import { GET as getExportPptx } from '../src/app/api/v1/summary/export-pptx/route';
 
 function cookieHeaderFor(
   role: 'KEPALA_SEKOLAH' | 'ADMIN_IT' | 'TATA_USAHA' | 'BK' | 'SISWA',
@@ -228,5 +231,83 @@ describe('RBAC 3 Role Tracer Study (BK, Kepala Sekolah baca saja, Siswa biodata 
       new Request('http://localhost:3200/api/v1/alumni', { headers: { cookie: siswaCookie } }),
     );
     assert.equal(deniedList.status, 403);
+  });
+
+  it('mencegah siswa/alumni mengisi formulir berkali-kali hingga dibuka kuncinya', () => {
+    const store = new TracerStore();
+    store.importGraduates(
+      [{ alumniId: 'ALU-ONCE-1', fullName: 'Alumni Sekali', graduationYear: 2026, major: 'TJKT' }],
+      'Demo BK',
+    );
+    const rec = store.findById('ALU-ONCE-1')!;
+    const first = store.submitAlumniUpdateChecked(rec.updateToken, {
+      activityStatus: 'BEKERJA',
+      company: 'PT Satu',
+      consentGiven: true,
+    });
+    assert.equal(first.ok, true);
+
+    const second = store.submitAlumniUpdateChecked(rec.updateToken, {
+      activityStatus: 'KULIAH',
+      campus: 'Kampus Dua',
+      consentGiven: true,
+    });
+    assert.equal(second.ok, false);
+    if (!second.ok) {
+      assert.equal(second.code, 'ALREADY_SUBMITTED');
+    }
+
+    store.setAlumniStatus('ALU-ONCE-1', { submissionLocked: false }, 'Kepala Sekolah');
+    const reopened = store.submitAlumniUpdateChecked(rec.updateToken, {
+      activityStatus: 'KULIAH',
+      campus: 'Kampus Dua',
+      consentGiven: true,
+    });
+    assert.equal(reopened.ok, true);
+  });
+
+  it('Kepala Sekolah dapat mengatur Aktif/Nonaktif alumni (200) dan semua role dapat mengunduh PPTX', async () => {
+    const kepsekCookie = cookieHeaderFor('KEPALA_SEKOLAH');
+    const statusRes = await patchStatus(
+      new Request('http://localhost:3200/api/v1/alumni/ALU-2025-0002/status', {
+        method: 'PATCH',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3200',
+          cookie: kepsekCookie,
+        },
+        body: JSON.stringify({ isActive: false }),
+      }),
+      { params: Promise.resolve({ alumniId: 'ALU-2025-0002' }) },
+    );
+    assert.equal(statusRes.status, 200);
+
+    await patchStatus(
+      new Request('http://localhost:3200/api/v1/alumni/ALU-2025-0002/status', {
+        method: 'PATCH',
+        headers: {
+          'content-type': 'application/json',
+          origin: 'http://localhost:3200',
+          cookie: kepsekCookie,
+        },
+        body: JSON.stringify({ isActive: true }),
+      }),
+      { params: Promise.resolve({ alumniId: 'ALU-2025-0002' }) },
+    );
+
+    for (const role of ['KEPALA_SEKOLAH', 'BK', 'SISWA'] as const) {
+      const ck = cookieHeaderFor(role, role === 'SISWA' ? 'ALU-2025-0002' : null);
+      const pptxRes = await getExportPptx(
+        new Request('http://localhost:3200/api/v1/summary/export-pptx', { headers: { cookie: ck } }),
+      );
+      assert.equal(pptxRes.status, 200);
+      assert.match(pptxRes.headers.get('content-type') ?? '', /presentationml/);
+    }
+
+    const xlsxRes = await getExportAlumni(
+      new Request('http://localhost:3200/api/v1/alumni/export', { headers: { cookie: kepsekCookie } }),
+    );
+    assert.equal(xlsxRes.status, 200);
+    assert.match(xlsxRes.headers.get('content-type') ?? '', /spreadsheetml/);
   });
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Printer } from "lucide-react";
+import { AlertCircle, ArrowLeft, ArrowRight, CheckCircle2, Presentation, Printer } from "lucide-react";
 import {
   BAKAT_QUESTIONS,
   computeRiasecResult,
@@ -79,14 +79,23 @@ function ResultReflectionView({ record }: { record: AssessmentRecord }) {
               {record.nama} · NIS {record.nis} · {record.kelas}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="no-print inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D9E1D9] bg-[#F7F6F1] px-4 py-2 text-sm font-semibold text-[#182820] hover:bg-[#E7F2EF]"
-          >
-            <Printer size={16} aria-hidden="true" />
-            <span>Cetak hasil</span>
-          </button>
+          <div className="no-print flex flex-wrap items-center gap-2">
+            <a
+              href={`/api/v1/assessments/export-pptx?period=${encodeURIComponent(record.periodLabel)}`}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0B5146] px-4 py-2 text-sm font-semibold text-white no-underline hover:bg-[#083E35]"
+            >
+              <Presentation size={16} aria-hidden="true" />
+              <span>Unduh PowerPoint (.pptx)</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#D9E1D9] bg-[#F7F6F1] px-4 py-2 text-sm font-semibold text-[#182820] hover:bg-[#E7F2EF]"
+            >
+              <Printer size={16} aria-hidden="true" />
+              <span>Cetak hasil</span>
+            </button>
+          </div>
         </div>
 
         <div className="mt-5 rounded-xl border border-[#D9E1D9] bg-[#F7F6F1] p-4">

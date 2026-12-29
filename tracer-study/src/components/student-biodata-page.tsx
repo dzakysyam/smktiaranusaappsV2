@@ -5,6 +5,8 @@ import { useState } from 'react';
 import {
   ACTIVITY_STATUSES,
   ACTIVITY_STATUS_LABELS,
+  isAlumniActive,
+  isAlumniSubmitted,
   MAJOR_RELEVANCE_LABELS,
   MAJOR_RELEVANCE_VALUES,
   VERIFICATION_STATUS_LABELS,
@@ -40,6 +42,8 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
   const showStudy = activityStatus === 'KULIAH' || activityStatus === 'KOMBINASI';
   const showEntrepreneur = activityStatus === 'WIRAUSAHA';
   const showRelevance = showEmployment || showStudy || showEntrepreneur;
+  const alreadySubmitted = isAlumniSubmitted(record);
+  const inactive = !isAlumniActive(record);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,15 +108,20 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
           <span className="badge badge-blue">Role: Siswa / Alumni</span>
           <h1 style={{ marginTop: '0.4rem', fontSize: '1.5rem' }}>Biodata & Tracer Study Saya</h1>
         </div>
-        <AccountMenu
-          name={record.fullName}
-          role="Siswa / Alumni"
-          preview={false}
-          profile={profile}
-          setProfile={setProfile}
-          presence={presence}
-          onLogout={busy ? undefined : () => void handleLogout()}
-        />
+        <div className="row">
+          <a href="/api/v1/summary/export-pptx" className="btn btn-secondary">
+            Unduh PowerPoint (.pptx)
+          </a>
+          <AccountMenu
+            name={record.fullName}
+            role="Siswa / Alumni"
+            preview={false}
+            profile={profile}
+            setProfile={setProfile}
+            presence={presence}
+            onLogout={busy ? undefined : () => void handleLogout()}
+          />
+        </div>
       </div>
 
       {/* Ringkasan Identitas & Status Verifikasi BK */}
@@ -177,11 +186,43 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
         <div>
           <h2>Formulir Status Kegiatan</h2>
           <p className="muted">
-            Isi kondisi terbaru Anda setelah lulus. Perubahan akan diperiksa oleh tim Bimbingan dan
-            Konseling (BK).
+            Formulir Tracer Study hanya dapat diisi 1 kali per siswa/alumni agar data tetap akurat
+            dan tidak ganda. Perubahan lanjutan dapat dibuka kuncinya oleh Guru BK atau Admin.
           </p>
         </div>
 
+        {inactive ? (
+          <div className="alert-error">
+            Status data alumni Anda saat ini <strong>Nonaktif</strong>. Hubungi pihak sekolah jika
+            perlu pengaktifan kembali.
+          </div>
+        ) : alreadySubmitted ? (
+          <div className="stack" style={{ gap: '0.75rem' }}>
+            <div className="alert-ok">
+              Anda sudah mengisi formulir Tracer Study (pengisian dibatasi 1 kali). Formulir
+              dikunci otomatis untuk mencegah pengisian ganda. Hubungi Guru BK/Admin bila perlu
+              pembaruan data.
+            </div>
+            <div className="grid-2" style={{ gap: '0.65rem', fontSize: '14px' }}>
+              <div>
+                <div className="muted">Status Kegiatan Tercatat</div>
+                <div style={{ fontWeight: 600 }}>{ACTIVITY_STATUS_LABELS[record.activityStatus]}</div>
+              </div>
+              <div>
+                <div className="muted">Kesesuaian Jurusan</div>
+                <div style={{ fontWeight: 600 }}>{MAJOR_RELEVANCE_LABELS[record.majorRelevance]}</div>
+              </div>
+              <div>
+                <div className="muted">Perusahaan / Usaha</div>
+                <div>{[record.company, record.position].filter(Boolean).join(' · ') || '-'}</div>
+              </div>
+              <div>
+                <div className="muted">Kampus / Prodi</div>
+                <div>{[record.campus, record.studyProgram].filter(Boolean).join(' · ') || '-'}</div>
+              </div>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="stack" style={{ gap: '0.9rem' }}>
           <div className="field">
             <label htmlFor="st-grad-year">Lulusan tahun berapa?</label>
@@ -340,6 +381,7 @@ export function StudentBiodataPage({ initialRecord }: { initialRecord: AlumniRec
             {busy ? 'Menyimpan...' : 'Simpan Biodata & Kirim ke BK'}
           </button>
         </form>
+        )}
       </section>
     </main>
   );

@@ -1,10 +1,11 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRightLeft, Pencil, Plus, Search, Users, X } from "lucide-react";
+import { ArrowRightLeft, Download, FileSpreadsheet, FileUp, Pencil, Plus, Search, UserCheck, UserPlus, Users, UserX, X } from "lucide-react";
 import { formatJam, formatTanggalIso } from "@/domain/kalender";
 import { LABEL_STATUS_RAPOR, type StatusRapor } from "@/domain/rapor";
 import type { daftarRuangKelas, detailRuangKelas } from "@/lib/layanan";
+import type { BarisPratinjauSiswa } from "@/app/api/v1/siswa/impor/route";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
@@ -14,6 +15,25 @@ import { GalatApi, panggil, useApi } from "../use-api";
 type DataDaftar = Awaited<ReturnType<typeof daftarRuangKelas>>;
 type DataDetail = Awaited<ReturnType<typeof detailRuangKelas>>;
 type ItemKelas = DataDaftar["kelas"][number];
+
+type HasilPratinjauImpor = {
+  mode: "preview";
+  ringkasan: { total: number; valid: number; baru: number; perbarui: number; galat: number; kelasBaru: number };
+  baris: BarisPratinjauSiswa[];
+  totalBarisDitampilkan: number;
+  galat: { barisKe: number; nis: string; alasan: string }[];
+};
+
+type HasilCommitImpor = {
+  mode: "commit";
+  hasil: { dipetakan: number; ditambah: number; diperbarui: number; duplikat: number; ditolak: number; kelasBaru: number };
+};
+
+const LABEL_STATUS_SISWA: Record<"AKTIF" | "NONAKTIF" | "PINDAH", string> = {
+  AKTIF: "Aktif",
+  NONAKTIF: "Nonaktif",
+  PINDAH: "Pindah",
+};
 
 const NADA_RAPOR: Record<StatusRapor, "netral" | "info" | "bahaya" | "sukses"> = {
   DRAF: "netral",
@@ -48,6 +68,19 @@ export function HalamanKelas() {
   const [waliBaru, setWaliBaru] = React.useState("");
   const [catatanWali, setCatatanWali] = React.useState("");
   const [pindah, setPindah] = React.useState<{ siswaId: string; nama: string; keKelasId: string; alasan: string } | null>(null);
+
+  // State Impor Massal Siswa (XLSX / CSV) & Tambah Cepat
+  const [fileImpor, setFileImpor] = React.useState<File | null>(null);
+  const [defaultKelasImpor, setDefaultKelasImpor] = React.useState("");
+  const [pratinjauImpor, setPratinjauImpor] = React.useState<HasilPratinjauImpor | null>(null);
+  const [sibukImpor, setSibukImpor] = React.useState(false);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+
+  const [bukaTambahCepat, setBukaTambahCepat] = React.useState(false);
+  const [cepatNis, setCepatNis] = React.useState("");
+  const [cepatNama, setCepatNama] = React.useState("");
+  const [cepatKelas, setCepatKelas] = React.useState("");
+  const [cepatStatus, setCepatStatus] = React.useState<"AKTIF" | "NONAKTIF">("AKTIF");
 
   async function bukaDetail(id: string) {
     setDetailId(id);
@@ -145,6 +178,111 @@ export function HalamanKelas() {
     }
   }
 
+  async function ubahStatusAktifSiswa(siswaId: string, nama: string, statusSaatIni: "AKTIF" | "NONAKTIF" | "PINDAH") {
+    if (!detail) return;
+    const statusBaru = statusSaatIni === "AKTIF" ? "NONAKTIF" : "AKTIF";
+    setSibuk(true);
+    setPesan(null);
+    try {
+      await panggil(`/api/v1/kelas/${encodeURIComponent(detail.kelas.id)}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          aksi: "ubah_status_siswa",
+          siswaId,
+          status: statusBaru,
+        }),
+      });
+      setPesan({
+        ok: true,
+        teks: `Status ${nama} berhasil diubah menjadi ${LABEL_STATUS_SISWA[statusBaru]}.`,
+      });
+      await muatUlang(false);
+      await bukaDetail(detail.kelas.id);
+    } catch (err) {
+      setPesan({ ok: false, teks: err instanceof GalatApi ? err.message : "Gagal mengubah status siswa." });
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  async function jalankanImporSiswa(mode: "preview" | "commit") {
+    if (!fileImpor) {
+      setPesan({ ok: false, teks: "Pilih file Excel (.xlsx) atau CSV terlebih dahulu." });
+      return;
+    }
+    setSibukImpor(true);
+    setPesan(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", fileImpor);
+      fd.append("mode", mode);
+      if (defaultKelasImpor) fd.append("kelasId", defaultKelasImpor);
+      const res = await fetch("/api/v1/siswa/impor", {
+        method: "POST",
+        credentials: "same-origin",
+        body: fd,
+      });
+      const body = (await res.json().catch(() => ({}))) as (HasilPratinjauImpor | HasilCommitImpor) & { error?: string };
+      if (!res.ok) throw new GalatApi(res.status, body.error ?? "Gagal memproses file impor siswa.");
+
+      if (mode === "preview") {
+        setPratinjauImpor(body as HasilPratinjauImpor);
+      } else {
+        const c = body as HasilCommitImpor;
+        setPratinjauImpor(null);
+        setFileImpor(null);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        setPesan({
+          ok: true,
+          teks: `Impor massal selesai: ${c.hasil.ditambah} siswa ditambah, ${c.hasil.diperbarui} diperbarui${c.hasil.kelasBaru > 0 ? `, ${c.hasil.kelasBaru} kelas baru dibuat` : ""}.`,
+        });
+        await muatUlang(false);
+        if (detailId) await bukaDetail(detailId);
+      }
+    } catch (err) {
+      setPesan({ ok: false, teks: err instanceof Error ? err.message : "Gagal mengimpor siswa." });
+    } finally {
+      setSibukImpor(false);
+    }
+  }
+
+  async function kirimTambahCepat(e: React.FormEvent) {
+    e.preventDefault();
+    setSibukImpor(true);
+    setPesan(null);
+    try {
+      const res = await panggil<HasilCommitImpor>("/api/v1/siswa/impor", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "commit",
+          items: [
+            {
+              nis: cepatNis.trim(),
+              nama: cepatNama.trim(),
+              kelas: cepatKelas.trim(),
+              status: cepatStatus,
+            },
+          ],
+        }),
+      });
+      setCepatNis("");
+      setCepatNama("");
+      setPesan({
+        ok: true,
+        teks:
+          res.hasil.ditambah > 0
+            ? "Siswa baru berhasil ditambahkan ke kelas."
+            : "Data siswa berhasil diperbarui.",
+      });
+      await muatUlang(false);
+      if (detailId) await bukaDetail(detailId);
+    } catch (err) {
+      setPesan({ ok: false, teks: err instanceof GalatApi ? err.message : "Gagal menambahkan siswa." });
+    } finally {
+      setSibukImpor(false);
+    }
+  }
+
   if (galat) return <PesanGalat galat={galat} coba={() => void muatUlang()} />;
   if (memuat && !data) return <Memuat />;
   if (!data) return <Kosong judul="Data ruang kelas belum tersedia" />;
@@ -180,6 +318,220 @@ export function HalamanKelas() {
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Sudah ada wali</p><p className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700">{data.ringkasan.sudahAdaWali}</p></CardContent></Card>
         <Card><CardContent className="p-4"><p className="text-xs text-muted-foreground">Belum ada wali</p><p className="mt-1 text-2xl font-semibold tabular-nums text-amber-700">{data.ringkasan.belumAdaWali}</p></CardContent></Card>
       </div>
+
+      {data.bisaKelola ? (
+        <Card className="mb-5">
+          <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 pb-3">
+            <div>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <FileSpreadsheet className="size-4 text-emerald-600" aria-hidden="true" />
+                <span>Impor Massal Siswa (Excel .xlsx / CSV — Direkomendasikan)</span>
+              </CardTitle>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Unggah data siswa per kelas atau seluruh sekolah sekaligus. Format Excel (.xlsx) menjaga angka nol di awal NIS tetap utuh.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/api/v1/siswa/template?format=xlsx"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground transition-colors hover:bg-zinc-800"
+              >
+                <Download className="size-3.5" aria-hidden="true" /> Unduh Template Excel (.xlsx)
+              </a>
+              <a
+                href="/api/v1/siswa/template?format=csv"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-input bg-card px-3 text-xs font-semibold text-foreground transition-colors hover:bg-accent"
+              >
+                <Download className="size-3.5" aria-hidden="true" /> Unduh Template CSV
+              </a>
+              <Button
+                varian="garis"
+                ukuran="sm"
+                onClick={() => setBukaTambahCepat((v) => !v)}
+              >
+                <UserPlus className="size-3.5" aria-hidden="true" />
+                <span>{bukaTambahCepat ? "Tutup Tambah 1 Siswa" : "Tambah 1 Siswa"}</span>
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-3 md:grid-cols-[1fr_220px_auto] md:items-end">
+              <label className="block text-xs text-muted-foreground">
+                Pilih file siswa (.xlsx atau .csv)
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                  onChange={(e) => {
+                    setFileImpor(e.target.files?.[0] ?? null);
+                    setPratinjauImpor(null);
+                  }}
+                  className="mt-1 block min-h-10 w-full rounded-lg border bg-background px-3 py-1.5 text-sm text-foreground file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-semibold"
+                />
+              </label>
+              <label className="block text-xs text-muted-foreground">
+                Kelas bawaan (bila kolom Kelas kosong)
+                <select
+                  value={defaultKelasImpor}
+                  onChange={(e) => {
+                    setDefaultKelasImpor(e.target.value);
+                    setPratinjauImpor(null);
+                  }}
+                  className="mt-1 block min-h-10 w-full rounded-lg border bg-background px-3 text-sm text-foreground"
+                >
+                  <option value="">Ikuti kolom Kelas di file</option>
+                  {data.kelas.map((kl) => (
+                    <option key={kl.id} value={kl.id}>{kl.nama} ({kl.program})</option>
+                  ))}
+                </select>
+              </label>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  varian="garis"
+                  disabled={!fileImpor || sibukImpor}
+                  onClick={() => void jalankanImporSiswa("preview")}
+                  className="min-h-10"
+                >
+                  <FileUp className="size-4" aria-hidden="true" />
+                  <span>{sibukImpor ? "Memeriksa…" : "Pratinjau & Validasi"}</span>
+                </Button>
+                {pratinjauImpor && pratinjauImpor.ringkasan.valid > 0 ? (
+                  <Button
+                    disabled={sibukImpor}
+                    onClick={() => void jalankanImporSiswa("commit")}
+                    className="min-h-10"
+                  >
+                    {sibukImpor ? "Menyimpan…" : `Simpan Impor Massal (${pratinjauImpor.ringkasan.valid})`}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+
+            {pratinjauImpor ? (
+              <div className="space-y-3 rounded-xl border bg-muted/30 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <Badge nada="info">Total: {pratinjauImpor.ringkasan.total}</Badge>
+                    <Badge nada="sukses">Baru: {pratinjauImpor.ringkasan.baru}</Badge>
+                    <Badge nada="netral">Perbarui: {pratinjauImpor.ringkasan.perbarui}</Badge>
+                    {pratinjauImpor.ringkasan.kelasBaru > 0 ? (
+                      <Badge nada="peringatan">Kelas baru otomatis: {pratinjauImpor.ringkasan.kelasBaru}</Badge>
+                    ) : null}
+                    {pratinjauImpor.ringkasan.galat > 0 ? (
+                      <Badge nada="bahaya">Galat: {pratinjauImpor.ringkasan.galat}</Badge>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPratinjauImpor(null)}
+                    className="text-xs font-medium text-muted-foreground hover:text-foreground"
+                  >
+                    Tutup pratinjau
+                  </button>
+                </div>
+
+                <div className="max-h-60 overflow-auto rounded-lg border bg-card">
+                  <table className="w-full text-xs">
+                    <thead className="sticky top-0 bg-muted text-left text-muted-foreground">
+                      <tr>
+                        <th className="px-2.5 py-2 font-medium">Baris</th>
+                        <th className="px-2.5 py-2 font-medium">NIS</th>
+                        <th className="px-2.5 py-2 font-medium">Nama Lengkap</th>
+                        <th className="px-2.5 py-2 font-medium">Kelas</th>
+                        <th className="px-2.5 py-2 font-medium">Status</th>
+                        <th className="px-2.5 py-2 font-medium">Validasi</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pratinjauImpor.baris.slice(0, 50).map((b) => (
+                        <tr key={`${b.barisKe}-${b.nis}`} className="border-t">
+                          <td className="px-2.5 py-1.5 tabular-nums text-muted-foreground">{b.barisKe}</td>
+                          <td className="px-2.5 py-1.5 font-mono">{b.nis || "–"}</td>
+                          <td className="px-2.5 py-1.5 font-medium">{b.nama || "–"}</td>
+                          <td className="px-2.5 py-1.5">
+                            {b.kelas || "–"}
+                            {b.kelasBaru ? <span className="ml-1 text-[10px] text-amber-700">(kelas baru)</span> : null}
+                          </td>
+                          <td className="px-2.5 py-1.5">{LABEL_STATUS_SISWA[b.status]}</td>
+                          <td className="px-2.5 py-1.5">
+                            {b.aksi === "GALAT" ? (
+                              <span className="font-medium text-red-700">{b.galat}</span>
+                            ) : (
+                              <Badge nada={b.aksi === "BARU" ? "sukses" : "info"}>
+                                {b.aksi === "BARU" ? "Baru" : "Perbarui"}
+                              </Badge>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {pratinjauImpor.baris.length > 50 ? (
+                  <p className="text-[11px] text-muted-foreground">
+                    Menampilkan 50 baris pertama dari {pratinjauImpor.ringkasan.total} baris yang terdeteksi.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {bukaTambahCepat ? (
+              <form onSubmit={kirimTambahCepat} className="grid gap-3 rounded-xl border bg-muted/30 p-3.5 sm:grid-cols-2 lg:grid-cols-[150px_1fr_180px_130px_auto] lg:items-end">
+                <label className="block text-xs text-muted-foreground">
+                  NIS
+                  <input
+                    required
+                    value={cepatNis}
+                    onChange={(e) => setCepatNis(e.target.value)}
+                    placeholder="Contoh: 24001"
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="block text-xs text-muted-foreground">
+                  Nama Lengkap
+                  <input
+                    required
+                    value={cepatNama}
+                    onChange={(e) => setCepatNama(e.target.value)}
+                    placeholder="Nama lengkap siswa"
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                </label>
+                <label className="block text-xs text-muted-foreground">
+                  Kelas
+                  <input
+                    required
+                    list="daftar-kelas-cepat"
+                    value={cepatKelas}
+                    onChange={(e) => setCepatKelas(e.target.value)}
+                    placeholder="Pilih atau ketik kelas"
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  />
+                  <datalist id="daftar-kelas-cepat">
+                    {data.kelas.map((kl) => (
+                      <option key={kl.id} value={kl.nama} />
+                    ))}
+                  </datalist>
+                </label>
+                <label className="block text-xs text-muted-foreground">
+                  Status
+                  <select
+                    value={cepatStatus}
+                    onChange={(e) => setCepatStatus(e.target.value === "NONAKTIF" ? "NONAKTIF" : "AKTIF")}
+                    className="mt-1 block min-h-10 w-full rounded-lg border bg-card px-3 text-sm text-foreground"
+                  >
+                    <option value="AKTIF">Aktif</option>
+                    <option value="NONAKTIF">Nonaktif</option>
+                  </select>
+                </label>
+                <Button type="submit" disabled={sibukImpor} className="min-h-10">
+                  {sibukImpor ? "Menyimpan…" : "Simpan Siswa"}
+                </Button>
+              </form>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
 
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <label className="relative min-w-[200px] flex-1 text-xs text-muted-foreground">
@@ -249,7 +601,12 @@ export function HalamanKelas() {
                   <dt className="text-muted-foreground">Periode</dt>
                   <dd className="text-right font-medium">{kl.periodeLabel}</dd>
                   <dt className="text-muted-foreground">Siswa aktif</dt>
-                  <dd className="text-right font-semibold tabular-nums">{kl.jumlahSiswaAktif} siswa</dd>
+                  <dd className="text-right font-semibold tabular-nums">
+                    {kl.jumlahSiswaAktif} siswa
+                    {kl.jumlahSiswaTotal > kl.jumlahSiswaAktif ? (
+                      <span className="ml-1 font-normal text-muted-foreground">({kl.jumlahSiswaTotal - kl.jumlahSiswaAktif} nonaktif)</span>
+                    ) : null}
+                  </dd>
                   <dt className="text-muted-foreground">Wali kelas</dt>
                   <dd className="text-right font-medium">{kl.wali ? kl.wali.nama : <span className="text-amber-700">Belum ditetapkan</span>}</dd>
                 </dl>
@@ -382,16 +739,43 @@ export function HalamanKelas() {
                             <tr key={s.id} className="border-t">
                               <td className="px-3 py-2 font-mono text-xs">{s.nis}</td>
                               <td className="px-3 py-2 font-medium">{s.nama}</td>
-                              <td className="px-3 py-2"><Badge nada={s.status === "AKTIF" ? "sukses" : "netral"}>{s.status}</Badge></td>
+                              <td className="px-3 py-2">
+                                <Badge nada={s.status === "AKTIF" ? "sukses" : s.status === "PINDAH" ? "peringatan" : "netral"}>
+                                  {LABEL_STATUS_SISWA[s.status]}
+                                </Badge>
+                              </td>
                               {detail.bisaKelola ? (
                                 <td className="px-3 py-2 text-right">
-                                  <button
-                                    type="button"
-                                    onClick={() => setPindah({ siswaId: s.id, nama: s.nama, keKelasId: "", alasan: "" })}
-                                    className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold hover:bg-accent"
-                                  >
-                                    <ArrowRightLeft className="size-3.5" aria-hidden="true" /> Pindah
-                                  </button>
+                                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                                    <button
+                                      type="button"
+                                      disabled={sibuk}
+                                      onClick={() => void ubahStatusAktifSiswa(s.id, s.nama, s.status)}
+                                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                                        s.status === "AKTIF"
+                                          ? "border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                                          : "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100"
+                                      }`}
+                                    >
+                                      {s.status === "AKTIF" ? (
+                                        <>
+                                          <UserX className="size-3.5" aria-hidden="true" /> Nonaktifkan
+                                        </>
+                                      ) : (
+                                        <>
+                                          <UserCheck className="size-3.5" aria-hidden="true" /> Aktifkan
+                                        </>
+                                      )}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={sibuk}
+                                      onClick={() => setPindah({ siswaId: s.id, nama: s.nama, keKelasId: "", alasan: "" })}
+                                      className="inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-semibold hover:bg-accent disabled:opacity-50"
+                                    >
+                                      <ArrowRightLeft className="size-3.5" aria-hidden="true" /> Pindah
+                                    </button>
+                                  </div>
                                 </td>
                               ) : null}
                             </tr>

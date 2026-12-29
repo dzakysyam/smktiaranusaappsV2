@@ -25,10 +25,10 @@ export const MAKS_PAKAI_TAUTAN = 3;
 const hashKode = (kode: string) => createHash("sha256").update(`presta-kontak:${kode}`).digest("hex");
 
 async function siswaDalamAkses(store: PrestaStore, aktor: Aktor, siswaId: string): Promise<Siswa> {
-  if (!punyaIzin(aktor, "kontak.kelola")) throw new GalatLayanan(403, "AKSES_DITOLAK", "Kontak orang tua hanya bisa dikelola admin dan wali kelas.");
+  if (!punyaIzin(aktor, "kontak.kelola")) throw new GalatLayanan(403, "AKSES_DITOLAK", "Kontak orang tua hanya bisa dikelola Admin Presta, Kepala Sekolah, dan wali kelas.");
   const siswa = await store.ambilSiswa(siswaId);
   if (!siswa) throw new GalatLayanan(404, "SISWA_TIDAK_ADA", "Siswa tidak ditemukan.");
-  if (!aktor.admin && !(siswa.kelasId && aktor.waliKelasIds.includes(siswa.kelasId))) {
+  if (!aktor.admin && !aktor.kepalaSekolah && !(siswa.kelasId && aktor.waliKelasIds.includes(siswa.kelasId))) {
     throw new GalatLayanan(403, "DI_LUAR_KELAS", "Siswa ini bukan anggota kelas binaan Anda.");
   }
   return siswa;

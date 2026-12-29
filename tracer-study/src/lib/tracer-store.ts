@@ -3,11 +3,21 @@ import { Pool } from 'pg';
 import { createDemoSeeds } from './demo-lokal';
 import {
   computeTracerSummary,
+  isAlumniActive,
+  isAlumniSubmitted,
   type ActivityStatus,
   type AlumniRecord,
   type MajorRelevance,
   type TracerAggregateSummary,
 } from './tracer-domain';
+
+export type AlumniSubmitResult =
+  | { readonly ok: true; readonly record: AlumniRecord }
+  | {
+      readonly ok: false;
+      readonly code: 'NOT_FOUND' | 'ALREADY_SUBMITTED' | 'ACCOUNT_INACTIVE';
+      readonly message: string;
+    };
 
 export type ImportGraduateInput = {
   readonly alumniId: string;
@@ -192,13 +202,34 @@ export class TracerStore {
   }
 
   /**
-   * Pembaruan status oleh alumni melalui tautan singkat ramah HP.
-   * Respons baru berstatus BELUM_TERVERIFIKASI sampai dikonfirmasi petugas.
+   * Pembaruan status oleh alumni melalui tautan singkat ramah HP atau SSO Siswa.
+   * Mencegah pengisian berulang: 1 alumni hanya dapat mengisi 1 kali kecuali dibuka kuncinya oleh petugas/Kepsek.
    */
-  submitAlumniUpdate(token: string, input: AlumniSelfUpdateInput): AlumniRecord | null {
+  submitAlumniUpdateChecked(token: string, input: AlumniSelfUpdateInput): AlumniSubmitResult {
     const existing = this.findByToken(token);
     if (!existing) {
-      return null;
+      return {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: 'Tautan pembaruan tidak valid atau kedaluwarsa.',
+      };
+    }
+
+    if (!isAlumniActive(existing)) {
+      return {
+        ok: false,
+        code: 'ACCOUNT_INACTIVE',
+        message: 'Data alumni sedang dinonaktifkan. Hubungi sekolah untuk mengaktifkan kembali.',
+      };
+    }
+
+    if (isAlumniSubmitted(existing)) {
+      return {
+        ok: false,
+        code: 'ALREADY_SUBMITTED',
+        message:
+          'Formulir Tracer Study hanya dapat diisi 1 kali. Data Anda sudah tercatat; hubungi Guru BK atau Admin jika memerlukan pembaruan.',
+      };
     }
 
     const now = new Date().toISOString();
@@ -224,15 +255,66 @@ export class TracerStore {
       consentAt: input.consentGiven ? now : existing.consentAt,
       dataSource: 'FORM_ALUMNI',
       updatedAt: now,
+      submittedAt: now,
+      submissionLocked: true,
       verifiedBy: null,
       verifiedAt: null,
       history: [
         ...existing.history,
         {
           at: now,
-          actor: 'Alumni (tautan singkat)',
+          actor: 'Alumni (formulir 1x)',
           source: 'FORM_ALUMNI',
-          summary: `Alumni memperbarui status kegiatan: ${input.activityStatus} (lulusan ${nextYear}, kesesuaian: ${nextRelevance}).`,
+          summary: `Alumni mengisi formulir status kegiatan: ${input.activityStatus} (lulusan ${nextYear}, kesesuaian: ${nextRelevance}). Formulir dikunci otomatis.`,
+        },
+      ],
+    };
+
+    this.records.set(existing.alumniId, next);
+    return { ok: true, record: next };
+  }
+
+  submitAlumniUpdate(token: string, input: AlumniSelfUpdateInput): AlumniRecord | null {
+    const res = this.submitAlumniUpdateChecked(token, input);
+    return res.ok ? res.record : null;
+  }
+
+  setAlumniStatus(
+    alumniId: string,
+    opts: { readonly isActive?: boolean; readonly submissionLocked?: boolean },
+    actorName: string,
+  ): AlumniRecord | null {
+    const existing = this.records.get(alumniId);
+    if (!existing) return null;
+    const now = new Date().toISOString();
+    const nextActive = opts.isActive !== undefined ? opts.isActive : isAlumniActive(existing);
+    const nextLocked =
+      opts.submissionLocked !== undefined ? opts.submissionLocked : existing.submissionLocked;
+
+    const changes: string[] = [];
+    if (opts.isActive !== undefined) {
+      changes.push(opts.isActive ? 'Status data diaktifkan (AKTIF)' : 'Status data dinonaktifkan (NONAKTIF)');
+    }
+    if (opts.submissionLocked !== undefined) {
+      changes.push(
+        opts.submissionLocked
+          ? 'Formulir alumni dikunci'
+          : 'Kunci pengisian formulir dibuka untuk revisi 1 kali',
+      );
+    }
+
+    const next: AlumniRecord = {
+      ...existing,
+      isActive: nextActive,
+      submissionLocked: nextLocked,
+      updatedAt: now,
+      history: [
+        ...existing.history,
+        {
+          at: now,
+          actor: actorName,
+          source: 'STATUS_AKTIF',
+          summary: changes.join('; ') || 'Status diperbarui.',
         },
       ],
     };

@@ -24,7 +24,7 @@ export default async function HalamanRiwayat({ params }: { params: Promise<{ id:
   return (
     <PrestaShell nama={aktor.nama} peran={peran} nav={nav} judul={data.siswa.nama} sub={`${data.kelas?.nama ?? "Tanpa kelas"} · NIS ${data.siswa.nis}`} jamServer={jamServer}>
       <RiwayatSiswa data={data} />
-      {punyaIzin(aktor, "kontak.kelola") && (aktor.admin || (data.kelas !== null && aktor.waliKelasIds.includes(data.kelas.id))) ? (
+      {punyaIzin(aktor, "kontak.kelola") && (aktor.admin || aktor.kepalaSekolah || (data.kelas !== null && aktor.waliKelasIds.includes(data.kelas.id))) ? (
         <KontakOrtu siswaId={data.siswa.id} namaSiswa={data.siswa.nama} />
       ) : null}
     </PrestaShell>

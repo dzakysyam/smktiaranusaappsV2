@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, FileText, X } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, X } from "lucide-react";
 import { LABEL_STATUS_RAPOR, type StatusRapor } from "@/domain/rapor";
 import type { legerKelas } from "@/lib/layanan";
 import { formatNilai } from "@/lib/utils";
@@ -40,6 +40,12 @@ export function HalamanLeger() {
 
   const terbit = data.statusRapor === "TERBIT";
   const mapelDipilih = data.mapel.find((m) => m.id === mapelPdfId) ?? data.mapel[0] ?? null;
+  const exportQs = new URLSearchParams({
+    periodeId: periodeId || data.periode.id,
+    ...(kelasId || data.kelas?.id ? { kelasId: kelasId || data.kelas?.id || "" } : {}),
+  });
+  const urlExportXlsx = `/api/v1/leger/export?format=xlsx&${exportQs.toString()}`;
+  const urlExportCsv = `/api/v1/leger/export?format=csv&${exportQs.toString()}`;
 
   return (
     <>
@@ -50,7 +56,27 @@ export function HalamanLeger() {
             ? `${data.periode.label} · ${data.kelas.nama} (${data.kelas.program}) · Wali: ${data.kelas.wali ?? "belum ditetapkan"}`
             : data.periode.label
         }
-        aksi={<Badge nada={NADA[data.statusRapor]}>{LABEL_STATUS_RAPOR[data.statusRapor]}</Badge>}
+        aksi={
+          <div className="flex flex-wrap items-center gap-2">
+            {data.kelas && data.barisSiswa.length > 0 ? (
+              <>
+                <a
+                  href={urlExportXlsx}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-zinc-800"
+                >
+                  <FileSpreadsheet className="size-4" aria-hidden="true" /> Unduh Excel (.xlsx)
+                </a>
+                <a
+                  href={urlExportCsv}
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-input bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+                >
+                  <Download className="size-4" aria-hidden="true" /> Unduh CSV
+                </a>
+              </>
+            ) : null}
+            <Badge nada={NADA[data.statusRapor]}>{LABEL_STATUS_RAPOR[data.statusRapor]}</Badge>
+          </div>
+        }
       />
       <StatusPembaruan diperbarui={diperbarui} gagalSinkron={gagalSinkron} onMuatUlang={() => void muatUlang(false)} />
 

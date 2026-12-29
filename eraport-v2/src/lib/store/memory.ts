@@ -358,6 +358,17 @@ export class MemoryStore implements ErapStore {
     return baru;
   }
 
+  async ubahStatusSiswa(siswaId: string, status: Siswa["status"]): Promise<Siswa | null> {
+    const idx = this.siswa.findIndex((s) => s.id === siswaId);
+    if (idx < 0) return null;
+    const lama = this.siswa[idx]!;
+    if (lama.status === status) return lama;
+    const updated: Siswa = { ...lama, status };
+    this.siswa[idx] = updated;
+    this.tulis();
+    return updated;
+  }
+
   async pindahSiswaKelas(input: {
     periodeId: string;
     siswaId: string;

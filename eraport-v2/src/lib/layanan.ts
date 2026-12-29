@@ -1818,6 +1818,23 @@ export async function simpanRuangKelas(
   return store.simpanKelas({ id: input.id, nama, tingkat, program });
 }
 
+export async function ubahStatusSiswa(
+  store: ErapStore,
+  a: Aktor,
+  input: { siswaId: unknown; status: unknown },
+): Promise<Siswa> {
+  wajibIzin(a, "kelas:kelola");
+  const siswaId = rapikanTeks(input.siswaId, 80);
+  const statusRaw = rapikanTeks(input.status, 20).toUpperCase();
+  if (!siswaId) throw new GalatLayanan(400, "Siswa wajib dipilih.");
+  if (statusRaw !== "AKTIF" && statusRaw !== "NONAKTIF" && statusRaw !== "PINDAH") {
+    throw new GalatLayanan(400, "Status siswa harus AKTIF, NONAKTIF, atau PINDAH.");
+  }
+  const updated = await store.ubahStatusSiswa(siswaId, statusRaw);
+  if (!updated) throw new GalatLayanan(404, "Siswa tidak ditemukan.");
+  return updated;
+}
+
 export async function pindahkanSiswa(
   store: ErapStore,
   a: Aktor,

@@ -7,8 +7,10 @@ import {
   ACTIVITY_STATUS_LABELS,
   MAJOR_RELEVANCE_LABELS,
   MAJOR_RELEVANCE_VALUES,
+  VERIFICATION_STATUS_LABELS,
   type ActivityStatus,
   type MajorRelevance,
+  type VerificationStatus,
 } from '@/lib/tracer-domain';
 
 type AlumniFormInitial = {
@@ -25,6 +27,10 @@ type AlumniFormInitial = {
   readonly majorRelevance: MajorRelevance;
   readonly profileUrl: string | null;
   readonly consentGiven: boolean;
+  readonly verificationStatus?: VerificationStatus;
+  readonly submittedAt?: string | null;
+  readonly alreadySubmitted?: boolean;
+  readonly isActive?: boolean;
 };
 
 /**
@@ -41,8 +47,9 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
   const [profileUrl, setProfileUrl] = useState(initial.profileUrl ?? '');
   const [consentGiven, setConsentGiven] = useState(initial.consentGiven);
   const [submitting, setSubmitting] = useState(false);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState(Boolean(initial.alreadySubmitted));
   const [error, setError] = useState<string | null>(null);
+  const isInactive = initial.isActive === false;
 
   const showEmployment = activityStatus === 'BEKERJA' || activityStatus === 'KOMBINASI';
   const showStudy = activityStatus === 'KULIAH' || activityStatus === 'KOMBINASI';
@@ -100,11 +107,35 @@ export function AlumniUpdateForm({ initial }: { initial: AlumniFormInitial }) {
           </p>
         </div>
 
-        {done ? (
+        {isInactive ? (
+          <div className="stack">
+            <div className="alert-error">
+              Data alumni ini sedang berstatus <strong>Nonaktif</strong>. Pengisian formulir tidak
+              tersedia. Hubungi sekolah jika memerlukan aktivasi kembali.
+            </div>
+            <Link href="/" className="btn btn-secondary">
+              Kembali ke Beranda Tracer Study
+            </Link>
+          </div>
+        ) : done ? (
           <div className="stack">
             <div className="alert-ok">
-              Terima kasih. Pembaruan status Anda telah tersimpan dengan status{' '}
-              <strong>Belum terverifikasi</strong> dan akan ditinjau oleh petugas sekolah.
+              Formulir Tracer Study untuk <strong>{initial.fullName}</strong> sudah tercatat
+              (pengisian hanya 1 kali). Status saat ini:{' '}
+              <strong>
+                {VERIFICATION_STATUS_LABELS[initial.verificationStatus ?? 'BELUM_TERVERIFIKASI']}
+              </strong>
+              . Hubungi Guru BK atau Admin jika perlu pembaruan data.
+            </div>
+            <div className="grid-2" style={{ gap: '0.65rem', fontSize: '14px' }}>
+              <div>
+                <div className="muted">Kegiatan Tercatat</div>
+                <div style={{ fontWeight: 600 }}>{ACTIVITY_STATUS_LABELS[activityStatus]}</div>
+              </div>
+              <div>
+                <div className="muted">Kesesuaian Jurusan</div>
+                <div style={{ fontWeight: 600 }}>{MAJOR_RELEVANCE_LABELS[majorRelevance]}</div>
+              </div>
             </div>
             <Link href="/" className="btn btn-secondary">
               Lihat Ringkasan Agregat Sekolah

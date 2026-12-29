@@ -12,6 +12,8 @@ import {
   type RiasecScores,
 } from "./riasec-instrument";
 
+export type StudentStatus = "AKTIF" | "NONAKTIF";
+
 export type MasterStudentRecord = {
   readonly id: string;
   readonly nis: string;
@@ -19,6 +21,7 @@ export type MasterStudentRecord = {
   readonly kelas: string;
   readonly jenisKelamin: "L" | "P";
   readonly periode: string;
+  readonly status: StudentStatus;
   readonly createdAt: string;
 };
 
@@ -215,16 +218,28 @@ export class DuplicateAssessmentError extends Error {
   }
 }
 
-export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Promise<MasterStudentRecord[]> {
+function normalizeStudentStatus(raw: string | undefined | null): StudentStatus {
+  return raw?.trim().toUpperCase() === "NONAKTIF" ? "NONAKTIF" : "AKTIF";
+}
+
+export async function listMasterStudents(
+  periodLabel = DEFAULT_PERIOD_LABEL,
+  options?: { includeInactive?: boolean },
+): Promise<MasterStudentRecord[]> {
   ensureLocalDemoMemory();
+  const includeInactive = Boolean(options?.includeInactive);
   const pool = getPgPool();
   if (!pool) {
     return memStudents
-      .filter((s) => !periodLabel || s.periode === periodLabel)
+      .filter((s) => (!periodLabel || s.periode === periodLabel) && (includeInactive || s.status === "AKTIF"))
       .sort((a, b) => a.kelas.localeCompare(b.kelas, "id") || a.nama.localeCompare(b.nama, "id"));
   }
   await ensureTable("master_students");
-  const whereClause = masterHasStatusColumn ? "WHERE periode = $1 AND status = 'AKTIF'" : "WHERE periode = $1";
+  const selectCols = masterHasStatusColumn
+    ? "id, nis, nama, kelas, jenis_kelamin, periode, status, created_at"
+    : "id, nis, nama, kelas, jenis_kelamin, periode, created_at";
+  const whereClause =
+    masterHasStatusColumn && !includeInactive ? "WHERE periode = $1 AND status = 'AKTIF'" : "WHERE periode = $1";
   const res = await pool.query<{
     id: string;
     nis: string;
@@ -232,9 +247,10 @@ export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Pr
     kelas: string;
     jenis_kelamin: "L" | "P";
     periode: string;
+    status?: string | null;
     created_at: Date;
   }>(
-    `SELECT id, nis, nama, kelas, jenis_kelamin, periode, created_at
+    `SELECT ${selectCols}
      FROM riasec.master_students
      ${whereClause}
      ORDER BY kelas ASC, nama ASC`,
@@ -247,6 +263,7 @@ export async function listMasterStudents(periodLabel = DEFAULT_PERIOD_LABEL): Pr
     kelas: r.kelas,
     jenisKelamin: r.jenis_kelamin,
     periode: r.periode,
+    status: normalizeStudentStatus(r.status),
     createdAt: r.created_at.toISOString(),
   }));
 }
@@ -257,19 +274,22 @@ export async function upsertMasterStudent(input: {
   kelas: string;
   jenisKelamin: "L" | "P";
   periode?: string;
+  status?: StudentStatus;
 }): Promise<MasterStudentRecord> {
   const periode = input.periode?.trim() || DEFAULT_PERIOD_LABEL;
   const pool = getPgPool();
   if (!pool) {
     const existingIdx = memStudents.findIndex((s) => s.nis === input.nis && s.periode === periode);
+    const existing = existingIdx >= 0 ? memStudents[existingIdx]! : null;
     const rec: MasterStudentRecord = {
-      id: existingIdx >= 0 ? memStudents[existingIdx]!.id : randomUUID(),
+      id: existing ? existing.id : randomUUID(),
       nis: input.nis,
       nama: input.nama,
       kelas: input.kelas,
       jenisKelamin: input.jenisKelamin,
       periode,
-      createdAt: existingIdx >= 0 ? memStudents[existingIdx]!.createdAt : new Date().toISOString(),
+      status: input.status ?? existing?.status ?? "AKTIF",
+      createdAt: existing ? existing.createdAt : new Date().toISOString(),
     };
     if (existingIdx >= 0) memStudents[existingIdx] = rec;
     else memStudents.push(rec);
@@ -277,6 +297,38 @@ export async function upsertMasterStudent(input: {
   }
   await ensureTable("master_students");
   const id = randomUUID();
+  if (masterHasStatusColumn) {
+    const status = input.status ?? "AKTIF";
+    const updateStatusSql = input.status ? ", status = EXCLUDED.status" : "";
+    const res = await pool.query<{
+      id: string;
+      nis: string;
+      nama: string;
+      kelas: string;
+      jenis_kelamin: "L" | "P";
+      periode: string;
+      status: string;
+      created_at: Date;
+    }>(
+      `INSERT INTO riasec.master_students (id, nis, nama, kelas, jenis_kelamin, periode, status)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (nis, periode) DO UPDATE
+       SET nama = EXCLUDED.nama, kelas = EXCLUDED.kelas, jenis_kelamin = EXCLUDED.jenis_kelamin${updateStatusSql}
+       RETURNING id, nis, nama, kelas, jenis_kelamin, periode, status, created_at`,
+      [id, input.nis, input.nama, input.kelas, input.jenisKelamin, periode, status],
+    );
+    const r = res.rows[0]!;
+    return {
+      id: r.id,
+      nis: r.nis,
+      nama: r.nama,
+      kelas: r.kelas,
+      jenisKelamin: r.jenis_kelamin,
+      periode: r.periode,
+      status: normalizeStudentStatus(r.status),
+      createdAt: r.created_at.toISOString(),
+    };
+  }
   const res = await pool.query<{
     id: string;
     nis: string;
@@ -301,6 +353,56 @@ export async function upsertMasterStudent(input: {
     kelas: r.kelas,
     jenisKelamin: r.jenis_kelamin,
     periode: r.periode,
+    status: "AKTIF",
+    createdAt: r.created_at.toISOString(),
+  };
+}
+
+export async function setMasterStudentStatus(
+  nis: string,
+  status: StudentStatus,
+  periodLabel = DEFAULT_PERIOD_LABEL,
+): Promise<MasterStudentRecord | null> {
+  const cleanNis = nis.trim();
+  const periode = periodLabel.trim() || DEFAULT_PERIOD_LABEL;
+  const pool = getPgPool();
+  if (!pool) {
+    const idx = memStudents.findIndex((s) => s.nis === cleanNis && s.periode === periode);
+    if (idx < 0) return null;
+    const updated: MasterStudentRecord = { ...memStudents[idx]!, status };
+    memStudents[idx] = updated;
+    return updated;
+  }
+  await ensureTable("master_students");
+  if (!masterHasStatusColumn) {
+    throw new Error("Kolom status pada master_students belum tersedia di database.");
+  }
+  const res = await pool.query<{
+    id: string;
+    nis: string;
+    nama: string;
+    kelas: string;
+    jenis_kelamin: "L" | "P";
+    periode: string;
+    status: string;
+    created_at: Date;
+  }>(
+    `UPDATE riasec.master_students
+     SET status = $1
+     WHERE nis = $2 AND periode = $3
+     RETURNING id, nis, nama, kelas, jenis_kelamin, periode, status, created_at`,
+    [status, cleanNis, periode],
+  );
+  if (res.rows.length === 0) return null;
+  const r = res.rows[0]!;
+  return {
+    id: r.id,
+    nis: r.nis,
+    nama: r.nama,
+    kelas: r.kelas,
+    jenisKelamin: r.jenis_kelamin,
+    periode: r.periode,
+    status: normalizeStudentStatus(r.status),
     createdAt: r.created_at.toISOString(),
   };
 }
@@ -491,8 +593,13 @@ export async function submitAssessment(input: {
 export async function listAssessments(periodLabel = DEFAULT_PERIOD_LABEL): Promise<AssessmentRecord[]> {
   const pool = getPgPool();
   if (!pool) {
+    const inactiveNis = new Set(
+      memStudents
+        .filter((s) => (!periodLabel || s.periode === periodLabel) && s.status !== "AKTIF")
+        .map((s) => s.nis),
+    );
     return memAssessments
-      .filter((a) => !periodLabel || a.periodLabel === periodLabel)
+      .filter((a) => (!periodLabel || a.periodLabel === periodLabel) && !inactiveNis.has(a.nis))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
   await ensureTable("master_students");

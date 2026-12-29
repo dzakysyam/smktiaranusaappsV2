@@ -44,7 +44,7 @@ import {
   type TrendPoint,
 } from "@/lib/dashboard-model";
 import { formatRupiah, formatRupiahCompact } from "@/lib/ui-labels";
-import { CaretDown, CaretUp, Printer } from "./icons";
+import { CaretDown, CaretUp, DownloadSimple, Printer } from "./icons";
 import ActivityRibbon from "@/components/bits/activity-ribbon";
 
 export type FinanceOverview = {
@@ -403,6 +403,9 @@ export function WorkOverview({
   const trendPoints = metric === "uang" ? cashTrend : workTrend;
   const trendTotal = trendPoints.reduce((sum, p) => sum + p.value, 0);
 
+  const pptxGranularity =
+    granularity === "harian" ? "daily" : granularity === "bulanan" ? "monthly" : "weekly";
+
   return (
     <section className="dash" aria-labelledby="overview-title">
       <header className="dash-head">
@@ -431,6 +434,13 @@ export function WorkOverview({
               </button>
             ))}
           </div>
+          <a
+            href={`/api/dashboard/export-pptx?granularity=${pptxGranularity}`}
+            className="button button-secondary button-sm"
+          >
+            <DownloadSimple size={15} weight="regular" aria-hidden="true" />
+            <span>Unduh PowerPoint (.pptx)</span>
+          </a>
           <button type="button" className="button-secondary button-sm dash-print" onClick={() => window.print()}>
             <Printer size={15} weight="regular" aria-hidden="true" />
             <span>Cetak ringkasan</span>

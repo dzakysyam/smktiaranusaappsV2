@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { riwayatSiswa } from "@/lib/layanan";
 import { LABEL_STATUS, type StatusTampil } from "@/domain/presensi";
 import { KoreksiDialog } from "./detail-kelas";
+import { IkonUnduh } from "./ikon";
 import { formatPersen, StatusPill } from "./ui";
 
 type Data = Awaited<ReturnType<typeof riwayatSiswa>>;
@@ -44,6 +45,14 @@ export function RiwayatSiswa({ data }: { data: Data }) {
               <span className="hero-pill">NIS {data.siswa.nis}</span>
               <span className="hero-pill">{data.kelas?.nama ?? "Tanpa kelas"}</span>
               <span className="hero-pill">{data.kartu ? "Kartu QR aktif" : "Belum punya kartu QR"}</span>
+            </div>
+            <div className="dash-actions" style={{ marginTop: 14 }}>
+              <a
+                className="btn btn-secondary"
+                href={`/api/v1/dasbor/export-pptx?siswaId=${encodeURIComponent(data.siswa.id)}&dari=${encodeURIComponent(data.dari)}&sampai=${encodeURIComponent(data.sampai)}`}
+              >
+                <IkonUnduh size={18} /> Unduh PowerPoint (.pptx)
+              </a>
             </div>
           </div>
           <div className="ring" style={{ ["--p" as string]: data.tingkat ?? 0 }} role="img" aria-label={`Tingkat kehadiran ${formatPersen(data.tingkat)}`}>

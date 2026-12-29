@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { HasilAnalitik } from "@/lib/layanan-analitik";
 import { akhirBulan, awalBulan, formatTanggalPanjang, geserTanggal } from "@/domain/waktu";
 import { GlideSelect } from "./bits/glide-select";
+import { IkonUnduh } from "./ikon";
 import { api, formatPersen, useToast } from "./ui";
 import ActivityRibbon from "./bits/activity-ribbon";
 
@@ -146,6 +147,13 @@ export function Analitik({ awal, kelas, hariIni, batasMasuk }: { awal: HasilAnal
               </select>
             </label>
           ) : null}
+          <a
+            className="btn btn-primary"
+            style={{ marginLeft: "auto", alignSelf: "end" }}
+            href={`/api/v1/dasbor/export-pptx?${query}`}
+          >
+            <IkonUnduh size={18} /> Unduh PowerPoint (.pptx)
+          </a>
         </div>
         <p className="hint an-cakupan">
           {formatTanggalPanjang(data.dari)} – {formatTanggalPanjang(data.sampai)} · {data.jumlahHariEfektif} hari sekolah · {data.jumlahSiswa} siswa aktif
