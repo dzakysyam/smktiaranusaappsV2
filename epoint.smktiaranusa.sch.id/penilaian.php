@@ -469,12 +469,16 @@ include 'includes/header.php';
                                             <?= $isPrestasi ? '+' : '-' ?><?= (int)$r['poin'] ?>
                                         </span>
                                         <?php if (isGuruBK() || isAdmin()): ?>
-                                            <a href="hapus_riwayat.php?id=<?= $r['id'] ?>&jenis=<?= $r['jenis'] ?>&siswa_id=<?= $siswa_terpilih_id ?>&redirect=<?= urlencode('penilaian.php?siswa_id='.$siswa_terpilih_id) ?>" 
-                                               class="text-secondary text-hover-danger" 
-                                               title="Hapus penilaian ini"
-                                               onclick="return confirm('Hapus catatan riwayat ini?')">
-                                                <i class="bi bi-trash" style="font-size: 0.88rem;"></i>
-                                            </a>
+                                            <form method="POST" action="hapus_riwayat.php" class="d-inline" onsubmit="return confirm('Hapus catatan riwayat ini?')">
+                                                <?= csrf_field() ?>
+                                                <input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                                <input type="hidden" name="jenis" value="<?= htmlspecialchars($r['jenis'], ENT_QUOTES, 'UTF-8') ?>">
+                                                <input type="hidden" name="siswa_id" value="<?= (int)$siswa_terpilih_id ?>">
+                                                <input type="hidden" name="redirect" value="<?= htmlspecialchars('penilaian.php?siswa_id=' . (int)$siswa_terpilih_id, ENT_QUOTES, 'UTF-8') ?>">
+                                                <button type="submit" class="btn btn-link p-0 border-0 text-secondary text-hover-danger" title="Hapus penilaian ini">
+                                                    <i class="bi bi-trash" style="font-size: 0.88rem;"></i>
+                                                </button>
+                                            </form>
                                         <?php endif; ?>
                                     </div>
                                 </div>

@@ -198,12 +198,6 @@ include 'includes/header.php';
                 $no = 1;
                 while ($g = mysqli_fetch_assoc($guru_list)): 
                     $is_me = ($g['id'] == $_SESSION['user_id']);
-                    $default_pass = !empty($g['password_plain']) ? $g['password_plain'] : ($g['username'] . '123');
-                    if (empty($g['password_plain'])) {
-                        if ($g['username'] === 'gurubk') $default_pass = 'gurubk123';
-                        elseif ($g['username'] === 'walikelas') $default_pass = 'walikelas123';
-                        elseif ($g['username'] === 'kepsek') $default_pass = 'kepsek123';
-                    }
 
                     $role_badge = [
                         'kepala_sekolah' => '<span class="badge bg-warning text-dark border border-warning-subtle fw-bold"><i class="bi bi-mortarboard-fill me-1"></i>Kepala Sekolah</span>',
@@ -265,16 +259,7 @@ include 'includes/header.php';
                         </div>
                     </td>
                     <td>
-                        <?php if (isAdmin() || $is_me): ?>
-                            <div class="d-inline-flex align-items-center gap-1 bg-light border rounded px-2 py-1">
-                                <code class="text-dark fw-semibold pass-val"><?= htmlspecialchars($default_pass) ?></code>
-                                <button type="button" class="btn btn-link btn-sm p-0 text-muted no-print" onclick="copyText('<?= htmlspecialchars($default_pass) ?>', this)" title="Salin Password">
-                                    <i class="bi bi-copy" style="font-size:0.78rem;"></i>
-                                </button>
-                            </div>
-                        <?php else: ?>
-                            <span class="text-muted small"><em>(Terselubung)</em></span>
-                        <?php endif; ?>
+                        <span class="badge bg-light text-muted border"><i class="bi bi-shield-lock me-1"></i>Terenkripsi (bcrypt)</span>
                     </td>
                     <?php if (isAdmin()): ?>
                     <td class="text-end pe-3 pe-md-4 no-print">

@@ -101,25 +101,6 @@ if (!$koneksi) {
 }
 mysqli_set_charset($koneksi, 'utf8mb4');
 
-// Self-healing migration: Pastikan kolom password_plain selalu tersedia di tabel users
-try {
-    $check_users_tbl = @mysqli_query($koneksi, "SHOW TABLES LIKE 'users'");
-    if ($check_users_tbl && mysqli_num_rows($check_users_tbl) > 0) {
-        $check_col = @mysqli_query($koneksi, "SHOW COLUMNS FROM users LIKE 'password_plain'");
-        if ($check_col && mysqli_num_rows($check_col) === 0) {
-            @mysqli_query($koneksi, "ALTER TABLE users ADD COLUMN password_plain VARCHAR(255) DEFAULT NULL AFTER password");
-        }
-        // Pastikan akun pengguna selalu memiliki nilai password_plain jika masih kosong
-        @mysqli_query($koneksi, "UPDATE users SET password_plain = CONCAT(username, '123') WHERE password_plain IS NULL OR password_plain = ''");
-        @mysqli_query($koneksi, "UPDATE users SET password_plain = 'admin123' WHERE username = 'admin' AND (password_plain IS NULL OR password_plain = '')");
-        @mysqli_query($koneksi, "UPDATE users SET password_plain = 'kepsek123' WHERE username = 'kepsek' AND (password_plain IS NULL OR password_plain = '')");
-        @mysqli_query($koneksi, "UPDATE users SET password_plain = 'gurubk123' WHERE username = 'gurubk' AND (password_plain IS NULL OR password_plain = '')");
-        @mysqli_query($koneksi, "UPDATE users SET password_plain = 'walikelas123' WHERE username = 'walikelas' AND (password_plain IS NULL OR password_plain = '')");
-    }
-} catch (Throwable $e) {
-    // Lewati secara aman jika tabel belum tersedia
-}
-
 defined('BASE_URL') || define('BASE_URL', '');
 
 /**

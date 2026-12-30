@@ -123,65 +123,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file_excel'])) {
             }
 
             if ($cekSiswa && ($sRow = mysqli_fetch_assoc($cekSiswa))) {
-                mysqli_query($koneksi, "UPDATE siswa SET nama='$nama', nisn=" . ($nisn?"'$nisn'":"NULL") . ", kelas_id=$kelasId, jenis_kelamin='$jk', no_hp_ortu='$hp' WHERE id={$sRow['id']}");
+                $sid = (int)$sRow['id'];
+                $nisnParam = $nisn !== '' ? $nisn : null;
+                $stmtUpd = mysqli_prepare($koneksi, "UPDATE siswa SET nama = ?, nisn = ?, kelas_id = ?, jenis_kelamin = ?, no_hp_ortu = ? WHERE id = ?");
+                mysqli_stmt_bind_param($stmtUpd, "ssissi", $nama, $nisnParam, $kelasId, $jk, $hp, $sid);
+                mysqli_stmt_execute($stmtUpd);
                 $updatedCount++;
             } else {
-                mysqli_query($koneksi, "INSERT INTO siswa (nis, nisn, nama, kelas_id, jenis_kelamin, no_hp_ortu, status) VALUES ('$nis', " . ($nisn?"'$nisn'":"NULL") . ", '$nama', $kelasId, '$jk', '$hp', 'aktif')");
+                $nisnParam = $nisn !== '' ? $nisn : null;
+                $stmtIns = mysqli_prepare($koneksi, "INSERT INTO siswa (nis, nisn, nama, kelas_id, jenis_kelamin, no_hp_ortu, status) VALUES (?, ?, ?, ?, ?, ?, 'aktif')");
+                mysqli_stmt_bind_param($stmtIns, "sssiss", $nis, $nisnParam, $nama, $kelasId, $jk, $hp);
+                mysqli_stmt_execute($stmtIns);
                 $importedCount++;
             }
         }
         fclose($handle);
         redirect('siswa.php', "Import CSV selesai: $importedCount siswa baru ditambahkan, $updatedCount diperbarui.");
     } else {
-        // XLSX Parsing dengan penanganan murni PHP (Kompatibel Linux & Windows)
-        $tempDir = __DIR__ . '/xlsx_upload_temp_' . time() . '_' . mt_rand(1000, 9999);
-        @mkdir($tempDir, 0755, true);
-        $unzipped = false;
-        if (class_exists('ZipArchive')) {
-            $zip = new ZipArchive();
-            if ($zip->open($file['tmp_name']) === true) {
-                $zip->extractTo($tempDir);
-                $zip->close();
-                $unzipped = true;
-            }
+        // XLSX Parsing aman di memori via ZipArchive (tanpa ekstraksi ke webroot dan tanpa shell exec)
+        if (!class_exists('ZipArchive')) {
+            redirect('siswa.php', 'Ekstensi PHP ZipArchive diperlukan untuk membaca .xlsx. Gunakan template CSV sebagai alternatif.', 'danger');
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($file['tmp_name']) !== true) {
+            redirect('siswa.php', 'Gagal membuka file Excel .xlsx. Pastikan file valid atau gunakan template CSV.', 'danger');
         }
 
-        if (!$unzipped) {
-            // Fallback ekstra: tar -xf (tersedia bawaan di Windows 10/11 dan server Linux)
-            @exec('tar -xf ' . escapeshellarg($file['tmp_name']) . ' -C ' . escapeshellarg($tempDir));
-            if (file_exists("$tempDir/xl/workbook.xml")) {
-                $unzipped = true;
-            }
-        }
-
-        if (!$unzipped || !file_exists("$tempDir/xl/workbook.xml")) {
-            rrmdir($tempDir);
+        $wbXmlRaw = $zip->getFromName('xl/workbook.xml');
+        if ($wbXmlRaw === false) {
+            $zip->close();
             redirect('siswa.php', 'Gagal membaca format file Excel .xlsx. Pastikan file valid atau gunakan template CSV.', 'danger');
         }
 
-        // Parse shared strings
+        $xmlFlags = LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING;
+
+        // Parse shared strings di memori
         $sharedStrings = [];
-        if (file_exists("$tempDir/xl/sharedStrings.xml")) {
+        $sharedXmlRaw = $zip->getFromName('xl/sharedStrings.xml');
+        if ($sharedXmlRaw !== false) {
             $domStr = new DOMDocument();
-            $domStr->load("$tempDir/xl/sharedStrings.xml");
-            foreach ($domStr->getElementsByTagName('si') as $si) {
-                $text = '';
-                foreach ($si->getElementsByTagName('t') as $t) $text .= $t->nodeValue;
-                $sharedStrings[] = $text;
+            if (@$domStr->loadXML($sharedXmlRaw, $xmlFlags)) {
+                foreach ($domStr->getElementsByTagName('si') as $si) {
+                    $text = '';
+                    foreach ($si->getElementsByTagName('t') as $t) $text .= $t->nodeValue;
+                    $sharedStrings[] = $text;
+                }
             }
         }
 
         $domWb = new DOMDocument();
-        $domWb->load("$tempDir/xl/workbook.xml");
+        if (!@$domWb->loadXML($wbXmlRaw, $xmlFlags)) {
+            $zip->close();
+            redirect('siswa.php', 'Struktur workbook Excel .xlsx tidak valid.', 'danger');
+        }
         $sheets = $domWb->getElementsByTagName('sheet');
 
         foreach ($sheets as $idx => $s) {
             $sheetName = trim($s->getAttribute('name'));
-            $sheetFile = "$tempDir/xl/worksheets/sheet" . ($idx + 1) . ".xml";
-            if (!file_exists($sheetFile)) continue;
+            $sheetXmlRaw = $zip->getFromName('xl/worksheets/sheet' . ($idx + 1) . '.xml');
+            if ($sheetXmlRaw === false) continue;
 
             $domSheet = new DOMDocument();
-            $domSheet->load($sheetFile);
+            if (!@$domSheet->loadXML($sheetXmlRaw, $xmlFlags)) continue;
 
             $rows = $domSheet->getElementsByTagName('row');
             $sheetRows = [];
@@ -350,7 +353,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['file_excel'])) {
             }
         }
 
-        rrmdir($tempDir);
+        $zip->close();
         redirect('siswa.php', "Import Excel berhasil: $importedCount siswa baru ditambahkan, $updatedCount diperbarui.");
     }
 }

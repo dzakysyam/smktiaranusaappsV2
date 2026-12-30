@@ -19,11 +19,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $kelas_id = !empty($_POST['kelas_id']) ? (int)$_POST['kelas_id'] : null;
 
-        $has_plain_col = false;
-        try {
-            $c_plain = @mysqli_query($koneksi, "SHOW COLUMNS FROM users LIKE 'password_plain'");
-            $has_plain_col = ($c_plain && mysqli_num_rows($c_plain) > 0);
-        } catch (Throwable $e) {}
+        if ($aksi === 'hapus') {
+            if (!verify_csrf()) {
+                redirect('users.php', 'Permintaan tidak valid (CSRF token tidak cocok).', 'danger');
+            }
+            $id = (int)($_POST['id'] ?? 0);
+            if ($id === (int)$_SESSION['user_id']) {
+                redirect('users.php', 'Tidak bisa menghapus akun sendiri yang sedang login.', 'danger');
+            }
+            if ($id > 0) {
+                $stmt_del = mysqli_prepare($koneksi, "DELETE FROM users WHERE id = ?");
+                mysqli_stmt_bind_param($stmt_del, "i", $id);
+                mysqli_stmt_execute($stmt_del);
+            }
+            redirect('users.php', 'User berhasil dihapus.');
+        }
 
         if ($username === '' || $nama === '') {
             redirect('users.php', 'Username dan Nama Lengkap wajib diisi.', 'danger');
@@ -42,31 +52,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $hash = password_hash($password, PASSWORD_DEFAULT);
-            $pass_plain = clean($koneksi, $password);
 
-            if ($has_plain_col) {
-                if ($kelas_id !== null) {
-                    $stmt = mysqli_prepare($koneksi, "INSERT INTO users (username, password, password_plain, nama_lengkap, role, kelas_id) VALUES (?, ?, ?, ?, ?, ?)");
-                    mysqli_stmt_bind_param($stmt, "sssssi", $username, $hash, $pass_plain, $nama, $role, $kelas_id);
-                } else {
-                    $stmt = mysqli_prepare($koneksi, "INSERT INTO users (username, password, password_plain, nama_lengkap, role, kelas_id) VALUES (?, ?, ?, ?, ?, NULL)");
-                    mysqli_stmt_bind_param($stmt, "sssss", $username, $hash, $pass_plain, $nama, $role);
-                }
+            if ($kelas_id !== null) {
+                $stmt = mysqli_prepare($koneksi, "INSERT INTO users (username, password, nama_lengkap, role, kelas_id) VALUES (?, ?, ?, ?, ?)");
+                mysqli_stmt_bind_param($stmt, "ssssi", $username, $hash, $nama, $role, $kelas_id);
             } else {
-                if ($kelas_id !== null) {
-                    $stmt = mysqli_prepare($koneksi, "INSERT INTO users (username, password, nama_lengkap, role, kelas_id) VALUES (?, ?, ?, ?, ?)");
-                    mysqli_stmt_bind_param($stmt, "ssssi", $username, $hash, $nama, $role, $kelas_id);
-                } else {
-                    $stmt = mysqli_prepare($koneksi, "INSERT INTO users (username, password, nama_lengkap, role, kelas_id) VALUES (?, ?, ?, ?, NULL)");
-                    mysqli_stmt_bind_param($stmt, "ssss", $username, $hash, $nama, $role);
-                }
+                $stmt = mysqli_prepare($koneksi, "INSERT INTO users (username, password, nama_lengkap, role, kelas_id) VALUES (?, ?, ?, ?, NULL)");
+                mysqli_stmt_bind_param($stmt, "ssss", $username, $hash, $nama, $role);
             }
 
             $exec = mysqli_stmt_execute($stmt);
             if ($exec) {
                 redirect('users.php', 'User baru berhasil ditambahkan.');
             } else {
-                redirect('users.php', 'Gagal menambahkan user baru: ' . mysqli_error($koneksi), 'danger');
+                error_log('users.php insert error: ' . mysqli_error($koneksi));
+                redirect('users.php', 'Gagal menambahkan user baru.', 'danger');
             }
         } else {
             $id = (int)($_POST['id'] ?? 0);
@@ -85,24 +85,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             if ($password !== '') {
                 $hash = password_hash($password, PASSWORD_DEFAULT);
-                $pass_plain = clean($koneksi, $password);
 
-                if ($has_plain_col) {
-                    if ($kelas_id !== null) {
-                        $stmt = mysqli_prepare($koneksi, "UPDATE users SET username = ?, nama_lengkap = ?, role = ?, kelas_id = ?, password = ?, password_plain = ? WHERE id = ?");
-                        mysqli_stmt_bind_param($stmt, "sssisss", $username, $nama, $role, $kelas_id, $hash, $pass_plain, $id);
-                    } else {
-                        $stmt = mysqli_prepare($koneksi, "UPDATE users SET username = ?, nama_lengkap = ?, role = ?, kelas_id = NULL, password = ?, password_plain = ? WHERE id = ?");
-                        mysqli_stmt_bind_param($stmt, "sssssi", $username, $nama, $role, $hash, $pass_plain, $id);
-                    }
+                if ($kelas_id !== null) {
+                    $stmt = mysqli_prepare($koneksi, "UPDATE users SET username = ?, nama_lengkap = ?, role = ?, kelas_id = ?, password = ? WHERE id = ?");
+                    mysqli_stmt_bind_param($stmt, "sssisi", $username, $nama, $role, $kelas_id, $hash, $id);
                 } else {
-                    if ($kelas_id !== null) {
-                        $stmt = mysqli_prepare($koneksi, "UPDATE users SET username = ?, nama_lengkap = ?, role = ?, kelas_id = ?, password = ? WHERE id = ?");
-                        mysqli_stmt_bind_param($stmt, "sssisi", $username, $nama, $role, $kelas_id, $hash, $id);
-                    } else {
-                        $stmt = mysqli_prepare($koneksi, "UPDATE users SET username = ?, nama_lengkap = ?, role = ?, kelas_id = NULL, password = ? WHERE id = ?");
-                        mysqli_stmt_bind_param($stmt, "ssssi", $username, $nama, $role, $hash, $id);
-                    }
+                    $stmt = mysqli_prepare($koneksi, "UPDATE users SET username = ?, nama_lengkap = ?, role = ?, kelas_id = NULL, password = ? WHERE id = ?");
+                    mysqli_stmt_bind_param($stmt, "ssssi", $username, $nama, $role, $hash, $id);
                 }
             } else {
                 if ($kelas_id !== null) {
@@ -132,23 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if (($_GET['aksi'] ?? '') === 'hapus') {
-    $id = (int)$_GET['id'];
-    if ($id === (int)$_SESSION['user_id']) {
-        redirect('users.php', 'Tidak bisa menghapus akun sendiri yang sedang login.', 'danger');
-    }
-    mysqli_query($koneksi, "DELETE FROM users WHERE id=$id");
-    redirect('users.php', 'User berhasil dihapus.');
-}
-
-$has_plain_col = false;
-try {
-    $c_plain = @mysqli_query($koneksi, "SHOW COLUMNS FROM users LIKE 'password_plain'");
-    $has_plain_col = ($c_plain && mysqli_num_rows($c_plain) > 0);
-} catch (Throwable $e) {}
-$f_plain = $has_plain_col ? 'u.password_plain,' : "'' AS password_plain,";
-
-$data = mysqli_query($koneksi, "SELECT u.id, u.username, $f_plain u.nama_lengkap, u.role, u.kelas_id, u.created_at, k.nama_kelas, k.jurusan FROM users u LEFT JOIN kelas k ON u.kelas_id = k.id ORDER BY u.role, k.nama_kelas, u.nama_lengkap");
+$data = mysqli_query($koneksi, "SELECT u.id, u.username, u.nama_lengkap, u.role, u.kelas_id, u.created_at, k.nama_kelas, k.jurusan FROM users u LEFT JOIN kelas k ON u.kelas_id = k.id ORDER BY u.role, k.nama_kelas, u.nama_lengkap");
 $list_kelas = mysqli_query($koneksi, "SELECT * FROM kelas ORDER BY jurusan, nama_kelas");
 $roleBadges = [
     'admin'          => ['Administrator', 'dark'],
@@ -179,7 +152,6 @@ include 'includes/header.php';
         <tbody>
         <?php while ($u = mysqli_fetch_assoc($data)):
             $badge = $roleBadges[$u['role']] ?? [ucfirst($u['role']), 'secondary'];
-            $pwd_show = !empty($u['password_plain']) ? $u['password_plain'] : ($u['username'] . '123');
         ?>
             <tr>
                 <td><strong><?= htmlspecialchars($u['username']) ?></strong></td>
@@ -194,17 +166,17 @@ include 'includes/header.php';
                     <?php endif; ?>
                 </td>
                 <td>
-                    <div class="d-inline-flex align-items-center gap-1 bg-light border rounded px-2 py-1">
-                        <code class="text-dark fw-semibold"><?= htmlspecialchars($pwd_show) ?></code>
-                        <button type="button" class="btn btn-link btn-sm p-0 text-muted" onclick="navigator.clipboard.writeText('<?= htmlspecialchars($pwd_show) ?>'); alert('Password berhasil disalin!')" title="Salin Password">
-                            <i class="bi bi-copy" style="font-size:0.78rem;"></i>
-                        </button>
-                    </div>
+                    <span class="badge bg-light text-muted border"><i class="bi bi-shield-lock me-1"></i>Terenkripsi (bcrypt)</span>
                 </td>
                 <td class="text-center">
                     <button class="btn btn-sm btn-outline-primary" onclick='modeEdit(<?= htmlspecialchars(json_encode($u, JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>)' data-bs-toggle="modal" data-bs-target="#modalUser"><i class="bi bi-pencil"></i></button>
                     <?php if ($u['id'] != $_SESSION['user_id']): ?>
-                    <a href="?aksi=hapus&id=<?= $u['id'] ?>" class="btn btn-sm btn-outline-danger" onclick="return confirm('Hapus user ini?')"><i class="bi bi-trash"></i></a>
+                    <form method="POST" action="users.php" class="d-inline" onsubmit="return confirm('Hapus user ini?')">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="aksi" value="hapus">
+                        <input type="hidden" name="id" value="<?= (int)$u['id'] ?>">
+                        <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    </form>
                     <?php endif; ?>
                 </td>
             </tr>
@@ -327,7 +299,7 @@ function modeEdit(u){
     document.getElementById('f_password').type='password';
     document.getElementById('toggleModalPwIcon').className='bi bi-eye';
     document.getElementById('f_password').required = false;
-    document.getElementById('ket_pw').innerText = u.password_plain ? '(kosongkan jika tidak diubah, saat ini: ' + u.password_plain + ')' : '(kosongkan jika tidak diubah)';
+    document.getElementById('ket_pw').innerText = '(kosongkan jika tidak diubah)';
 }
 </script>
 <?php include 'includes/footer.php'; ?>

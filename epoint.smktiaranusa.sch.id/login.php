@@ -22,19 +22,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "Terlalu banyak percobaan login gagal. Demi keamanan, silakan tunggu $sisa_waktu detik lagi.";
     } else {
         try {
-            $has_plain_col = false;
-            try {
-                $c_plain = @mysqli_query($koneksi, "SHOW COLUMNS FROM users LIKE 'password_plain'");
-                $has_plain_col = ($c_plain && mysqli_num_rows($c_plain) > 0);
-            } catch (Throwable $e) {}
-            $f_plain = $has_plain_col ? 'u.password_plain,' : "'' AS password_plain,";
-
-            $stmt = mysqli_prepare($koneksi, "SELECT u.id, u.username, u.password, $f_plain u.nama_lengkap, u.role, u.kelas_id, k.nama_kelas, k.jurusan 
+            $stmt = mysqli_prepare($koneksi, "SELECT u.id, u.username, u.password, u.nama_lengkap, u.role, u.kelas_id, k.nama_kelas, k.jurusan 
                                                FROM users u 
                                                LEFT JOIN kelas k ON u.kelas_id = k.id 
                                                WHERE u.username = ?");
             if (!$stmt) {
-                throw new Exception("Koneksi query database gagal: " . mysqli_error($koneksi));
+                throw new Exception("Koneksi query database gagal.");
             }
             mysqli_stmt_bind_param($stmt, 's', $username);
             mysqli_stmt_execute($stmt);
@@ -42,27 +35,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $user = mysqli_fetch_assoc($result);
 
             $is_valid = false;
-            if ($user) {
-                if (password_verify($password, $user['password'])) {
-                    $is_valid = true;
-                    if ($has_plain_col && empty($user['password_plain'])) {
-                        $p_clean = clean($koneksi, $password);
-                        @mysqli_query($koneksi, "UPDATE users SET password_plain='$p_clean' WHERE id={$user['id']}");
-                    }
-                } elseif (!empty($user['password_plain']) && $password === $user['password_plain']) {
-                    // Fallback: jika password cocok dengan teks di password_plain (misal diedit manual di phpMyAdmin)
-                    $is_valid = true;
+            if ($user && password_verify($password, $user['password'])) {
+                $is_valid = true;
+                if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
                     $new_hash = password_hash($password, PASSWORD_DEFAULT);
-                    @mysqli_query($koneksi, "UPDATE users SET password='$new_hash' WHERE id={$user['id']}");
-                } elseif ($password === $user['password']) {
-                    // Fallback aman: jika diubah manual di database sebagai teks biasa di kolom password
-                    $is_valid = true;
-                    $new_hash = password_hash($password, PASSWORD_DEFAULT);
-                    $p_clean = clean($koneksi, $password);
-                    if ($has_plain_col) {
-                        @mysqli_query($koneksi, "UPDATE users SET password='$new_hash', password_plain='$p_clean' WHERE id={$user['id']}");
-                    } else {
-                        @mysqli_query($koneksi, "UPDATE users SET password='$new_hash' WHERE id={$user['id']}");
+                    $rehash_stmt = mysqli_prepare($koneksi, "UPDATE users SET password = ? WHERE id = ?");
+                    if ($rehash_stmt) {
+                        $uid = (int)$user['id'];
+                        mysqli_stmt_bind_param($rehash_stmt, 'si', $new_hash, $uid);
+                        mysqli_stmt_execute($rehash_stmt);
                     }
                 }
             }

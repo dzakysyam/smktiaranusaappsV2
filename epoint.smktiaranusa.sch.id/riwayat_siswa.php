@@ -669,13 +669,15 @@ include 'includes/header.php';
                                                 -<?= (int)$p['poin'] ?>
                                             </span>
                                             <?php if (isGuruBK() || isAdmin()): ?>
-                                            <a href="hapus_riwayat.php?jenis=pelanggaran&id=<?= $p['id'] ?>&siswa_id=<?= $siswa_id ?>" 
-                                               class="btn btn-sm btn-outline-danger py-0 px-1 border-0 btn-print-hide" 
-                                               style="font-size: 0.8rem;" 
-                                               title="Hapus riwayat ini"
-                                               onclick="return confirm('Apakah Anda yakin ingin menghapus catatan pelanggaran ini?')">
-                                                <i class="bi bi-trash3"></i>
-                                            </a>
+                                            <form method="POST" action="hapus_riwayat.php" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan pelanggaran ini?')">
+                                                <?= csrf_field() ?>
+                                                <input type="hidden" name="jenis" value="pelanggaran">
+                                                <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+                                                <input type="hidden" name="siswa_id" value="<?= (int)$siswa_id ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1 border-0 btn-print-hide" style="font-size: 0.8rem;" title="Hapus riwayat ini">
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </form>
                                             <?php endif; ?>
                                         </div>
                                     </div>
@@ -746,13 +748,15 @@ include 'includes/header.php';
                                                 +<?= (int)$pr['poin'] ?>
                                             </span>
                                             <?php if (isGuruBK() || isAdmin()): ?>
-                                            <a href="hapus_riwayat.php?jenis=prestasi&id=<?= $pr['id'] ?>&siswa_id=<?= $siswa_id ?>" 
-                                               class="btn btn-sm btn-outline-danger py-0 px-1 border-0 btn-print-hide" 
-                                               style="font-size: 0.8rem;" 
-                                               title="Hapus riwayat ini"
-                                               onclick="return confirm('Apakah Anda yakin ingin menghapus catatan prestasi ini?')">
-                                                <i class="bi bi-trash3"></i>
-                                            </a>
+                                            <form method="POST" action="hapus_riwayat.php" class="d-inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus catatan prestasi ini?')">
+                                                <?= csrf_field() ?>
+                                                <input type="hidden" name="jenis" value="prestasi">
+                                                <input type="hidden" name="id" value="<?= (int)$pr['id'] ?>">
+                                                <input type="hidden" name="siswa_id" value="<?= (int)$siswa_id ?>">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-1 border-0 btn-print-hide" style="font-size: 0.8rem;" title="Hapus riwayat ini">
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </form>
                                             <?php endif; ?>
                                         </div>
                                     </div>

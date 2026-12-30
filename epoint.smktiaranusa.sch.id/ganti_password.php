@@ -47,47 +47,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $password_baru = $_POST['password_baru'] ?? '';
             $konfirmasi_password = $_POST['konfirmasi_password'] ?? '';
 
-            // Verifikasi password lama (mendukung hash bcrypt, plaintext di kolom password, maupun di kolom password_plain)
-            $pass_ok = password_verify($password_lama, $me['password'] ?? '')
-                       || ($password_lama === ($me['password'] ?? ''))
-                       || (!empty($me['password_plain']) && $password_lama === $me['password_plain']);
+            $pass_ok = password_verify($password_lama, $me['password'] ?? '');
 
             if (!$pass_ok) {
                 $error = 'Password saat ini (lama) yang Anda masukkan salah.';
-            } elseif (strlen($password_baru) < 3) {
-                $error = 'Password baru minimal harus 3 karakter.';
+            } elseif (strlen($password_baru) < 6) {
+                $error = 'Password baru minimal harus 6 karakter.';
             } elseif ($password_baru !== $konfirmasi_password) {
                 $error = 'Konfirmasi password baru tidak cocok dengan password baru.';
             } else {
                 $hash_baru = password_hash($password_baru, PASSWORD_DEFAULT);
-                $plain_clean = clean($koneksi, $password_baru);
-
-                $has_plain_col = false;
-                try {
-                    $c_plain = @mysqli_query($koneksi, "SHOW COLUMNS FROM users LIKE 'password_plain'");
-                    $has_plain_col = ($c_plain && mysqli_num_rows($c_plain) > 0);
-                } catch (Throwable $e) {}
-
-                if ($has_plain_col) {
-                    $stmt = mysqli_prepare($koneksi, "UPDATE users SET password = ?, password_plain = ? WHERE id = ?");
-                    mysqli_stmt_bind_param($stmt, "ssi", $hash_baru, $plain_clean, $user_id);
-                } else {
-                    $stmt = mysqli_prepare($koneksi, "UPDATE users SET password = ? WHERE id = ?");
-                    mysqli_stmt_bind_param($stmt, "si", $hash_baru, $user_id);
-                }
+                $stmt = mysqli_prepare($koneksi, "UPDATE users SET password = ? WHERE id = ?");
+                mysqli_stmt_bind_param($stmt, "si", $hash_baru, $user_id);
 
                 $q_update = mysqli_stmt_execute($stmt);
                 if ($q_update) {
                     $sukses = 'Password Anda berhasil diubah! Gunakan password baru ini untuk login berikutnya.';
                     $me['password'] = $hash_baru;
-                    $me['password_plain'] = $plain_clean;
                 } else {
-                    $error = 'Gagal memperbarui database: ' . mysqli_error($koneksi);
+                    error_log('ganti_password DB error: ' . mysqli_error($koneksi));
+                    $error = 'Gagal memperbarui password. Silakan coba lagi.';
                 }
             }
         }
     } catch (Throwable $e) {
-        $error = 'Terjadi kesalahan sistem: ' . $e->getMessage();
+        error_log('ganti_password error: ' . $e->getMessage());
+        $error = 'Terjadi kesalahan sistem. Silakan coba lagi.';
     }
 }
 

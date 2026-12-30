@@ -173,15 +173,8 @@ $top_kelas_prestasi = mysqli_fetch_assoc(mysqli_query($koneksi, "
 $guru_users = null;
 $osis_users = null;
 if (isAdmin()) {
-    $has_plain_col = false;
-    try {
-        $c_plain = @mysqli_query($koneksi, "SHOW COLUMNS FROM users LIKE 'password_plain'");
-        $has_plain_col = ($c_plain && mysqli_num_rows($c_plain) > 0);
-    } catch (Throwable $e) {}
-    $f_plain = $has_plain_col ? 'u.password_plain,' : "'' AS password_plain,";
-
     $guru_users = mysqli_query($koneksi, "
-        SELECT u.id, u.username, u.nama_lengkap, u.role, u.kelas_id, $f_plain k.nama_kelas, k.jurusan
+        SELECT u.id, u.username, u.nama_lengkap, u.role, u.kelas_id, k.nama_kelas, k.jurusan
         FROM users u
         LEFT JOIN kelas k ON u.kelas_id = k.id
         WHERE u.role IN ('kepala_sekolah', 'guru_bk', 'wali_kelas', 'guru')
@@ -189,7 +182,7 @@ if (isAdmin()) {
     ");
 
     $osis_users = mysqli_query($koneksi, "
-        SELECT u.id, u.username, u.nama_lengkap, u.role, $f_plain
+        SELECT u.id, u.username, u.nama_lengkap, u.role,
                (SELECT COUNT(*) FROM riwayat_pelanggaran WHERE petugas_id = u.id) AS total_input
         FROM users u
         WHERE u.role = 'osis'
@@ -721,13 +714,6 @@ include 'includes/header.php';
                     $no_guru = 1;
                     mysqli_data_seek($guru_users, 0);
                     while ($g = mysqli_fetch_assoc($guru_users)): 
-                        $default_pass = !empty($g['password_plain']) ? $g['password_plain'] : ($g['username'] . '123');
-                        if (empty($g['password_plain'])) {
-                            if ($g['username'] === 'gurubk') $default_pass = 'gurubk123';
-                            elseif ($g['username'] === 'walikelas') $default_pass = 'walikelas123';
-                            elseif ($g['username'] === 'kepsek') $default_pass = 'kepsek123';
-                        }
-                        
                         $role_badge = [
                             'kepala_sekolah' => '<span class="badge bg-warning text-dark border border-warning-subtle fw-bold role-label-text"><i class="bi bi-mortarboard-fill me-1"></i>Kepala Sekolah</span>',
                             'guru_bk'        => '<span class="badge bg-primary-subtle text-primary border border-primary-subtle role-label-text"><i class="bi bi-heart-pulse me-1"></i>Guru BK</span>',
@@ -783,12 +769,7 @@ include 'includes/header.php';
                             </div>
                         </td>
                         <td>
-                            <div class="d-inline-flex align-items-center gap-1 bg-light border rounded px-2 py-1">
-                                <code class="text-dark fw-semibold pass-val"><?= htmlspecialchars($default_pass) ?></code>
-                                <button type="button" class="btn btn-link btn-sm p-0 text-muted" onclick="copyText('<?= htmlspecialchars($default_pass) ?>', this)" title="Salin Password">
-                                    <i class="bi bi-copy" style="font-size:0.78rem;"></i>
-                                </button>
-                            </div>
+                            <span class="badge bg-light text-muted border"><i class="bi bi-shield-lock me-1"></i>Terenkripsi (bcrypt)</span>
                         </td>
                         <?php if (isAdmin()): ?>
                         <td class="text-end pe-3 pe-md-4">
@@ -908,7 +889,6 @@ function salinSemuaAkun() {
                     $no_osis = 1;
                     mysqli_data_seek($osis_users, 0);
                     while ($o = mysqli_fetch_assoc($osis_users)): 
-                        $default_pass_osis = !empty($o['password_plain']) ? $o['password_plain'] : ($o['username'] . '123');
                     ?>
                     <tr class="item-osis">
                         <td class="ps-3 ps-md-4 text-muted small"><?= $no_osis++ ?></td>
@@ -936,12 +916,7 @@ function salinSemuaAkun() {
                             </div>
                         </td>
                         <td>
-                            <div class="d-inline-flex align-items-center gap-1 bg-light border rounded px-2 py-1">
-                                <code class="text-dark fw-semibold pass-osis-val"><?= htmlspecialchars($default_pass_osis) ?></code>
-                                <button type="button" class="btn btn-link btn-sm p-0 text-muted" onclick="copyText('<?= htmlspecialchars($default_pass_osis) ?>', this)" title="Salin Password">
-                                    <i class="bi bi-copy" style="font-size:0.78rem;"></i>
-                                </button>
-                            </div>
+                            <span class="badge bg-light text-muted border"><i class="bi bi-shield-lock me-1"></i>Terenkripsi (bcrypt)</span>
                         </td>
                         <td>
                             <span class="badge bg-light text-dark border">
